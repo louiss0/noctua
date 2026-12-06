@@ -91,12 +91,11 @@ Run the minimal example:
 dart run example/vesper_example.dart
 ```
 
-Run the same developer questionnaire in any form presentation — single, paginated, or rotating (independent named entries whose switching discards answers):
+Run the same developer questionnaire in either form presentation:
 
 ```sh
 dart run example/questionnaire_example.dart single
 dart run example/questionnaire_example.dart paginated
-dart run example/questionnaire_example.dart rotating
 ```
 
 Run the paginated registration example with application-owned Zema validation:
