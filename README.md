@@ -111,6 +111,12 @@ Run the rotating form example. Each entry is an independent form: Previous/Next 
 dart run example/rotating_form_example.dart [minimal|cardShell|modalFrame|inverseBands] [compact|wide|full] [auto|dark|light|nord|dracula|catppuccinMocha|gruvboxDark]
 ```
 
+Or switch between unrelated mini-workflows — Deploy, Incident, and Retro — each with its own structure theme, width, Submit label, and ambient color theme:
+
+```sh
+dart run example/rotating_workflows_example.dart
+```
+
 Run the themed `SingleForm` examples. Without a theme argument, the example lists five dark and five light certified ambient color themes; each scenario is a different kind of form with at most five field components:
 
 ```sh
