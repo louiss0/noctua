@@ -9,6 +9,7 @@ Field components own their own editing and answer state. Forms arrange those fie
 - Standalone state-owning field components for text, numbers, dates and times, files, colors, choices, and booleans.
 - `SingleForm` for presenting all fields together.
 - `PaginatedForm` for fixed page sequences whose inactive fields retain state without receiving focus.
+- `RotatingForm` for switching among independent named single-form-like bodies through a keyboard- and mouse-navigable name strip; every switch resets the outgoing entry's state.
 - Deterministic label-keyed submission maps that include every registered field.
 - Presentation helpers such as sections, frames, notes, labels, and help text.
 
@@ -101,6 +102,12 @@ Run the paginated registration example with application-owned Zema validation:
 
 ```sh
 dart run example/registration_example.dart [cardShell|minimal|summaryAside|stepperHeader|modalFrame|inverseBands] [auto|dark|light|nord|dracula|catppuccinMocha|gruvboxDark]
+```
+
+Run the rotating form example. Each entry is an independent form: Previous/Next actions, the name strip, or a click on a name switch between them, and switching discards the outgoing entry's state. The example demonstrates per-entry overrides — Preferences rearranges the shell, and Security applies its own ambient color theme to its body only:
+
+```sh
+dart run example/rotating_form_example.dart [minimal|cardShell|modalFrame|inverseBands] [compact|wide|full] [auto|dark|light|nord|dracula|catppuccinMocha|gruvboxDark]
 ```
 
 Run the themed `SingleForm` examples. Without a theme argument, the example lists five dark and five light certified ambient color themes; each scenario is a different kind of form with at most five field components:

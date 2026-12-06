@@ -1,5 +1,5 @@
 name: vesper
-description: Terminal input components and form composition for Nocterm — text, numeric, date/time, file, color, choice, and boolean fields with single and paginated forms.
+description: Terminal input components and form composition for Nocterm — text, numeric, date/time, file, color, choice, and boolean fields with single, paginated, and rotating forms.
 version: 1.0.0
 repository: https://github.com/louiss0/vesper
 

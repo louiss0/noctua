@@ -64,6 +64,23 @@ abstract class FormFieldState<T extends StatefulFormField> extends State<T> {
   /// the field is not inside a paginated page.
   int? get pageIndex => _pageIndex;
 
+  // `mounted` stays true while the element is inactive (deactivated but
+  // not yet unmounted); controller notifications can arrive in that
+  // window, so setState must be gated on the element lifecycle instead.
+  var _elementActive = true;
+
+  @override
+  void activate() {
+    super.activate();
+    _elementActive = true;
+  }
+
+  @override
+  void deactivate() {
+    _elementActive = false;
+    super.deactivate();
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -103,7 +120,7 @@ abstract class FormFieldState<T extends StatefulFormField> extends State<T> {
   }
 
   void _handleControllerChange() {
-    if (mounted) {
+    if (mounted && _elementActive) {
       setState(() {});
     }
   }

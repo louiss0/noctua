@@ -19,6 +19,15 @@ A form that presents a fixed sequence of pages one at a time while retaining the
 **Page**:
 One screen in a paginated form, grouping the field components presented together.
 
+**Rotating form**:
+A form that switches among a fixed sequence of named entries, mounting one independent single-form-like body at a time and discarding its state on every committed switch.
+
+**Entry**:
+One named, independently aggregated body within a rotating form. Entries have unique nonblank names and may override the rotating-level submit label, structural theme, width, and ambient color theme for their body.
+
+**Name strip**:
+The rotating form's horizontal selector showing every entry name. It is one composite Tab stop: arrows move a highlight without committing, Enter or Space commits, and Escape or focus loss reverts.
+
 **Submission map**:
 The fixed label-keyed map emitted when Submit is activated. The consuming application validates and acts on it.
 
@@ -35,13 +44,13 @@ A field where at most one option can be selected.
 A field where any number of options can be selected. Its answer preserves the order in which the user selected those options.
 
 **Structural theme**:
-The fixed arrangement of a paginated form's header, page body, progress metadata, and bottom pagination actions. A structural theme carries no color palette or color-theme selection.
+The fixed arrangement of a form shell's chrome — header, controls, body region, and action placement. A structural theme carries no color palette or color-theme selection.
 
 **Width state**:
-The horizontal extent chosen for a paginated form: compact, wide, or full, meaning 60%, 80%, or 100% of the available screen width.
+The horizontal extent chosen for a form shell: compact, wide, or full, meaning 60%, 80%, or 100% of the available screen width.
 
 **Ambient color theme**:
-The terminal-wide color palette (`TuiThemeData`) supplied by the consuming application. Structural themes reference its semantic color roles but carry no palette of their own.
+The terminal-wide color palette (`TuiThemeData`) supplied by the consuming application. Structural themes reference its semantic color roles but carry no palette of their own. A rotating-form entry may apply an ambient color theme to its active body only; the navigation shell always uses the outer ambient theme.
 
 **Certified ambient color theme**:
 An ambient color theme defined by this project that satisfies the project's contrast, color-vision, licensing, and visual-distinctness expectations.

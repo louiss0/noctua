@@ -5,8 +5,9 @@
 V1 provides:
 
 1. reusable terminal field components built on Nocterm;
-2. a **single form** that presents all of its field components together; and
-3. a **paginated form** that presents fixed pages one at a time.
+2. a **single form** that presents all of its field components together;
+3. a **paginated form** that presents fixed pages one at a time; and
+4. a **rotating form** that switches among multiple independent, named single-form-like bodies.
 
 Both form kinds gather the current values of their sibling field components by label and emit those values as one map when the user activates Submit. The consuming application validates and acts on that map.
 
@@ -94,7 +95,28 @@ All pages remain mounted so component state survives page changes. Inactive page
 
 A submission from the final page includes values from all pages, including pages the user never visited. Components supply their initial or default values in that case.
 
-## 7. Keyboard and focus
+## 7. Rotating form
+
+A rotating form presents a fixed sequence of named entries. Each entry is an independent single-form-like body with its own field components; exactly one entry is active at a time.
+
+Rotation behavior:
+
+- entries are fixed after mount and their names are required, nonblank after trimming, unique case-sensitively on the trimmed name, and used in trimmed form;
+- every entry contains at least one direct field component, and duplicate labels are illegal within one entry but allowed across entries because only the active form is aggregated;
+- Previous and Next rotate circularly through the fixed entry order with the fixed labels `Previous form` and `Next form`;
+- a horizontal name strip provides direct named selection: it is one composite Tab stop where arrow keys move a highlight without committing, Enter or Space commits the highlighted entry, and Escape or focus loss reverts the highlight to the active entry;
+- the strip scrolls horizontally when names overflow the available width, and mouse clicks on names, actions, and Submit are additive to the keyboard paths;
+- with exactly one entry the shell shows the name as a noninteractive label and hides the rotation actions.
+
+Switching is destructive. A committed switch unmounts the outgoing form, discards its field state, and mounts the incoming form fresh; returning to an entry restores its initial/default values. Rotating to the already-active entry never resets state and emits no change event. After a switch, focus starts on the new form's first field, matching initial mount.
+
+Each entry may override the rotating-level defaults for `submitLabel`, `structureTheme`, `width`, and `theme`. A structural or width override rearranges or resizes the entire navigation shell on switching, not merely the body. Focus traversal follows visual order and is therefore theme-dependent: top-control arrangements traverse selector → Previous → Next → fields → Submit, while `inverseBands` traverses selector → fields → Submit → Previous → Next.
+
+An entry's optional `TuiThemeData` wraps only that entry's active body — fields, presentation children, and Submit. The navigation shell always resolves colors from the outer ambient theme. This is the single narrow exception to the color-blind forms rule recorded in the ambient-theme ADR; `SingleForm` and `PaginatedForm` remain color-blind.
+
+Submit emits a rotating-form submission identifying the source entry through `formName` and `formIndex` alongside the active form's label-keyed values, fixed at activation. `onFormChanged` is notification-only and fires only after an actual committed transition, never for the initial form. There is no public rotating controller and no imperative rotation API; consuming applications choose only `initialIndex`.
+
+## 8. Keyboard and focus
 
 Tab and Shift+Tab move through the currently visible focusable fields and actions in display order. In a paginated form, fields on inactive pages are skipped.
 
@@ -104,7 +126,7 @@ Enter or Space activates a focused action. Field components own their local edit
 
 Next, Back, and Submit are explicit focusable actions. V1 does not reserve global keyboard shortcuts for them.
 
-## 8. Component catalog
+## 9. Component catalog
 
 Every catalog component follows the same standalone state-owning contract. V1 may implement the catalog incrementally, but the target families are:
 
@@ -120,7 +142,7 @@ The map contains the component's current answer state, not a validation verdict.
 
 A custom field component can participate by following the same contract: it is a class, owns its state, has a unique label, exposes its current value, and does not require the form to own that value.
 
-## 9. Acceptance evidence
+## 10. Acceptance evidence
 
 The architecture is accepted when tests and a runnable example demonstrate that:
 
@@ -132,4 +154,7 @@ The architecture is accepted when tests and a runnable example demonstrate that:
 - a paginated form retains field state when moving backward and forward;
 - inactive pages cannot receive focus;
 - a final-page submission includes values from every page;
+- a rotating form resets the outgoing entry's state on a committed switch;
+- duplicate labels across rotating entries do not conflict;
+- the rotating name strip navigates by keyboard and mouse;
 - the form emits without performing validation.

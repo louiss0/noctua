@@ -130,6 +130,24 @@ class _FormActionState extends State<FormAction> {
   int? _token;
   int? _pageIndex;
 
+  // `mounted` stays true while the element is inactive (deactivated but
+  // not yet unmounted); controller notifications can arrive in that
+  // window during a form switch, so setState must be gated on the
+  // element lifecycle instead.
+  var _elementActive = true;
+
+  @override
+  void activate() {
+    super.activate();
+    _elementActive = true;
+  }
+
+  @override
+  void deactivate() {
+    _elementActive = false;
+    super.deactivate();
+  }
+
   bool get _focused {
     final controller = _controller;
     final token = _token;
@@ -177,7 +195,7 @@ class _FormActionState extends State<FormAction> {
   }
 
   void _handleControllerChange() {
-    if (mounted) {
+    if (mounted && _elementActive) {
       setState(() {});
     }
   }

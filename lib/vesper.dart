@@ -25,6 +25,7 @@ export 'src/core/form_action.dart';
 export 'src/core/field_shell.dart';
 export 'src/forms/single_form.dart';
 export 'src/forms/paginated_form.dart';
+export 'src/forms/rotating_form.dart';
 export 'src/fields/text_fields.dart';
 export 'src/fields/choice_fields.dart';
 export 'src/fields/boolean_fields.dart';

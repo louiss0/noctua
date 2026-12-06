@@ -11,8 +11,16 @@ class FormController implements Listenable {
   final _participants = <int, _Participant>{};
   final _listeners = <void Function()>[];
   var _nextToken = 0;
+  var _registrationVersion = 0;
   int? _focusedToken;
   var _activePageIndex = 0;
+
+  /// Incremented each time a participant registers.
+  ///
+  /// Unregistration, focus moves, and page changes do not advance the
+  /// version, so listeners can distinguish mount/registration cascades
+  /// from teardown and traversal notifications.
+  int get registrationVersion => _registrationVersion;
 
   /// Registers a field under [label] with a live value reader.
   ///
@@ -50,6 +58,7 @@ class FormController implements Listenable {
   int _addParticipant(_Participant participant) {
     final token = _nextToken++;
     _participants[token] = participant;
+    _registrationVersion++;
     _focusedToken ??= token;
     _notify();
     return token;
@@ -86,6 +95,24 @@ class FormController implements Listenable {
     final active = _activeTokens();
     _focusedToken = active.isEmpty ? null : active.first;
     _notify();
+  }
+
+  /// Moves focus to the first field participant in traversal order.
+  ///
+  /// Field participants are those registered with a label; actions and
+  /// other non-field participants are skipped. Returns true when a field
+  /// participant exists, whether or not focus actually moved.
+  bool focusFirstField() {
+    for (final token in _activeTokens()) {
+      if (_participants[token]?.label != null) {
+        if (_focusedToken != token) {
+          _focusedToken = token;
+          _notify();
+        }
+        return true;
+      }
+    }
+    return false;
   }
 
   /// Moves focus through the active participants in registration order,

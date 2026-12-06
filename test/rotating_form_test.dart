@@ -1,0 +1,1208 @@
+import 'package:nocterm/nocterm.dart';
+import 'package:vesper/vesper.dart';
+import 'package:test/test.dart';
+
+import 'test_fields.dart';
+
+RotatingForm buildRotatingForm(
+  void Function(RotatingFormSubmission) onSubmit, {
+  List<RotatingFormEntry>? entries,
+  int initialIndex = 0,
+  void Function(RotatingFormChange)? onFormChanged,
+}) {
+  return RotatingForm(
+    onSubmit: onSubmit,
+    initialIndex: initialIndex,
+    onFormChanged: onFormChanged,
+    entries:
+        entries ??
+        const [
+          RotatingFormEntry(
+            name: 'Account',
+            children: [
+              TestTextField(label: 'username'),
+              TestCounterField(label: 'age', initialValue: 18),
+            ],
+          ),
+          RotatingFormEntry(
+            name: 'Contact',
+            children: [TestTextField(label: 'email')],
+          ),
+        ],
+  );
+}
+
+/// A committed switch takes one extra frame: the outgoing form detaches
+/// from the shared controller, then the incoming form mounts and takes
+/// focus on the following frame.
+Future<void> settleSwitch(NoctermTester tester) => tester.pump();
+
+const _shiftTab = KeyboardEvent(
+  logicalKey: LogicalKey.tab,
+  modifiers: ModifierKeys(shift: true),
+);
+
+/// Traversal order for the minimal shell is selector -> Previous -> Next
+/// -> fields -> Submit. From the first field, three Shift+Tabs walk back
+/// to the name strip.
+Future<void> focusNameStrip(NoctermTester tester) async {
+  for (var i = 0; i < 3; i++) {
+    await tester.sendKeyEvent(_shiftTab);
+  }
+}
+
+/// Whether the first rendered occurrence of [text] carries the underline
+/// decoration the strip uses to mark its keyboard highlight.
+bool isUnderlined(NoctermTester tester, String text) {
+  final matches = tester.terminalState.findText(text);
+  if (matches.isEmpty) {
+    return false;
+  }
+  final cell = tester.terminalState.getCellAt(matches.first.x, matches.first.y);
+  return cell?.style.decoration == TextDecoration.underline;
+}
+
+/// Sentinel ambient theme whose every semantic role has a distinct value,
+/// so cell assertions can prove which role painted them.
+TuiThemeData sentinelThemeData() => TuiThemeData.dark.copyWith(
+  background: const Color(0x010203),
+  onBackground: const Color(0x040506),
+  surface: const Color(0x070809),
+  onSurface: const Color(0x0a0b0c),
+  primary: const Color(0x0d0e0f),
+  onPrimary: const Color(0x101112),
+  secondary: const Color(0x131415),
+  onSecondary: const Color(0x161718),
+  error: const Color(0x191a1b),
+  onError: const Color(0x1e1f20),
+  success: const Color(0x212223),
+  onSuccess: const Color(0x242526),
+  warning: const Color(0x272829),
+  onWarning: const Color(0x2a2b2c),
+  outline: const Color(0x2d2e2f),
+  outlineVariant: const Color(0x303132),
+  selectionColor: const Color(0x333435),
+);
+
+/// A second sentinel palette for per-entry theme overrides; every role
+/// differs from [sentinelThemeData] so a leaked ambient color cannot pass.
+TuiThemeData entryThemeData() => TuiThemeData.light.copyWith(
+  background: const Color(0xb1b2b3),
+  onBackground: const Color(0xb4b5b6),
+  surface: const Color(0xb7b8b9),
+  onSurface: const Color(0xbabbbc),
+  primary: const Color(0xbdbebf),
+  onPrimary: const Color(0xc0c1c2),
+  secondary: const Color(0xc3c4c5),
+  onSecondary: const Color(0xc6c7c8),
+  error: const Color(0xc9cacb),
+  onError: const Color(0xcccdce),
+  success: const Color(0xcfd0d1),
+  onSuccess: const Color(0xd2d3d4),
+  warning: const Color(0xd5d6d7),
+  onWarning: const Color(0xd8d9da),
+  outline: const Color(0xdbdcdd),
+  outlineVariant: const Color(0xdedfe0),
+  selectionColor: const Color(0xe1e2e3),
+);
+
+/// Returns the terminal cell at the first occurrence of [text].
+Cell cellAtText(TerminalState state, String text) {
+  final matches = state.findText(text);
+  expect(
+    matches.isNotEmpty,
+    isTrue,
+    reason: 'expected terminal to contain "$text"',
+  );
+  final cell = state.getCellAt(matches.first.x, matches.first.y);
+  expect(cell, isNotNull, reason: 'expected a cell at the "$text" match');
+  return cell!;
+}
+
+void main() {
+  test(
+    'mounts the initial entry and starts focus on its first field',
+    () async {
+      await testNocterm('initial mount', (tester) async {
+        await tester.pumpComponent(buildRotatingForm((_) {}));
+
+        expect(tester.terminalState.containsText('Account'), isTrue);
+        expect(tester.terminalState.containsText('Contact'), isTrue);
+        expect(tester.terminalState.containsText('> username'), isTrue);
+        expect(tester.terminalState.containsText('email'), isFalse);
+      });
+    },
+  );
+
+  test('initialIndex selects the mounted entry', () async {
+    await testNocterm('initialIndex', (tester) async {
+      await tester.pumpComponent(buildRotatingForm((_) {}, initialIndex: 1));
+
+      expect(tester.terminalState.containsText('> email'), isTrue);
+      expect(tester.terminalState.containsText('username'), isFalse);
+    });
+  });
+
+  test('submit emits the active form name, index, and values', () async {
+    await testNocterm('submission identity', (tester) async {
+      RotatingFormSubmission? submission;
+      await tester.pumpComponent(buildRotatingForm((s) => submission = s));
+
+      await tester.enterText('ada');
+      // username -> age -> Submit.
+      await tester.sendTab();
+      await tester.sendArrowUp();
+      await tester.sendTab();
+      await tester.sendEnter();
+
+      expect(submission, isNotNull);
+      expect(submission!.formName, 'Account');
+      expect(submission!.formIndex, 0);
+      expect(submission!.values, {'username': 'ada', 'age': 19});
+    });
+  });
+
+  test('switching forms emits only the active form values', () async {
+    await testNocterm('active-only values', (tester) async {
+      RotatingFormSubmission? submission;
+      await tester.pumpComponent(buildRotatingForm((s) => submission = s));
+
+      // Edit Account, switch to Contact, submit there. Shift+Tab from the
+      // first field reaches Next form (selector -> Previous -> Next ->
+      // fields -> Submit wraps backwards).
+      await tester.enterText('ada');
+      await tester.sendKeyEvent(
+        const KeyboardEvent(
+          logicalKey: LogicalKey.tab,
+          modifiers: ModifierKeys(shift: true),
+        ),
+      );
+      await tester.sendEnter(); // Next form -> Contact
+      await settleSwitch(tester);
+
+      await tester.enterText('ada@example.com');
+      await tester.sendTab();
+      await tester.sendEnter(); // Submit
+
+      expect(submission, isNotNull);
+      expect(submission!.formName, 'Contact');
+      expect(submission!.formIndex, 1);
+      expect(submission!.values, {'email': 'ada@example.com'});
+    });
+  });
+
+  test('next and previous rotate circularly through the entries', () async {
+    await testNocterm('circular rotation', (tester) async {
+      await tester.pumpComponent(buildRotatingForm((_) {}));
+
+      // Focus starts on username. Tab order: username -> age -> Previous ->
+      // Next -> Submit is not the order; the shell controls come first in
+      // traversal, so Shift+Tab walks back to them.
+      await tester.sendKeyEvent(
+        const KeyboardEvent(
+          logicalKey: LogicalKey.tab,
+          modifiers: ModifierKeys(shift: true),
+        ),
+      );
+      // Now on Next form (traversal wraps: ... -> Next -> username).
+      await tester.sendEnter();
+      await settleSwitch(tester);
+      expect(tester.terminalState.containsText('> email'), isTrue);
+
+      // Next from the last entry wraps to the first.
+      await tester.sendKeyEvent(
+        const KeyboardEvent(
+          logicalKey: LogicalKey.tab,
+          modifiers: ModifierKeys(shift: true),
+        ),
+      );
+      await tester.sendEnter();
+      await settleSwitch(tester);
+      expect(tester.terminalState.containsText('> username'), isTrue);
+    });
+  });
+
+  test('switching away and back restores initial field values', () async {
+    await testNocterm('state reset', (tester) async {
+      await tester.pumpComponent(buildRotatingForm((_) {}));
+
+      await tester.enterText('ada');
+      await tester.sendTab();
+      await tester.sendArrowUp(); // age -> 19
+
+      // Go to Contact via Next form. Focus is on age, so two Shift+Tabs
+      // back reach Next (age -> username -> next).
+      for (var i = 0; i < 2; i++) {
+        await tester.sendKeyEvent(
+          const KeyboardEvent(
+            logicalKey: LogicalKey.tab,
+            modifiers: ModifierKeys(shift: true),
+          ),
+        );
+      }
+      await tester.sendEnter();
+      await settleSwitch(tester);
+      expect(tester.terminalState.containsText('> email'), isTrue);
+
+      for (var i = 0; i < 2; i++) {
+        await tester.sendKeyEvent(
+          const KeyboardEvent(
+            logicalKey: LogicalKey.tab,
+            modifiers: ModifierKeys(shift: true),
+          ),
+        );
+      }
+      await tester.sendEnter();
+      await settleSwitch(tester);
+
+      expect(tester.terminalState.containsText('> username'), isTrue);
+      expect(tester.terminalState.containsText('""'), isTrue);
+      expect(tester.terminalState.containsText('< 18 >'), isTrue);
+      expect(tester.terminalState.containsText('"ada"'), isFalse);
+    });
+  });
+
+  test('name strip is a single composite Tab stop', () async {
+    await testNocterm('strip tab stop', (tester) async {
+      await tester.pumpComponent(buildRotatingForm((_) {}));
+
+      await focusNameStrip(tester);
+
+      // The strip holds focus as one stop: the active name shows the
+      // highlight underline and no field or action is focused.
+      expect(isUnderlined(tester, 'Account'), isTrue);
+      expect(isUnderlined(tester, 'Contact'), isFalse);
+      expect(tester.terminalState.containsText('> username'), isFalse);
+    });
+  });
+
+  test('arrow keys move the highlight without committing', () async {
+    await testNocterm('strip arrows', (tester) async {
+      var changes = 0;
+      await tester.pumpComponent(
+        buildRotatingForm((_) {}, onFormChanged: (_) => changes++),
+      );
+
+      await focusNameStrip(tester);
+      await tester.sendArrowRight();
+
+      // Highlight moved to Contact but nothing committed: the Account
+      // body is still mounted, the Contact body is not, and no change
+      // was emitted.
+      expect(isUnderlined(tester, 'Contact'), isTrue);
+      expect(isUnderlined(tester, 'Account'), isFalse);
+      expect(tester.terminalState.containsText('username'), isTrue);
+      expect(tester.terminalState.containsText('email'), isFalse);
+      expect(changes, 0);
+    });
+  });
+
+  test('Enter commits the highlighted form', () async {
+    await testNocterm('strip enter commit', (tester) async {
+      final changes = <RotatingFormChange>[];
+      await tester.pumpComponent(
+        buildRotatingForm((_) {}, onFormChanged: changes.add),
+      );
+
+      await focusNameStrip(tester);
+      await tester.sendArrowRight();
+      await tester.sendEnter();
+      await settleSwitch(tester);
+
+      expect(tester.terminalState.containsText('> email'), isTrue);
+      expect(changes, hasLength(1));
+      expect(changes.single.previousIndex, 0);
+      expect(changes.single.activeIndex, 1);
+      expect(changes.single.activeName, 'Contact');
+    });
+  });
+
+  test('Space commits the highlighted form', () async {
+    await testNocterm('strip space commit', (tester) async {
+      await tester.pumpComponent(buildRotatingForm((_) {}));
+
+      await focusNameStrip(tester);
+      await tester.sendArrowRight();
+      await tester.sendKey(LogicalKey.space);
+      await settleSwitch(tester);
+
+      expect(tester.terminalState.containsText('> email'), isTrue);
+    });
+  });
+
+  test('Escape reverts an uncommitted highlight', () async {
+    await testNocterm('strip escape', (tester) async {
+      var changes = 0;
+      await tester.pumpComponent(
+        buildRotatingForm((_) {}, onFormChanged: (_) => changes++),
+      );
+
+      await focusNameStrip(tester);
+      await tester.sendArrowRight();
+      expect(isUnderlined(tester, 'Contact'), isTrue);
+
+      await tester.sendEscape();
+
+      expect(isUnderlined(tester, 'Account'), isTrue);
+      expect(isUnderlined(tester, 'Contact'), isFalse);
+      expect(changes, 0);
+      expect(tester.terminalState.containsText('username'), isTrue);
+      expect(tester.terminalState.containsText('email'), isFalse);
+    });
+  });
+
+  test('focus loss reverts an uncommitted highlight', () async {
+    await testNocterm('strip focus loss', (tester) async {
+      await tester.pumpComponent(buildRotatingForm((_) {}));
+
+      await focusNameStrip(tester);
+      await tester.sendArrowRight();
+      expect(isUnderlined(tester, 'Contact'), isTrue);
+
+      // Tab moves focus to Previous form; the highlight must snap back to
+      // the active Account entry.
+      await tester.sendTab();
+      expect(isUnderlined(tester, 'Contact'), isFalse);
+
+      // Returning to the strip shows Account highlighted, so committing
+      // the already-active form is a no-op: Account stays mounted and
+      // Contact never appears.
+      await tester.sendKeyEvent(_shiftTab);
+      expect(isUnderlined(tester, 'Account'), isTrue);
+      await tester.sendEnter();
+      await settleSwitch(tester);
+      expect(tester.terminalState.containsText('username'), isTrue);
+      expect(tester.terminalState.containsText('email'), isFalse);
+    });
+  });
+
+  test(
+    'long name strips scroll horizontally to reveal the highlight',
+    () async {
+      await testNocterm('strip scrolling', (tester) async {
+        const names = [
+          'Alpha workflow',
+          'Beta workflow',
+          'Gamma workflow',
+          'Delta workflow',
+          'Epsilon workflow',
+          'Zeta workflow',
+        ];
+        await tester.pumpComponent(
+          RotatingForm(
+            onSubmit: (_) {},
+            entries: [
+              for (final name in names)
+                RotatingFormEntry(
+                  name: name,
+                  children: const [TestTextField(label: 'field')],
+                ),
+            ],
+          ),
+        );
+
+        // Walk the highlight to the last entry; the strip must scroll so
+        // the highlighted name stays visible.
+        await focusNameStrip(tester);
+        for (var i = 0; i < names.length - 1; i++) {
+          await tester.sendArrowRight();
+        }
+        await tester.pump();
+
+        expect(
+          tester.terminalState.containsText('Zeta workflow'),
+          isTrue,
+          reason: 'highlighted name should be scrolled into view',
+        );
+      });
+    },
+  );
+
+  group('validation', () {
+    Future<Object?> mountError(Component component) async {
+      Object? error;
+      await testNocterm('mount error', (tester) async {
+        try {
+          await tester.pumpComponent(component);
+        } catch (e) {
+          error = e;
+        }
+        expect(error, isNotNull);
+      });
+      return error;
+    }
+
+    test('requires at least one entry', () async {
+      final error = await mountError(
+        RotatingForm(onSubmit: (_) {}, entries: const []),
+      );
+      expect(error, isA<ArgumentError>());
+    });
+
+    test('rejects blank entry names', () async {
+      final error = await mountError(
+        RotatingForm(
+          onSubmit: (_) {},
+          entries: const [
+            RotatingFormEntry(
+              name: '   ',
+              children: [TestTextField(label: 'f')],
+            ),
+          ],
+        ),
+      );
+      expect(error, isA<ArgumentError>());
+    });
+
+    test('rejects duplicate entry names', () async {
+      final error = await mountError(
+        RotatingForm(
+          onSubmit: (_) {},
+          entries: const [
+            RotatingFormEntry(
+              name: 'Account',
+              children: [TestTextField(label: 'a')],
+            ),
+            RotatingFormEntry(
+              name: 'Account',
+              children: [TestTextField(label: 'b')],
+            ),
+          ],
+        ),
+      );
+      expect(error, isA<ArgumentError>());
+      expect(error.toString(), contains('Account'));
+    });
+
+    test('rejects entry names that collide after trimming', () async {
+      final error = await mountError(
+        RotatingForm(
+          onSubmit: (_) {},
+          entries: const [
+            RotatingFormEntry(
+              name: 'Account',
+              children: [TestTextField(label: 'a')],
+            ),
+            RotatingFormEntry(
+              name: ' Account ',
+              children: [TestTextField(label: 'b')],
+            ),
+          ],
+        ),
+      );
+      expect(error, isA<ArgumentError>());
+    });
+
+    test('trims entry names for display and submission', () async {
+      RotatingFormSubmission? submission;
+      await testNocterm('trimmed names', (tester) async {
+        await tester.pumpComponent(
+          RotatingForm(
+            onSubmit: (s) => submission = s,
+            entries: const [
+              RotatingFormEntry(
+                name: '  Solo  ',
+                children: [TestTextField(label: 'f')],
+              ),
+            ],
+          ),
+        );
+
+        expect(tester.terminalState.containsText('Solo'), isTrue);
+
+        await tester.sendTab(); // field -> Submit (single entry)
+        await tester.sendEnter();
+        expect(submission, isNotNull);
+        expect(submission!.formName, 'Solo');
+      });
+    });
+
+    test('treats entry names as case-sensitive', () async {
+      await testNocterm('case-sensitive names', (tester) async {
+        await tester.pumpComponent(
+          RotatingForm(
+            onSubmit: (_) {},
+            entries: const [
+              RotatingFormEntry(
+                name: 'Account',
+                children: [TestTextField(label: 'a')],
+              ),
+              RotatingFormEntry(
+                name: 'account',
+                children: [TestTextField(label: 'b')],
+              ),
+            ],
+          ),
+        );
+        expect(tester.terminalState.containsText('Account'), isTrue);
+        expect(tester.terminalState.containsText('account'), isTrue);
+      });
+    });
+
+    test('rejects an out-of-range initialIndex', () async {
+      for (final index in [-1, 2]) {
+        final error = await mountError(
+          RotatingForm(
+            onSubmit: (_) {},
+            initialIndex: index,
+            entries: const [
+              RotatingFormEntry(
+                name: 'One',
+                children: [TestTextField(label: 'a')],
+              ),
+              RotatingFormEntry(
+                name: 'Two',
+                children: [TestTextField(label: 'b')],
+              ),
+            ],
+          ),
+        );
+        expect(error, isA<ArgumentError>());
+      }
+    });
+
+    test('requires each entry to contain a direct field', () async {
+      for (final children in <List<Component>>[
+        const [],
+        const [Text('just a note')],
+        const [
+          Padding(
+            padding: EdgeInsets.zero,
+            child: TestTextField(label: 'nested'),
+          ),
+        ],
+      ]) {
+        final error = await mountError(
+          RotatingForm(
+            onSubmit: (_) {},
+            entries: [RotatingFormEntry(name: 'Empty', children: children)],
+          ),
+        );
+        expect(error, isA<ArgumentError>());
+      }
+    });
+
+    test('rejects duplicate labels within one entry', () async {
+      final error = await mountError(
+        RotatingForm(
+          onSubmit: (_) {},
+          entries: const [
+            RotatingFormEntry(
+              name: 'Account',
+              children: [
+                TestTextField(label: 'name'),
+                TestTextField(label: 'name'),
+              ],
+            ),
+          ],
+        ),
+      );
+      expect(error, isA<ArgumentError>());
+      expect(error.toString(), contains('name'));
+    });
+
+    test('allows duplicate labels across different entries', () async {
+      RotatingFormSubmission? submission;
+      await testNocterm('cross-entry labels', (tester) async {
+        await tester.pumpComponent(
+          RotatingForm(
+            onSubmit: (s) => submission = s,
+            entries: const [
+              RotatingFormEntry(
+                name: 'First',
+                children: [TestTextField(label: 'answer')],
+              ),
+              RotatingFormEntry(
+                name: 'Second',
+                children: [TestTextField(label: 'answer')],
+              ),
+            ],
+          ),
+        );
+
+        // The shared label must not collide while switching: the outgoing
+        // form unregisters before the incoming one registers. From the
+        // field, one Shift+Tab reaches Next form.
+        await tester.sendKeyEvent(_shiftTab);
+        await tester.sendEnter(); // Next form -> Second
+        await settleSwitch(tester);
+        expect(tester.terminalState.containsText('> answer'), isTrue);
+
+        await tester.enterText('second');
+        await tester.sendTab();
+        await tester.sendEnter();
+        expect(submission, isNotNull);
+        expect(submission!.formName, 'Second');
+        expect(submission!.values, {'answer': 'second'});
+      });
+    });
+
+    test('rejects changed entries after mount', () async {
+      await testNocterm('entries fixed', (tester) async {
+        // Frame-time build errors are reported through NoctermError rather
+        // than thrown to the caller, so capture them for assertion.
+        final reported = <Object>[];
+        final previousHandler = NoctermError.onError;
+        NoctermError.onError = (details) => reported.add(details.exception);
+        try {
+          await tester.pumpComponent(
+            _EntriesHarness(
+              first: const [
+                RotatingFormEntry(
+                  name: 'One',
+                  children: [TestTextField(label: 'a')],
+                ),
+              ],
+              second: const [
+                RotatingFormEntry(
+                  name: 'Two',
+                  children: [TestTextField(label: 'b')],
+                ),
+              ],
+            ),
+          );
+          expect(tester.terminalState.containsText('One'), isTrue);
+
+          tester.findState<_EntriesHarnessState>().swapEntries();
+          await tester.pump();
+        } finally {
+          NoctermError.onError = previousHandler;
+        }
+
+        expect(reported.whereType<StateError>().isNotEmpty, isTrue);
+      });
+    });
+
+    test(
+      'single entry shows a name label and hides rotation actions',
+      () async {
+        await testNocterm('single entry shell', (tester) async {
+          await tester.pumpComponent(
+            RotatingForm(
+              onSubmit: (_) {},
+              entries: const [
+                RotatingFormEntry(
+                  name: 'Only',
+                  children: [TestTextField(label: 'field')],
+                ),
+              ],
+            ),
+          );
+
+          expect(tester.terminalState.containsText('Only'), isTrue);
+          expect(tester.terminalState.containsText('Previous form'), isFalse);
+          expect(tester.terminalState.containsText('Next form'), isFalse);
+          expect(tester.terminalState.containsText('> field'), isTrue);
+        });
+      },
+    );
+  });
+
+  group('onFormChanged', () {
+    test('fires only for committed transitions, after the switch', () async {
+      final changes = <RotatingFormChange>[];
+      await testNocterm('change events', (tester) async {
+        await tester.pumpComponent(
+          buildRotatingForm((_) {}, onFormChanged: changes.add),
+        );
+        expect(
+          changes.isEmpty,
+          isTrue,
+          reason: 'no event for the initial form',
+        );
+
+        // Next form via keyboard.
+        await tester.sendKeyEvent(_shiftTab); // -> Next form
+        await tester.sendEnter();
+        await settleSwitch(tester);
+        expect(changes, hasLength(1));
+        expect(changes.single.previousIndex, 0);
+        expect(changes.single.activeIndex, 1);
+        expect(changes.single.activeName, 'Contact');
+        expect(tester.terminalState.containsText('> email'), isTrue);
+
+        // Previous form wraps back to Account: two Shift+Tabs from the
+        // email field reach Previous form.
+        await tester.sendKeyEvent(_shiftTab);
+        await tester.sendKeyEvent(_shiftTab);
+        await tester.sendEnter();
+        await settleSwitch(tester);
+        expect(changes, hasLength(2));
+        expect(changes.last.previousIndex, 1);
+        expect(changes.last.activeIndex, 0);
+        expect(changes.last.activeName, 'Account');
+      });
+    });
+
+    test('committing the already-active form emits no change', () async {
+      final changes = <RotatingFormChange>[];
+      await testNocterm('no-op commit', (tester) async {
+        await tester.pumpComponent(
+          buildRotatingForm((_) {}, onFormChanged: changes.add),
+        );
+
+        // Edit the active form, then commit it through the strip: the
+        // no-op must neither emit a change nor destroy the edit.
+        await tester.enterText('ada');
+        await focusNameStrip(tester);
+        await tester.sendEnter(); // highlight is the active Account entry
+        await settleSwitch(tester);
+
+        expect(changes.isEmpty, isTrue);
+        // Focus stays on the strip and the edited value survives.
+        expect(isUnderlined(tester, 'Account'), isTrue);
+        expect(tester.terminalState.containsText('"ada"'), isTrue);
+      });
+    });
+  });
+
+  group('submission details', () {
+    test('emitted values are fixed at activation', () async {
+      RotatingFormSubmission? submission;
+      await testNocterm('fixed values', (tester) async {
+        await tester.pumpComponent(buildRotatingForm((s) => submission = s));
+
+        await tester.enterText('ada');
+        // username -> age -> Submit is not the order; traversal is
+        // selector -> Previous -> Next -> fields -> Submit, so two Tabs
+        // from username reach age then Submit... age sits between.
+        await tester.sendTab(); // -> age
+        await tester.sendTab(); // -> Submit
+        await tester.sendEnter();
+
+        expect(submission, isNotNull);
+        expect(submission!.values['username'], 'ada');
+
+        // Edit the field after submission; the emitted map must not
+        // reflect later edits.
+        await tester.sendKeyEvent(_shiftTab); // Submit -> age
+        await tester.sendKeyEvent(_shiftTab); // age -> username
+        await tester.enterText('X');
+        await tester.pump();
+
+        expect(submission!.values['username'], 'ada');
+      });
+    });
+  });
+
+  group('per-entry overrides', () {
+    RotatingForm themedEntriesForm({
+      void Function(RotatingFormSubmission)? onSubmit,
+      void Function(RotatingFormChange)? onFormChanged,
+      String submitLabel = 'Submit',
+      RotatingFormStructureTheme structureTheme =
+          RotatingFormStructureTheme.minimal,
+      RotatingFormWidth width = RotatingFormWidth.full,
+    }) {
+      return RotatingForm(
+        onSubmit: onSubmit ?? (_) {},
+        onFormChanged: onFormChanged,
+        submitLabel: submitLabel,
+        structureTheme: structureTheme,
+        width: width,
+        entries: [
+          const RotatingFormEntry(
+            name: 'Plain',
+            children: [TestTextField(label: 'plainField')],
+          ),
+          RotatingFormEntry(
+            name: 'Themed',
+            theme: entryThemeData(),
+            submitLabel: 'Finish',
+            structureTheme: RotatingFormStructureTheme.inverseBands,
+            width: RotatingFormWidth.compact,
+            children: const [TestTextField(label: 'themedField')],
+          ),
+        ],
+      );
+    }
+
+    Future<void> switchToThemed(NoctermTester tester) async {
+      // From the first field, Next form is one Shift+Tab away.
+      await tester.sendKeyEvent(_shiftTab);
+      await tester.sendEnter();
+      await settleSwitch(tester);
+    }
+
+    test('per-entry submitLabel overrides the rotating default', () async {
+      await testNocterm('entry submit label', (tester) async {
+        await tester.pumpComponent(themedEntriesForm());
+        expect(tester.terminalState.containsText('[ Submit ]'), isTrue);
+
+        await switchToThemed(tester);
+        expect(tester.terminalState.containsText('[ Finish ]'), isTrue);
+        expect(tester.terminalState.containsText('[ Submit ]'), isFalse);
+      });
+    });
+
+    test(
+      'rotating-level submitLabel applies when entries do not override',
+      () async {
+        await testNocterm('rotating submit label', (tester) async {
+          await tester.pumpComponent(
+            RotatingForm(
+              onSubmit: (_) {},
+              submitLabel: 'Send',
+              entries: const [
+                RotatingFormEntry(
+                  name: 'A',
+                  children: [TestTextField(label: 'a')],
+                ),
+                RotatingFormEntry(
+                  name: 'B',
+                  children: [TestTextField(label: 'b')],
+                ),
+              ],
+            ),
+          );
+          expect(tester.terminalState.containsText('[ Send ]'), isTrue);
+        });
+      },
+    );
+
+    test('per-entry theme wraps only the active body, not the shell', () async {
+      final ambient = sentinelThemeData();
+      final entryTheme = entryThemeData();
+      await testNocterm('entry theme scope', size: const Size(100, 30), (
+        tester,
+      ) async {
+        await tester.pumpComponent(
+          TuiTheme(data: ambient, child: themedEntriesForm()),
+        );
+
+        // On the unthemed entry the focused field uses the ambient
+        // primary role.
+        var state = tester.terminalState;
+        expect(cellAtText(state, '""').style.color, ambient.primary);
+
+        await switchToThemed(tester);
+        state = tester.terminalState;
+
+        // The themed entry's focused field uses the entry theme's
+        // primary role.
+        expect(cellAtText(state, '""').style.color, entryTheme.primary);
+
+        // The navigation shell still uses the ambient theme. Themed
+        // uses inverseBands, so the active name sits on the accent band
+        // as an ambient.primary/onPrimary chip, and the bottom-band
+        // Previous action pairs ambient onSurface text.
+        final activeName = cellAtText(state, 'Themed');
+        expect(activeName.style.backgroundColor, ambient.onPrimary);
+        expect(activeName.style.color, ambient.primary);
+
+        final previous = cellAtText(state, '[ Previous form ]');
+        expect(previous.style.color, ambient.onSurface);
+      });
+    });
+
+    test('entries without a theme inherit the ambient theme', () async {
+      final ambient = sentinelThemeData();
+      await testNocterm('ambient inheritance', (tester) async {
+        await tester.pumpComponent(
+          TuiTheme(
+            data: ambient,
+            child: RotatingForm(
+              onSubmit: (_) {},
+              entries: const [
+                RotatingFormEntry(
+                  name: 'A',
+                  children: [TestTextField(label: 'a')],
+                ),
+                RotatingFormEntry(
+                  name: 'B',
+                  children: [TestTextField(label: 'b')],
+                ),
+              ],
+            ),
+          ),
+        );
+        await tester.sendKeyEvent(_shiftTab);
+        await tester.sendEnter();
+        await settleSwitch(tester);
+
+        expect(
+          cellAtText(tester.terminalState, '""').style.color,
+          ambient.primary,
+        );
+      });
+    });
+
+    test('per-entry structureTheme rearranges traversal order', () async {
+      await testNocterm('inverse bands traversal', (tester) async {
+        await tester.pumpComponent(themedEntriesForm());
+        await switchToThemed(tester);
+
+        // inverseBands order: selector -> fields -> Submit -> Previous ->
+        // Next. From the themed field, Tab reaches Submit, and Tab again
+        // reaches Previous form (not the selector as minimal would).
+        await tester.sendTab(); // themedField -> Submit
+        await tester.sendTab(); // Submit -> Previous form
+        await tester.sendEnter(); // Previous wraps back to Plain
+        await settleSwitch(tester);
+
+        expect(tester.terminalState.containsText('> plainField'), isTrue);
+      });
+    });
+
+    test('per-entry width override resizes the shell on switch', () async {
+      await testNocterm('entry width override', (tester) async {
+        await tester.pumpComponent(themedEntriesForm());
+
+        int nextFormX() =>
+            tester.terminalState.findText('[ Next form ]').first.x;
+
+        final fullX = nextFormX();
+        await switchToThemed(tester);
+        final compactX = nextFormX();
+
+        // compact is 60% of the width, centered, so the right-edge
+        // controls move left.
+        expect(compactX, lessThan(fullX));
+      });
+    });
+  });
+
+  group('structure themes and width', () {
+    RotatingForm themedForm({
+      RotatingFormStructureTheme structureTheme =
+          RotatingFormStructureTheme.minimal,
+      RotatingFormWidth width = RotatingFormWidth.full,
+    }) {
+      return RotatingForm(
+        onSubmit: (_) {},
+        structureTheme: structureTheme,
+        width: width,
+        entries: const [
+          RotatingFormEntry(
+            name: 'Alpha',
+            children: [TestTextField(label: 'a')],
+          ),
+          RotatingFormEntry(
+            name: 'Beta',
+            children: [TestTextField(label: 'b')],
+          ),
+        ],
+      );
+    }
+
+    test(
+      'top-control themes share the selector-first traversal order',
+      () async {
+        for (final theme in [
+          RotatingFormStructureTheme.cardShell,
+          RotatingFormStructureTheme.modalFrame,
+        ]) {
+          await testNocterm('traversal ${theme.name}', (tester) async {
+            await tester.pumpComponent(themedForm(structureTheme: theme));
+
+            // Same order as minimal: selector -> Previous -> Next -> fields
+            // -> Submit, so three Shift+Tabs from the first field reach the
+            // strip and the strip commits the highlighted entry.
+            await focusNameStrip(tester);
+            await tester.sendArrowRight();
+            await tester.sendEnter();
+            await settleSwitch(tester);
+
+            expect(tester.terminalState.containsText('> b'), isTrue);
+          });
+        }
+      },
+    );
+
+    test('all four structure themes render the shell', () async {
+      for (final theme in RotatingFormStructureTheme.values) {
+        await testNocterm('theme ${theme.name}', (tester) async {
+          await tester.pumpComponent(themedForm(structureTheme: theme));
+          final state = tester.terminalState;
+          expect(state.containsText('Alpha'), isTrue);
+          expect(state.containsText('Beta'), isTrue);
+          expect(state.containsText('[ Previous form ]'), isTrue);
+          expect(state.containsText('[ Next form ]'), isTrue);
+          expect(state.containsText('> a'), isTrue);
+        });
+      }
+    });
+
+    test('width fractions size the shell', () async {
+      int nextFormX(NoctermTester tester) =>
+          tester.terminalState.findText('[ Next form ]').first.x;
+
+      final xs = <RotatingFormWidth, int>{};
+      for (final width in RotatingFormWidth.values) {
+        await testNocterm('width ${width.name}', (tester) async {
+          await tester.pumpComponent(themedForm(width: width));
+          xs[width] = nextFormX(tester);
+        });
+      }
+
+      expect(
+        xs[RotatingFormWidth.compact]!,
+        lessThan(xs[RotatingFormWidth.wide]!),
+      );
+      expect(
+        xs[RotatingFormWidth.wide]!,
+        lessThan(xs[RotatingFormWidth.full]!),
+      );
+    });
+
+    test('card shell uses surface fill with an outline border', () async {
+      final ambient = sentinelThemeData();
+      await testNocterm('card shell colors', (tester) async {
+        await tester.pumpComponent(
+          TuiTheme(
+            data: ambient,
+            child: themedForm(
+              structureTheme: RotatingFormStructureTheme.cardShell,
+            ),
+          ),
+        );
+        final state = tester.terminalState;
+
+        final corner = cellAtText(state, '╭');
+        expect(corner.style.color, ambient.outline);
+        expect(corner.style.backgroundColor, ambient.surface);
+
+        // An unfocused action inside the card pairs onSurface text on the
+        // surface fill.
+        final action = cellAtText(state, '[ Next form ]');
+        expect(action.style.color, ambient.onSurface);
+        expect(action.style.backgroundColor, ambient.surface);
+      });
+    });
+
+    test('modal frame uses a primary double border', () async {
+      final ambient = sentinelThemeData();
+      await testNocterm('modal frame colors', (tester) async {
+        await tester.pumpComponent(
+          TuiTheme(
+            data: ambient,
+            child: themedForm(
+              structureTheme: RotatingFormStructureTheme.modalFrame,
+            ),
+          ),
+        );
+        final state = tester.terminalState;
+
+        final corner = cellAtText(state, '╔');
+        expect(corner.style.color, ambient.primary);
+        expect(corner.style.backgroundColor, ambient.surface);
+      });
+    });
+
+    test('inverse bands paint a primary top band from ambient roles', () async {
+      final ambient = sentinelThemeData();
+      await testNocterm('inverse bands colors', (tester) async {
+        await tester.pumpComponent(
+          TuiTheme(
+            data: ambient,
+            child: themedForm(
+              structureTheme: RotatingFormStructureTheme.inverseBands,
+            ),
+          ),
+        );
+        final state = tester.terminalState;
+
+        final nameMatch = state.findText('Alpha').first;
+        final name = state.getCellAt(nameMatch.x, nameMatch.y)!;
+        expect(name.style.color, ambient.primary);
+        expect(name.style.backgroundColor, ambient.onPrimary);
+
+        // An unpainted cell in the top band still carries the primary fill.
+        final bandCell = state.getCellAt(
+          state.size.width.toInt() - 1,
+          nameMatch.y,
+        )!;
+        expect(bandCell.style.backgroundColor, ambient.primary);
+      });
+    });
+  });
+
+  group('mouse', () {
+    test('clicking a different name commits immediately', () async {
+      final changes = <RotatingFormChange>[];
+      await testNocterm('name tap', (tester) async {
+        await tester.pumpComponent(
+          buildRotatingForm((_) {}, onFormChanged: changes.add),
+        );
+
+        final match = tester.terminalState.findText('Contact').first;
+        await tester.tap(match.x, match.y);
+        await settleSwitch(tester);
+
+        expect(tester.terminalState.containsText('> email'), isTrue);
+        expect(changes, hasLength(1));
+        expect(changes.single.activeName, 'Contact');
+      });
+    });
+
+    test('clicking the active name is a no-op', () async {
+      var changes = 0;
+      await testNocterm('active name tap', (tester) async {
+        await tester.pumpComponent(
+          buildRotatingForm((_) {}, onFormChanged: (_) => changes++),
+        );
+
+        final match = tester.terminalState.findText('Account').first;
+        await tester.tap(match.x, match.y);
+        await settleSwitch(tester);
+
+        expect(changes, 0);
+        expect(tester.terminalState.containsText('> username'), isTrue);
+      });
+    });
+
+    test('Previous, Next, and Submit are clickable', () async {
+      RotatingFormSubmission? submission;
+      await testNocterm('action taps', (tester) async {
+        await tester.pumpComponent(buildRotatingForm((s) => submission = s));
+
+        // Tap Next form -> Contact.
+        var match = tester.terminalState.findText('[ Next form ]').first;
+        await tester.tap(match.x + 2, match.y);
+        await settleSwitch(tester);
+        expect(tester.terminalState.containsText('> email'), isTrue);
+
+        // Tap Previous form -> wraps back to Account.
+        match = tester.terminalState.findText('[ Previous form ]').first;
+        await tester.tap(match.x + 2, match.y);
+        await settleSwitch(tester);
+        expect(tester.terminalState.containsText('> username'), isTrue);
+
+        // Tap Submit.
+        match = tester.terminalState.findText('[ Submit ]').first;
+        await tester.tap(match.x + 2, match.y);
+        await tester.pump();
+        expect(submission, isNotNull);
+        expect(submission!.formName, 'Account');
+      });
+    });
+  });
+}
+
+/// Rebuilds a [RotatingForm] with a swapped entry list so tests can verify
+/// that entries are fixed after mount.
+class _EntriesHarness extends StatefulComponent {
+  const _EntriesHarness({required this.first, required this.second});
+
+  final List<RotatingFormEntry> first;
+  final List<RotatingFormEntry> second;
+
+  @override
+  State<_EntriesHarness> createState() => _EntriesHarnessState();
+}
+
+class _EntriesHarnessState extends State<_EntriesHarness> {
+  var _useSecond = false;
+
+  void swapEntries() {
+    setState(() => _useSecond = true);
+  }
+
+  @override
+  Component build(BuildContext context) {
+    return RotatingForm(
+      onSubmit: (_) {},
+      entries: _useSecond ? component.second : component.first,
+    );
+  }
+}
