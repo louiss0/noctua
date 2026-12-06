@@ -1,6 +1,6 @@
 # Issue tracker: GitHub
 
-Issues and specs live in GitHub Issues for `louiss0/nocterm_form_components`. Run `gh` from the repo root so it can infer the repository from the remote.
+Issues and specs live in GitHub Issues for `louiss0/vesper`. Run `gh` from the repo root so it can infer the repository from the remote.
 
 - **Publish a ticket or spec:** `gh issue create --title "..." --body-file <path>`.
 - **Fetch a ticket:** `gh issue view <number> --comments`. For structured output, use `--json number,title,body,labels,comments`.

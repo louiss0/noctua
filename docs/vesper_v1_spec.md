@@ -1,4 +1,4 @@
-# Nocterm Form Components v1 specification
+# Vesper v1 specification
 
 ## 1. Goal
 

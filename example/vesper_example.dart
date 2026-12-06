@@ -8,7 +8,7 @@ Future<void> main() async {
   Map<String, Object?>? submission;
   await runApp(
     NoctermApp(
-      title: 'Nocterm Form Components',
+      title: 'Vesper',
       child: SingleForm(
         onSubmit: (values) {
           submission = values;
