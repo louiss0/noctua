@@ -264,42 +264,54 @@ void main() {
     });
   });
 
-  test(
-    'the questionnaire example composes in single and paginated modes',
-    () async {
-      await testNocterm(
-        'questionnaire single example',
-        size: const Size(90, 34),
-        (tester) async {
-          await tester.pumpComponent(
-            buildQuestionnaireForm(mode: 'single', onSubmit: (_) {}),
-          );
+  test('the questionnaire example composes in single, paginated, and rotating '
+      'modes', () async {
+    await testNocterm(
+      'questionnaire single example',
+      size: const Size(90, 34),
+      (tester) async {
+        await tester.pumpComponent(
+          buildQuestionnaireForm(mode: 'single', onSubmit: (_) {}),
+        );
 
-          expect(
-            tester.terminalState.containsText(
-              'Developer onboarding questionnaire',
-            ),
-            isTrue,
-          );
-          expect(tester.terminalState.containsText('full name'), isTrue);
-        },
-      );
+        expect(
+          tester.terminalState.containsText(
+            'Developer onboarding questionnaire',
+          ),
+          isTrue,
+        );
+        expect(tester.terminalState.containsText('full name'), isTrue);
+      },
+    );
 
-      await testNocterm(
-        'questionnaire paginated example',
-        size: const Size(90, 34),
-        (tester) async {
-          await tester.pumpComponent(
-            buildQuestionnaireForm(mode: 'paginated', onSubmit: (_) {}),
-          );
+    await testNocterm(
+      'questionnaire paginated example',
+      size: const Size(90, 34),
+      (tester) async {
+        await tester.pumpComponent(
+          buildQuestionnaireForm(mode: 'paginated', onSubmit: (_) {}),
+        );
 
-          expect(
-            tester.terminalState.containsText('Step 1/3: Profile'),
-            isTrue,
-          );
-          expect(tester.terminalState.containsText('full name'), isTrue);
-        },
-      );
-    },
-  );
+        expect(tester.terminalState.containsText('Step 1/3: Profile'), isTrue);
+        expect(tester.terminalState.containsText('full name'), isTrue);
+      },
+    );
+
+    await testNocterm(
+      'questionnaire rotating example',
+      size: const Size(90, 34),
+      (tester) async {
+        await tester.pumpComponent(
+          buildQuestionnaireForm(mode: 'rotating', onSubmit: (_) {}),
+        );
+
+        // Every section name is visible in the selector strip and the
+        // initial entry's first field holds focus.
+        expect(tester.terminalState.containsText('Profile'), isTrue);
+        expect(tester.terminalState.containsText('Preferences'), isTrue);
+        expect(tester.terminalState.containsText('Follow-up'), isTrue);
+        expect(tester.terminalState.containsText('> full name'), isTrue);
+      },
+    );
+  });
 }

@@ -4,18 +4,20 @@ import 'dart:io';
 import 'package:nocterm/nocterm.dart';
 import 'package:vesper/vesper.dart';
 
-/// Runs the same developer-onboarding questionnaire as either a single form
-/// or a paginated form.
+/// Runs the same developer-onboarding questionnaire as a single form, a
+/// paginated form, or a rotating form.
 ///
 /// ```sh
 /// dart run example/questionnaire_example.dart single
 /// dart run example/questionnaire_example.dart paginated
+/// dart run example/questionnaire_example.dart rotating
 /// ```
 Future<void> main(List<String> args) async {
   final mode = args.isEmpty ? 'single' : args.first;
-  if (mode != 'single' && mode != 'paginated') {
+  if (mode != 'single' && mode != 'paginated' && mode != 'rotating') {
     stderr.writeln(
-      'Usage: dart run example/questionnaire_example.dart [single|paginated]',
+      'Usage: dart run example/questionnaire_example.dart '
+      '[single|paginated|rotating]',
     );
     exitCode = 64;
     return;
@@ -24,9 +26,7 @@ Future<void> main(List<String> args) async {
   Map<String, Object?>? submission;
   await runApp(
     NoctermApp(
-      title:
-          'Developer questionnaire '
-          '(${mode == 'single' ? 'single' : 'paginated'})',
+      title: 'Developer questionnaire ($mode)',
       child: buildQuestionnaireForm(
         mode: mode,
         onSubmit: (values) {
@@ -44,12 +44,14 @@ Future<void> main(List<String> args) async {
   }
 }
 
-/// Builds the questionnaire in one of the two canonical form presentations.
+/// Builds the questionnaire in one of the canonical form presentations.
 ///
-/// The same field lists are used in both modes so the single and paginated
-/// demonstrations ask exactly the same questions with exactly the same
-/// labels. Decorative copy stays outside the form kit; terminal clipping or
-/// scrolling remains the host layout's responsibility.
+/// The same field lists are used in every mode so the demonstrations ask
+/// exactly the same questions with exactly the same labels. In rotating
+/// mode each section is an independent named entry: switching destroys
+/// the outgoing section's answers, and Submit emits only the active
+/// entry's values. Decorative copy stays outside the form kit; terminal
+/// clipping or scrolling remains the host layout's responsibility.
 Component buildQuestionnaireForm({
   required String mode,
   required void Function(Map<String, Object?> values) onSubmit,
@@ -61,6 +63,17 @@ Component buildQuestionnaireForm({
         FormPage(title: 'Profile', children: profileFields()),
         FormPage(title: 'Preferences', children: preferencesFields()),
         FormPage(title: 'Follow-up', children: followUpFields()),
+      ],
+    );
+  }
+
+  if (mode == 'rotating') {
+    return RotatingForm(
+      onSubmit: (submission) => onSubmit(submission.values),
+      entries: [
+        RotatingFormEntry(name: 'Profile', children: profileFields()),
+        RotatingFormEntry(name: 'Preferences', children: preferencesFields()),
+        RotatingFormEntry(name: 'Follow-up', children: followUpFields()),
       ],
     );
   }
