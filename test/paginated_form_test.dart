@@ -178,4 +178,44 @@ void main() {
       expect(submissions, 0);
     });
   });
+
+  test('page bodies accept presentation and flex children', () async {
+    final reported = <Object>[];
+    final previousHandler = NoctermError.onError;
+    NoctermError.onError = (details) => reported.add(details.exception);
+    try {
+      await testNocterm('layout children', size: const Size(80, 24), (
+        tester,
+      ) async {
+        await tester.pumpComponent(
+          PaginatedForm(
+            onSubmit: (_) {},
+            pages: const [
+              FormPage(
+                title: 'Identity',
+                children: [
+                  FormNote('a helpful note'),
+                  TestTextField(label: 'name'),
+                  Spacer(),
+                  TestTextField(label: 'other'),
+                ],
+              ),
+              FormPage(
+                title: 'Contact',
+                children: [TestTextField(label: 'email')],
+              ),
+            ],
+          ),
+        );
+        await tester.pump();
+
+        expect(tester.terminalState.containsText('a helpful note'), isTrue);
+        expect(tester.terminalState.containsText('> name'), isTrue);
+        expect(tester.terminalState.containsText('other'), isTrue);
+      });
+    } finally {
+      NoctermError.onError = previousHandler;
+    }
+    expect(reported.isEmpty, isTrue, reason: 'frame errors: $reported');
+  });
 }

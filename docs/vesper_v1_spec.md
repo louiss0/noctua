@@ -95,6 +95,8 @@ All pages remain mounted so component state survives page changes. Inactive page
 
 A submission from the final page includes values from all pages, including pages the user never visited. Components supply their initial or default values in that case.
 
+Page bodies lay out exactly like single-form bodies: a bounded column with no internal scrolling, so flex children such as `Spacer` or `Expanded` behave identically and oversized content is the host layout's responsibility to scroll or clip.
+
 ## 7. Rotating form
 
 A rotating form presents a fixed sequence of named entries. Each entry is an independent single-form-like body with its own field components; exactly one entry is active at a time.

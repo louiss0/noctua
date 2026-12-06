@@ -539,36 +539,54 @@ class _PaginatedFormState extends State<PaginatedForm> {
     return Expanded(child: content);
   }
 
+  /// Page bodies use the same bounded-column contract as
+  /// [SingleForm]: no internal scrolling, so flex children such as
+  /// [Spacer] or [Expanded] lay out exactly as they would in a single
+  /// form, and oversized content is the host layout's responsibility.
   Component _pagesContent(
     bool boundedHeight, {
     EdgeInsets padding = EdgeInsets.zero,
   }) {
-    final pages = _pagesColumn();
-    if (!boundedHeight) {
-      return Padding(padding: padding, child: pages);
-    }
-    return SingleChildScrollView(padding: padding, child: pages);
-  }
-
-  Component _pagesColumn() {
-    final pages = component.pages;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [for (var i = 0; i < pages.length; i++) _page(i, pages[i])],
+    return Padding(
+      padding: padding,
+      child: _pagesColumn(boundedHeight),
     );
   }
 
-  Component _page(int index, FormPage page) {
+  Component _pagesColumn(bool boundedHeight) {
+    final pages = component.pages;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (var i = 0; i < pages.length; i++)
+          _page(i, pages[i], boundedHeight: boundedHeight),
+      ],
+    );
+  }
+
+  /// Wraps a page body so the active page receives the body's bounded
+  /// height while inactive pages stay mounted at zero size.
+  ///
+  /// The wrapper types never change between active and inactive states:
+  /// [Flexible] and [SizedBox] update their arguments in place, so field
+  /// state survives page changes. Only the flex factor and [SizedBox]
+  /// dimensions vary — a zero flex factor makes the inactive page a
+  /// non-flex child that sizes to its zero [SizedBox].
+  Component _page(int index, FormPage page, {required bool boundedHeight}) {
     final active = index == _pageIndex;
-    return SizedBox(
-      width: active ? null : 0,
-      height: active ? null : 0,
-      child: ClipRect(
-        child: FormPageScope(
-          index: index,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: page.children,
+    return Flexible(
+      flex: boundedHeight && active ? 1 : 0,
+      fit: FlexFit.tight,
+      child: SizedBox(
+        width: active ? null : 0,
+        height: active ? null : 0,
+        child: ClipRect(
+          child: FormPageScope(
+            index: index,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: page.children,
+            ),
           ),
         ),
       ),
