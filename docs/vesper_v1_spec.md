@@ -114,6 +114,8 @@ Each entry may override the rotating-level defaults for `submitLabel`, `structur
 
 An entry's optional `TuiThemeData` wraps only that entry's active body — fields, presentation children, and Submit. The navigation shell always resolves colors from the outer ambient theme. This is the single narrow exception to the color-blind forms rule recorded in the ambient-theme ADR; `SingleForm` and `PaginatedForm` remain color-blind.
 
+Entry bodies lay out exactly like single-form bodies: a bounded column with no internal scrolling, so flex children such as `Spacer` or `Expanded` behave identically and oversized content is the host layout's responsibility to scroll or clip.
+
 Submit emits a rotating-form submission identifying the source entry through `formName` and `formIndex` alongside the active form's label-keyed values, fixed at activation. `onFormChanged` is notification-only and fires only after an actual committed transition, never for the initial form. There is no public rotating controller and no imperative rotation API; consuming applications choose only `initialIndex`.
 
 ## 8. Keyboard and focus

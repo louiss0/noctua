@@ -696,6 +696,42 @@ void main() {
         });
       },
     );
+
+    test('entry bodies accept presentation and flex children', () async {
+      final reported = <Object>[];
+      final previousHandler = NoctermError.onError;
+      NoctermError.onError = (details) => reported.add(details.exception);
+      try {
+        await testNocterm('layout children', size: const Size(80, 24), (
+          tester,
+        ) async {
+          await tester.pumpComponent(
+            RotatingForm(
+              onSubmit: (_) {},
+              entries: [
+                RotatingFormEntry(
+                  name: 'A',
+                  children: [
+                    const FormNote('a helpful note'),
+                    const TestTextField(label: 'field'),
+                    const Spacer(),
+                    const TestTextField(label: 'other'),
+                  ],
+                ),
+              ],
+            ),
+          );
+          await tester.pump();
+
+          expect(tester.terminalState.containsText('a helpful note'), isTrue);
+          expect(tester.terminalState.containsText('> field'), isTrue);
+          expect(tester.terminalState.containsText('other'), isTrue);
+        });
+      } finally {
+        NoctermError.onError = previousHandler;
+      }
+      expect(reported.isEmpty, isTrue, reason: 'frame errors: $reported');
+    });
   });
 
   group('onFormChanged', () {

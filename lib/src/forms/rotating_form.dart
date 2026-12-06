@@ -71,7 +71,10 @@ class RotatingFormEntry {
   final String name;
 
   /// The form body: field components in display order plus any direct
-  /// presentation components.
+  /// presentation components. Children lay out exactly like
+  /// [SingleForm]'s — a bounded column with no internal scrolling — so
+  /// flex children behave the same way and oversized content is the
+  /// host layout's responsibility.
   final List<Component> children;
 
   /// An optional ambient theme applied only to this entry's active body.
@@ -605,15 +608,17 @@ class _RotatingFormState extends State<RotatingForm> {
     return body;
   }
 
+  /// The body area matches [SingleForm]'s layout contract: children sit in
+  /// a bounded [Column] with no internal scrolling, so flex children such
+  /// as [Spacer] or [Expanded] behave exactly as they do in a single form.
+  /// Content taller than the shell is the host layout's responsibility to
+  /// scroll or clip.
   Component _bodyArea(
     RotatingFormEntry entry,
     bool boundedHeight, {
     EdgeInsets padding = EdgeInsets.zero,
   }) {
-    final body = _body(entry);
-    final content = boundedHeight
-        ? SingleChildScrollView(padding: padding, child: body)
-        : Padding(padding: padding, child: body);
+    final content = Padding(padding: padding, child: _body(entry));
     if (!boundedHeight) {
       return content;
     }
