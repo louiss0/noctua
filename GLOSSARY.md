@@ -49,6 +49,27 @@ The fixed arrangement of a form shell's chrome — header, controls, body region
 **Width state**:
 The horizontal extent chosen for a form shell: compact, wide, or full, meaning 60%, 80%, or 100% of the available screen width.
 
+**Structural target**:
+The unit moved through by structural navigation: a page in a paginated form, an entry in a rotating form, and no target in a single form.
+
+**Editing mode**:
+The default form interaction mode in which the focused field or action keeps its ordinary keyboard behavior.
+
+**Navigation mode**:
+An explicit modal interaction state in which structural-movement and focus-traversal keys are captured by the form instead of being interpreted as field editing input.
+
+**Generated help**:
+A modal, form-specific help surface produced from the active form structure, field metadata, and host-supplied explanatory text while the underlying form remains mounted.
+
+**Review**:
+A composable presentation of the answers a form would submit, or of answers fixed by an earlier submission. Review presentation never takes ownership of field state.
+
+**Reactive validation feedback**:
+Application-owned validation feedback that updates after a submit-initiated failure as answers change, without performing the downstream operation or accepting the submission by itself.
+
+**Form layout**:
+The arrangement of body padding, whole-body alignment, automatic child spacing, and action alignment shared by form structures. Form layout carries no color choices.
+
 **Ambient color theme**:
 The terminal-wide color palette (`TuiThemeData`) supplied by the consuming application. Structural themes reference its semantic color roles but carry no palette of their own. A rotating-form entry may apply an ambient color theme to its active body only; the navigation shell always uses the outer ambient theme.
 

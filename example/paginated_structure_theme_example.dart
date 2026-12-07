@@ -61,7 +61,6 @@ NoctermApp buildPaginatedStructureThemeExample({
                 placeholder: 'Ada Lovelace',
                 width: 42,
               ),
-              SizedBox(height: 1),
               EmailInput(
                 label: 'email',
                 placeholder: 'ada@example.com',
@@ -81,7 +80,6 @@ NoctermApp buildPaginatedStructureThemeExample({
                   ChoiceOption(value: 'services', label: 'Backend services'),
                 ],
               ),
-              SizedBox(height: 1),
               YesNoField(label: 'subscribe to updates'),
             ],
           ),

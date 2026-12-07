@@ -34,8 +34,7 @@ final class ValidationIssue {
   /// The label used to locate a field in a `FormController`, if any.
   ///
   /// Uses [label] when provided, or joins [path] when non-empty.
-  String? get resolvedLabel =>
-      label ?? (path.isEmpty ? null : path.join('.'));
+  String? get resolvedLabel => label ?? (path.isEmpty ? null : path.join('.'));
 
   /// A display-friendly location string, or empty when unassociated.
   String get displayLocation => resolvedLabel ?? '';
@@ -135,6 +134,40 @@ final class SubmissionWorkflowState<TSubmission, TValidated, TResult> {
   /// Optional status text shown while validating or working.
   final String? statusMessage;
 
+  static const Object _unset = Object();
+
+  /// Creates a copy with selected properties replaced.
+  ///
+  /// Nullable properties can be cleared by explicitly passing null; omitting
+  /// them preserves the current value.
+  SubmissionWorkflowState<TSubmission, TValidated, TResult> copyWith({
+    SubmissionWorkflowPhase? phase,
+    Object? activeSubmission = _unset,
+    List<ValidationIssue>? validationIssues,
+    Object? operationalError = _unset,
+    Object? validatedPayload = _unset,
+    Object? result = _unset,
+    Object? statusMessage = _unset,
+  }) {
+    return SubmissionWorkflowState<TSubmission, TValidated, TResult>(
+      phase: phase ?? this.phase,
+      activeSubmission: identical(activeSubmission, _unset)
+          ? this.activeSubmission
+          : activeSubmission as TSubmission?,
+      validationIssues: validationIssues ?? this.validationIssues,
+      operationalError: identical(operationalError, _unset)
+          ? this.operationalError
+          : operationalError as SubmissionWorkflowError?,
+      validatedPayload: identical(validatedPayload, _unset)
+          ? this.validatedPayload
+          : validatedPayload as TValidated?,
+      result: identical(result, _unset) ? this.result : result as TResult?,
+      statusMessage: identical(statusMessage, _unset)
+          ? this.statusMessage
+          : statusMessage as String?,
+    );
+  }
+
   bool get isEditing => phase == SubmissionWorkflowPhase.editing;
   bool get isValidating => phase == SubmissionWorkflowPhase.validating;
   bool get isWorking => phase == SubmissionWorkflowPhase.working;
@@ -175,10 +208,18 @@ class SubmissionWorkflowController<TSubmission, TValidated, TResult>
   final _listeners = <void Function()>[];
   var _generation = 0;
   var _disposed = false;
+  var _answersEditedSinceSubmission = false;
   var _state = SubmissionWorkflowState<TSubmission, TValidated, TResult>();
 
   /// The current workflow state.
   SubmissionWorkflowState<TSubmission, TValidated, TResult> get state => _state;
+
+  /// Whether a semantic answer edit was observed after the active fixed
+  /// submission was captured.
+  ///
+  /// The workflow layer uses this to reconcile edits made while validation
+  /// or the operation is in flight once the workflow returns to editing.
+  bool get answersEditedSinceSubmission => _answersEditedSinceSubmission;
 
   /// Whether a cancellation hook was provided by the consuming application.
   bool get supportsCancellation => onCancel != null;
@@ -194,6 +235,7 @@ class SubmissionWorkflowController<TSubmission, TValidated, TResult>
       return;
     }
     final generation = ++_generation;
+    _answersEditedSinceSubmission = false;
     _setState(
       SubmissionWorkflowState<TSubmission, TValidated, TResult>(
         phase: SubmissionWorkflowPhase.validating,
@@ -303,11 +345,66 @@ class SubmissionWorkflowController<TSubmission, TValidated, TResult>
             message: _formatError(error, stackTrace),
             error: error,
             stackTrace: stackTrace,
-            canRetry: true,
+            canRetry: !_answersEditedSinceSubmission,
           ),
         ),
       );
     }
+  }
+
+  /// Records that the live form answers no longer necessarily match the
+  /// fixed submission captured for the active workflow attempt.
+  ///
+  /// This is notification-only while work is in flight. When a retry payload
+  /// is already visible, the retry is invalidated immediately so it cannot
+  /// silently submit stale data.
+  void noteAnswersEdited() {
+    _answersEditedSinceSubmission = true;
+    final error = _state.operationalError;
+    if (_disposed || !_state.canRetry || error == null) {
+      return;
+    }
+    _setState(
+      _state.copyWith(
+        operationalError: SubmissionWorkflowError(
+          message: error.message,
+          error: error.error,
+          stackTrace: error.stackTrace,
+          canRetry: false,
+        ),
+      ),
+    );
+  }
+
+  /// Replaces the visible validation issues as correction feedback.
+  ///
+  /// This method never invokes the operation and never transitions the
+  /// workflow to success; it only updates feedback while editing.
+  void updateValidationFeedback(List<ValidationIssue> issues) {
+    if (_disposed || !_state.isEditing) {
+      return;
+    }
+    _setState(_state.copyWith(validationIssues: List.unmodifiable(issues)));
+  }
+
+  /// Records an operational failure raised by correction-feedback validation.
+  ///
+  /// Feedback exceptions are not field validation issues and never create a
+  /// retryable payload by themselves.
+  void recordOperationalError(Object error, StackTrace stackTrace) {
+    if (_disposed || !_state.isEditing) {
+      return;
+    }
+    _setState(
+      _state.copyWith(
+        operationalError: SubmissionWorkflowError(
+          message: _formatError(error, stackTrace),
+          error: error,
+          stackTrace: stackTrace,
+          canRetry: false,
+        ),
+      ),
+    );
   }
 
   /// Retries the most recent failed operation using its stored validated

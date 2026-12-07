@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:nocterm/nocterm.dart';
 
 import '../core/field_shell.dart';
+import '../core/form_controller.dart';
 import '../core/form_field.dart';
 
 /// The kind of filesystem entity a file field is intended to select.
@@ -131,6 +132,28 @@ class FilePathInputState extends FormFieldState<FilePathInput> {
   Object? readValue() => value;
 
   @override
+  String get controlKind => 'file path';
+
+  @override
+  List<FormKeyHelp> get keyHelp => const [
+    FormKeyHelp(
+      key: 'Text editing keys',
+      description: 'Type and edit the file path',
+    ),
+    FormKeyHelp(key: 'Ctrl+U', description: 'Clear the path'),
+  ];
+
+  bool _handleEditorKey(KeyboardEvent event) {
+    if (!event.matches(LogicalKey.keyU, ctrl: true)) {
+      return false;
+    }
+    _controller.text = '';
+    _controller.selection = const TextSelection.collapsed(offset: 0);
+    setState(() {});
+    return true;
+  }
+
+  @override
   void dispose() {
     _controller.dispose();
     super.dispose();
@@ -151,6 +174,7 @@ class FilePathInputState extends FormFieldState<FilePathInput> {
         style: TextStyle(color: theme.onSurface),
         cursorColor: theme.primary,
         selectionColor: theme.selectionColor,
+        onKeyEvent: _handleEditorKey,
         onChanged: (_) {
           setState(() {});
           component.onChanged?.call(value);
@@ -267,6 +291,16 @@ class MultiFilePathInputState extends FormFieldState<MultiFilePathInput> {
 
   @override
   Object? readValue() => value;
+
+  @override
+  String get controlKind => 'multi file path';
+
+  @override
+  List<FormKeyHelp> get keyHelp => const [
+    FormKeyHelp(key: 'Text editing keys', description: 'Edit the draft path'),
+    FormKeyHelp(key: 'Enter', description: 'Add the draft path'),
+    FormKeyHelp(key: 'Ctrl+U', description: 'Clear the draft path'),
+  ];
 
   @override
   void dispose() {
@@ -509,6 +543,25 @@ abstract class _FilePickerFieldState<C extends StatefulFormField>
   void pickerActivateSpace(FileSystemEntity entity);
   void pickerActivateEnterFile(FileSystemEntity entity);
   List<Component> pickerSelectionSummary(TuiThemeData theme);
+
+  @override
+  String get controlKind => pickerSelectionKind == FileSelectionKind.directory
+      ? 'directory picker'
+      : 'file picker';
+
+  @override
+  List<FormKeyHelp> get keyHelp => const [
+    FormKeyHelp(key: 'Up/Down', description: 'Move through directory entries'),
+    FormKeyHelp(key: 'Enter', description: 'Open a directory or select a file'),
+    FormKeyHelp(
+      key: 'Space',
+      description: 'Select or toggle the highlighted entry',
+    ),
+    FormKeyHelp(
+      key: 'Backspace/Left',
+      description: 'Open the parent directory',
+    ),
+  ];
 
   bool handlePickerKey(KeyboardEvent event) {
     if (event.logicalKey == LogicalKey.arrowUp ||

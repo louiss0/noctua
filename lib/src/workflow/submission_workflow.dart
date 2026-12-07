@@ -5,6 +5,7 @@ import 'package:nocterm/nocterm.dart';
 import '../core/form_action.dart';
 import '../core/form_controller.dart';
 import '../core/form_scope.dart';
+import '../forms/rotating_form.dart';
 import 'submission_workflow_controller.dart';
 
 /// Builds a form wired to a [SubmissionWorkflow].
@@ -19,6 +20,16 @@ typedef SubmissionWorkflowFormBuilder<TSubmission> = Component Function(
   bool isBusy,
 );
 
+/// Reads the current live equivalent of a previously captured submission.
+///
+/// Return null when the submission context no longer exists (for example a
+/// rotating entry whose answers were destroyed by a committed switch).
+typedef SubmissionWorkflowCurrentSubmissionReader<TSubmission> =
+    TSubmission? Function(
+      FormController formController,
+      TSubmission activeSubmission,
+    );
+
 /// Builds the terminal view rendered when a [SubmissionWorkflow] succeeds.
 typedef SubmissionWorkflowSuccessBuilder<TResult> = Component Function(
   BuildContext context,
@@ -29,11 +40,11 @@ typedef SubmissionWorkflowSuccessBuilder<TResult> = Component Function(
 /// Builds custom status/error presentation while the form remains mounted.
 typedef SubmissionWorkflowStatusBuilder<TSubmission, TValidated, TResult> =
     Component Function(
-  BuildContext context,
-  SubmissionWorkflowState<TSubmission, TValidated, TResult> state,
-  SubmissionWorkflowController<TSubmission, TValidated, TResult> controller,
-  FormController formController,
-);
+      BuildContext context,
+      SubmissionWorkflowState<TSubmission, TValidated, TResult> state,
+      SubmissionWorkflowController<TSubmission, TValidated, TResult> controller,
+      FormController formController,
+    );
 
 /// A reusable validation issue list that can reveal and focus registered fields.
 class ValidationSummary extends StatelessComponent {
@@ -153,10 +164,7 @@ class _ValidationIssueRow extends StatelessComponent {
           ),
         ),
         const SizedBox(width: 1),
-        _WorkflowAction(
-          label: 'Focus $targetLabel',
-          onActivated: reveal,
-        ),
+        _WorkflowAction(label: 'Focus $targetLabel', onActivated: reveal),
       ],
     );
   }
@@ -173,6 +181,8 @@ class SubmissionWorkflow<TSubmission, TValidated, TResult>
     this.controller,
     this.formController,
     this.validate,
+    this.feedbackValidator,
+    this.currentSubmissionReader,
     this.operation,
     this.onCancel,
     this.validatingMessage = 'Validating submission...',
@@ -190,10 +200,19 @@ class SubmissionWorkflow<TSubmission, TValidated, TResult>
   final SubmissionWorkflowController<TSubmission, TValidated, TResult>?
   controller;
   final FormController? formController;
-  final FutureOr<ValidationResult<TValidated>> Function(
-    TSubmission submission,
-  )?
+  final FutureOr<ValidationResult<TValidated>> Function(TSubmission submission)?
   validate;
+
+  /// Optional cheaper validator used only for post-submit correction
+  /// feedback. When omitted, the authoritative [validate] contract is used.
+  final FutureOr<ValidationResult<TValidated>> Function(TSubmission submission)?
+  feedbackValidator;
+
+  /// Adapter that reads the current live equivalent of the active submission.
+  /// Built-in support covers label-keyed maps and [RotatingFormSubmission].
+  final SubmissionWorkflowCurrentSubmissionReader<TSubmission>?
+  currentSubmissionReader;
+
   final FutureOr<TResult> Function(TValidated validated)? operation;
   final FutureOr<void> Function()? onCancel;
   final String validatingMessage;
@@ -225,6 +244,11 @@ class _SubmissionWorkflowState<TSubmission, TValidated, TResult>
   late final bool _ownsController;
   late final FormController _formController =
       component.formController ?? FormController();
+  var _feedbackGeneration = 0;
+  var _feedbackInFlight = false;
+  var _feedbackPending = false;
+  var _feedbackSessionActive = false;
+  var _wasBusy = false;
 
   @override
   void initState() {
@@ -233,29 +257,175 @@ class _SubmissionWorkflowState<TSubmission, TValidated, TResult>
       _controller = component.controller!;
       _ownsController = false;
     } else {
-      _controller = SubmissionWorkflowController<TSubmission, TValidated, TResult>(
-        validate: component.validate!,
-        operation: component.operation,
-        onCancel: component.onCancel,
-        validatingMessage: component.validatingMessage,
-        workingMessage: component.workingMessage,
-        formatError: component.formatError,
-      );
+      _controller =
+          SubmissionWorkflowController<TSubmission, TValidated, TResult>(
+            validate: component.validate!,
+            operation: component.operation,
+            onCancel: component.onCancel,
+            validatingMessage: component.validatingMessage,
+            workingMessage: component.workingMessage,
+            formatError: component.formatError,
+          );
       _ownsController = true;
     }
+    _wasBusy = _controller.state.isBusy;
+    _feedbackSessionActive =
+        _controller.state.isEditing &&
+        _controller.state.validationIssues.isNotEmpty &&
+        _controller.state.activeSubmission != null;
     _controller.addListener(_handleWorkflowChange);
+    _formController.addAnswerChangeListener(_handleAnswerChange);
+    _formController.addListener(_handleFormStructureChange);
   }
 
   @override
   void dispose() {
+    _feedbackGeneration++;
     _controller.removeListener(_handleWorkflowChange);
+    _formController.removeAnswerChangeListener(_handleAnswerChange);
+    _formController.removeListener(_handleFormStructureChange);
     if (_ownsController) {
       _controller.dispose();
     }
     super.dispose();
   }
 
+  TSubmission? _readCurrentSubmission(TSubmission activeSubmission) {
+    final customReader = component.currentSubmissionReader;
+    if (customReader != null) {
+      return customReader(_formController, activeSubmission);
+    }
+    final values = _formController.snapshot();
+    if (activeSubmission is RotatingFormSubmission) {
+      final activeIndex = _formController.activeEntryIndex;
+      final activeName = _formController.activeEntryName;
+      if (activeIndex != null &&
+          activeName != null &&
+          (activeIndex != activeSubmission.formIndex ||
+              activeName != activeSubmission.formName)) {
+        return null;
+      }
+      return RotatingFormSubmission(
+        formName: activeSubmission.formName,
+        formIndex: activeSubmission.formIndex,
+        values: values,
+      ) as TSubmission;
+    }
+    if (activeSubmission is Map<String, Object?>) {
+      return values as TSubmission;
+    }
+    // Custom submission wrappers have no safe live-reading interpretation.
+    // Feedback is abandoned unless the host supplies currentSubmissionReader;
+    // validating the original fixed object would silently use stale answers.
+    return null;
+  }
+
+  void _handleAnswerChange(FormAnswerChange change) {
+    _controller.noteAnswersEdited();
+    final state = _controller.state;
+    if (!state.isEditing ||
+        !_feedbackSessionActive ||
+        state.activeSubmission == null) {
+      return;
+    }
+    _requestFeedbackValidation();
+  }
+
+  void _handleFormStructureChange() {
+    final state = _controller.state;
+    final activeSubmission = state.activeSubmission;
+    if (!state.isEditing ||
+        !_feedbackSessionActive ||
+        activeSubmission == null) {
+      return;
+    }
+    if (_readCurrentSubmission(activeSubmission) == null) {
+      _feedbackGeneration++;
+      _feedbackPending = false;
+      _feedbackSessionActive = false;
+      _controller.updateValidationFeedback(const []);
+    }
+  }
+
+  void _requestFeedbackValidation() {
+    if (_feedbackInFlight) {
+      // Invalidate the in-flight generation immediately so its completion can
+      // never overwrite feedback for newer answers. One replacement pass is
+      // coalesced and starts when the current pass settles.
+      _feedbackGeneration++;
+      _feedbackPending = true;
+      return;
+    }
+    _runFeedbackValidation();
+  }
+
+  Future<void> _runFeedbackValidation() async {
+    final state = _controller.state;
+    final activeSubmission = state.activeSubmission;
+    if (!state.isEditing ||
+        !_feedbackSessionActive ||
+        activeSubmission == null) {
+      return;
+    }
+    final submission = _readCurrentSubmission(activeSubmission);
+    if (submission == null) {
+      _controller.updateValidationFeedback(const []);
+      return;
+    }
+
+    final generation = ++_feedbackGeneration;
+    _feedbackInFlight = true;
+    try {
+      final validator =
+          component.feedbackValidator ??
+          component.validate ??
+          _controller.validate;
+      final resultOrFuture = validator(submission);
+      final result = resultOrFuture is Future<ValidationResult<TValidated>>
+          ? await resultOrFuture
+          : resultOrFuture;
+      if (!mounted || generation != _feedbackGeneration) {
+        return;
+      }
+      switch (result) {
+        case ValidationFailure<TValidated>(issues: final issues):
+          _controller.updateValidationFeedback(issues);
+        case ValidationSuccess<TValidated>():
+          _controller.updateValidationFeedback(const []);
+      }
+    } catch (error, stackTrace) {
+      if (mounted && generation == _feedbackGeneration) {
+        _controller.recordOperationalError(error, stackTrace);
+      }
+    } finally {
+      _feedbackInFlight = false;
+      if (_feedbackPending) {
+        _feedbackPending = false;
+        _runFeedbackValidation();
+      }
+    }
+  }
+
   void _handleWorkflowChange() {
+    final state = _controller.state;
+    final returnedToEditing = _wasBusy && state.isEditing;
+    _wasBusy = state.isBusy;
+    if (!state.isEditing) {
+      _feedbackGeneration++;
+      _feedbackPending = false;
+      _feedbackSessionActive = false;
+    } else if (returnedToEditing) {
+      _feedbackSessionActive = state.validationIssues.isNotEmpty;
+      if (!_feedbackSessionActive) {
+        _feedbackGeneration++;
+        _feedbackPending = false;
+      }
+    }
+    if (returnedToEditing &&
+        _feedbackSessionActive &&
+        _controller.answersEditedSinceSubmission) {
+      _requestFeedbackValidation();
+    }
     if (mounted) {
       setState(() {});
     }
@@ -327,7 +497,7 @@ class _SubmissionWorkflowState<TSubmission, TValidated, TResult>
       final header = contextLabel == null
           ? 'Operation failed:'
           : 'Operation failed ($contextLabel):';
-      return Container(
+      final errorSurface = Container(
         decoration: BoxDecoration(
           color: theme.surface,
           border: BoxBorder.all(color: theme.error),
@@ -357,6 +527,21 @@ class _SubmissionWorkflowState<TSubmission, TValidated, TResult>
             ],
           ],
         ),
+      );
+      if (state.validationIssues.isEmpty) {
+        return errorSurface;
+      }
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          errorSurface,
+          const SizedBox(height: 1),
+          ValidationSummary(
+            issues: state.validationIssues,
+            formController: _formController,
+            contextLabel: contextLabel,
+          ),
+        ],
       );
     }
 
@@ -413,10 +598,7 @@ class _SubmissionWorkflowState<TSubmission, TValidated, TResult>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        FormScope(
-          controller: _formController,
-          child: status,
-        ),
+        FormScope(controller: _formController, child: status),
         Expanded(
           child: component.builder(
             (submission) => _controller.submit(submission),

@@ -1,0 +1,549 @@
+import 'package:nocterm/nocterm.dart';
+
+import 'form_controller.dart';
+
+/// A keyboard chord used to activate a form interaction mode.
+final class FormKeyChord {
+  const FormKeyChord(
+    this.logicalKey, {
+    this.ctrl = false,
+    this.shift = false,
+    this.alt = false,
+    this.meta = false,
+  });
+
+  /// Creates a Ctrl+key chord.
+  const FormKeyChord.ctrl(this.logicalKey)
+    : ctrl = true,
+      shift = false,
+      alt = false,
+      meta = false;
+
+  /// The non-modifier key.
+  final LogicalKey logicalKey;
+  final bool ctrl;
+  final bool shift;
+  final bool alt;
+  final bool meta;
+
+  /// Whether [event] exactly uses this chord's configured modifier states.
+  bool matches(KeyboardEvent event) {
+    return event.matches(
+      logicalKey,
+      ctrl: ctrl,
+      shift: shift,
+      alt: alt,
+      meta: meta,
+    );
+  }
+
+  /// Human-readable chord text for generated help.
+  String get label {
+    return [
+      if (ctrl) 'Ctrl',
+      if (shift) 'Shift',
+      if (alt) 'Alt',
+      if (meta) 'Meta',
+      _keyLabel(logicalKey),
+    ].join('+');
+  }
+
+  static String _keyLabel(LogicalKey key) {
+    final name = key.debugName;
+    if (name.startsWith('key') && name.length == 4) {
+      return name.substring(3).toUpperCase();
+    }
+    return name;
+  }
+}
+
+/// One host-supplied section in generated form help.
+final class FormHelpSection {
+  const FormHelpSection({required this.title, this.lines = const []});
+
+  /// Visible section title.
+  final String title;
+
+  /// Plain-text rows in presentation order.
+  final List<String> lines;
+}
+
+/// The structural kind of a form using the shared interaction layer.
+enum FormStructureKind { single, paginated, rotating }
+
+/// Structural facts exposed to generated help and modal navigation.
+final class FormStructureDescription {
+  const FormStructureDescription({
+    required this.kind,
+    this.pageTitles = const [],
+    this.activePageIndex = 0,
+    this.entryNames = const [],
+    this.activeEntryIndex,
+  });
+
+  final FormStructureKind kind;
+  final List<String> pageTitles;
+  final int activePageIndex;
+  final List<String> entryNames;
+  final int? activeEntryIndex;
+
+  /// Whether left/right have a structural target in navigation mode.
+  bool get hasStructuralTarget => kind != FormStructureKind.single;
+
+  /// The active rotating entry name, when available.
+  String? get activeEntryName {
+    final index = activeEntryIndex;
+    if (index == null || index < 0 || index >= entryNames.length) {
+      return null;
+    }
+    return entryNames[index];
+  }
+}
+
+/// Supplies structure-specific facts and navigation behavior to the shared
+/// form interaction shell.
+class FormStructureScope extends InheritedComponent {
+  const FormStructureScope({
+    super.key,
+    required this.describe,
+    required this.navigateStructural,
+    required super.child,
+  });
+
+  /// Generates current structure facts. Help calls this when opened so the
+  /// content reflects the live form rather than a stale cached description.
+  final FormStructureDescription Function() describe;
+
+  /// Attempts structural movement by [delta]. Returns true when the form has
+  /// a structural target, even when movement is unavailable at a boundary or
+  /// disabled by the form's own rules.
+  final bool Function(int delta) navigateStructural;
+
+  static FormStructureScope? maybeOf(BuildContext context) {
+    return context.dependOnInheritedComponentOfExactType<FormStructureScope>();
+  }
+
+  @override
+  bool updateShouldNotify(FormStructureScope oldComponent) {
+    return describe != oldComponent.describe ||
+        navigateStructural != oldComponent.navigateStructural;
+  }
+}
+
+/// Shared modal help and structural-navigation layer for all form types.
+///
+/// The shell uses a zero-sized pre-order key capture sibling while editing
+/// behavior is active, so ordinary field keys continue to reach fields first.
+/// Once navigation mode or help is active that capture consumes keys before
+/// they can reach controls, which is what makes modal behavior safe for
+/// controls that already own arrows or printable keys.
+class FormInteractionShell extends StatefulComponent {
+  const FormInteractionShell({
+    super.key,
+    required this.child,
+    required this.controller,
+    this.helpChord = const FormKeyChord.ctrl(LogicalKey.keyO),
+    this.navigationChord = const FormKeyChord.ctrl(LogicalKey.keyX),
+    this.vimNavigation = false,
+    this.leadingHelpSections = const [],
+    this.trailingHelpSections = const [],
+    this.fieldHelpHints = const {},
+  });
+
+  /// The form content. It remains mounted beneath help.
+  final Component child;
+
+  /// The shared controller used for traversal, action activation, and field
+  /// introspection.
+  final FormController controller;
+
+  /// Help activation/dismissal chord. Null disables keyboard help access.
+  ///
+  /// The default is Ctrl+O because Nocterm reserves Ctrl+G globally for its
+  /// debug overlay before application components can receive the key.
+  final FormKeyChord? helpChord;
+
+  /// Navigation-mode activation chord. Null disables modal navigation.
+  final FormKeyChord? navigationChord;
+
+  /// Whether the optional Vim navigation keymap is enabled.
+  final bool vimNavigation;
+
+  /// Host sections inserted before generated content.
+  final List<FormHelpSection> leadingHelpSections;
+
+  /// Host sections appended after generated content.
+  final List<FormHelpSection> trailingHelpSections;
+
+  /// Additional host-supplied hint lines keyed by field label.
+  final Map<String, List<String>> fieldHelpHints;
+
+  @override
+  State<FormInteractionShell> createState() => _FormInteractionShellState();
+}
+
+class _FormInteractionShellState extends State<FormInteractionShell> {
+  final _helpScrollController = ScrollController();
+  var _navigationMode = false;
+  var _helpOpen = false;
+
+  @override
+  void dispose() {
+    _helpScrollController.dispose();
+    super.dispose();
+  }
+
+  bool _matches(FormKeyChord? chord, KeyboardEvent event) {
+    return chord?.matches(event) ?? false;
+  }
+
+  void _openHelp() {
+    if (_helpOpen) {
+      return;
+    }
+    setState(() {
+      _helpOpen = true;
+    });
+    _helpScrollController.jumpTo(0);
+  }
+
+  void _closeHelp() {
+    if (!_helpOpen) {
+      return;
+    }
+    setState(() {
+      _helpOpen = false;
+    });
+  }
+
+  void _enterNavigationMode() {
+    if (component.navigationChord == null || _navigationMode) {
+      return;
+    }
+    setState(() {
+      _navigationMode = true;
+    });
+  }
+
+  void _exitNavigationMode() {
+    if (!_navigationMode) {
+      return;
+    }
+    setState(() {
+      _navigationMode = false;
+    });
+  }
+
+  /// Pre-order capture. In ordinary editing mode only explicit activation
+  /// chords are consumed; everything else falls through to the form subtree.
+  bool _handleCaptureKey(KeyboardEvent event) {
+    if (_matches(component.helpChord, event)) {
+      if (_helpOpen) {
+        _closeHelp();
+      } else {
+        _openHelp();
+      }
+      return true;
+    }
+
+    if (_helpOpen) {
+      return _handleHelpKey(event);
+    }
+
+    if (!_navigationMode) {
+      if (_matches(component.navigationChord, event)) {
+        _enterNavigationMode();
+        return true;
+      }
+      return false;
+    }
+
+    if (_matches(component.navigationChord, event) ||
+        event.logicalKey == LogicalKey.escape ||
+        (component.vimNavigation && event.logicalKey == LogicalKey.keyI)) {
+      _exitNavigationMode();
+      return true;
+    }
+
+    if (component.helpChord != null && event.character == '?') {
+      _openHelp();
+      return true;
+    }
+
+    final structure = FormStructureScope.maybeOf(context);
+    final key = event.logicalKey;
+    if (key == LogicalKey.arrowLeft ||
+        (component.vimNavigation && key == LogicalKey.keyH)) {
+      structure?.navigateStructural(-1);
+      return true;
+    }
+    if (key == LogicalKey.arrowRight ||
+        (component.vimNavigation && key == LogicalKey.keyL)) {
+      structure?.navigateStructural(1);
+      return true;
+    }
+    if (key == LogicalKey.arrowUp ||
+        (component.vimNavigation && key == LogicalKey.keyK)) {
+      component.controller.moveFocus(-1);
+      return true;
+    }
+    if (key == LogicalKey.arrowDown ||
+        (component.vimNavigation && key == LogicalKey.keyJ)) {
+      component.controller.moveFocus(1);
+      return true;
+    }
+    if (key == LogicalKey.enter || key == LogicalKey.space) {
+      component.controller.activateFocusedAction();
+      return true;
+    }
+    if (key == LogicalKey.tab) {
+      component.controller.moveFocus(event.isShiftPressed ? -1 : 1);
+      return true;
+    }
+
+    // Navigation mode is modal for printable editing input. Other unhandled
+    // control chords may continue bubbling to application-level key bindings.
+    return event.character != null;
+  }
+
+  bool _handleHelpKey(KeyboardEvent event) {
+    final key = event.logicalKey;
+    if (key == LogicalKey.escape ||
+        key == LogicalKey.enter ||
+        key == LogicalKey.space ||
+        (component.vimNavigation && key == LogicalKey.keyQ)) {
+      _closeHelp();
+      return true;
+    }
+    if (key == LogicalKey.arrowUp) {
+      _helpScrollController.scrollUp(1);
+      return true;
+    }
+    if (key == LogicalKey.arrowDown) {
+      _helpScrollController.scrollDown(1);
+      return true;
+    }
+    if (key == LogicalKey.pageUp) {
+      _helpScrollController.scrollUp(_helpScrollController.viewportDimension);
+      return true;
+    }
+    if (key == LogicalKey.pageDown) {
+      _helpScrollController.scrollDown(_helpScrollController.viewportDimension);
+      return true;
+    }
+    if (key == LogicalKey.home) {
+      _helpScrollController.jumpTo(0);
+      return true;
+    }
+    if (key == LogicalKey.end) {
+      _helpScrollController.jumpTo(_helpScrollController.maxScrollExtent);
+      return true;
+    }
+    return true;
+  }
+
+  /// Parent bubble handler. Escape reaches this point only after the focused
+  /// control and the form root have declined it, satisfying the Vim-mode
+  /// control-first rule.
+  bool _handleBubbledKey(KeyboardEvent event) {
+    if (!_helpOpen &&
+        !_navigationMode &&
+        component.vimNavigation &&
+        component.navigationChord != null &&
+        event.logicalKey == LogicalKey.escape) {
+      _enterNavigationMode();
+      return true;
+    }
+    return false;
+  }
+
+  Component _sectionText(
+    TuiThemeData theme,
+    String title,
+    Iterable<String> lines,
+  ) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          style: TextStyle(color: theme.secondary, fontWeight: FontWeight.bold),
+        ),
+        for (final line in lines)
+          Text(
+            line,
+            style: TextStyle(color: theme.onBackground),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+        const SizedBox(height: 1),
+      ],
+    );
+  }
+
+  Iterable<Component> _generatedHelpSections(TuiThemeData theme) sync* {
+    final structureScope = FormStructureScope.maybeOf(context);
+    final structure =
+        structureScope?.describe() ??
+        const FormStructureDescription(kind: FormStructureKind.single);
+    final navigationChord = component.navigationChord;
+    final helpChord = component.helpChord;
+
+    yield _sectionText(theme, 'Modes and traversal', [
+      'Editing mode is the default; focused controls keep their normal keys.',
+      if (navigationChord != null)
+        '${navigationChord.label} enters navigation mode; Escape exits it.',
+      if (component.vimNavigation)
+        'Vim navigation: h/l move structurally, j/k move focus, i edits.',
+      'Tab and Shift+Tab move focus forward and backward.',
+      'Enter or Space activates a focused action.',
+      if (helpChord != null) '${helpChord.label} opens or closes help.',
+      'Escape or the Close action dismisses help.',
+    ]);
+
+    switch (structure.kind) {
+      case FormStructureKind.single:
+        yield _sectionText(theme, 'Form structure', [
+          'This is a single form. Left and Right have no structural target.',
+          'Submit emits the current answers once as a label-keyed map.',
+        ]);
+      case FormStructureKind.paginated:
+        yield _sectionText(theme, 'Pages and navigation', [
+          'Navigation mode Left/Right move to the previous/next page without wrapping.',
+          'Back and Next move one page at a time; page changes preserve answers.',
+          'Submit is available on the final page and includes every page.',
+        ]);
+      case FormStructureKind.rotating:
+        yield _sectionText(theme, 'Entries and navigation', [
+          'Entries are independent forms, not wizard steps.',
+          'Navigation mode Left/Right rotate entries with wrapping.',
+          'Switching entries discards the outgoing entry state.',
+          'Submit emits only the active entry as a RotatingFormSubmission.',
+          for (var i = 0; i < structure.entryNames.length; i++)
+            '${i == structure.activeEntryIndex ? '>' : ' '} ${structure.entryNames[i]}',
+        ]);
+    }
+
+    final views = component.controller.fieldViews;
+    if (structure.kind == FormStructureKind.paginated) {
+      for (var page = 0; page < structure.pageTitles.length; page++) {
+        final pageViews = views.where((view) => view.pageIndex == page);
+        yield _sectionText(
+          theme,
+          'Page ${page + 1}: ${structure.pageTitles[page]}',
+          _fieldLines(pageViews),
+        );
+      }
+    } else {
+      final title = structure.kind == FormStructureKind.rotating
+          ? 'Fields in active entry: ${structure.activeEntryName ?? 'unknown'}'
+          : 'Fields';
+      yield _sectionText(theme, title, _fieldLines(views));
+    }
+  }
+
+  Iterable<String> _fieldLines(Iterable<FormFieldView> views) sync* {
+    if (views.isEmpty) {
+      yield '  (no mounted fields)';
+      return;
+    }
+    for (final view in views) {
+      final description = view.description;
+      yield '  ${view.label} — ${view.controlKind}${description == null ? '' : ' — $description'}';
+      for (final help in view.keyHelp) {
+        yield '    ${help.key}: ${help.description}';
+      }
+      for (final hint
+          in component.fieldHelpHints[view.label] ?? const <String>[]) {
+        yield '    hint: $hint';
+      }
+    }
+  }
+
+  Component _helpSurface(BuildContext context) {
+    final theme = TuiTheme.of(context);
+    return Container(
+      color: theme.background,
+      padding: const EdgeInsets.all(1),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Form help',
+            style: TextStyle(color: theme.primary, fontWeight: FontWeight.bold),
+          ),
+          Text(
+            'Scroll with Up/Down, PageUp/PageDown, Home/End.',
+            style: TextStyle(color: theme.outline),
+          ),
+          const SizedBox(height: 1),
+          Expanded(
+            child: SingleChildScrollView(
+              controller: _helpScrollController,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (final section in component.leadingHelpSections)
+                    _sectionText(theme, section.title, section.lines),
+                  ..._generatedHelpSections(theme),
+                  for (final section in component.trailingHelpSections)
+                    _sectionText(theme, section.title, section.lines),
+                ],
+              ),
+            ),
+          ),
+          GestureDetector(
+            onTap: _closeHelp,
+            child: Text(
+              '[ Close ]',
+              style: TextStyle(
+                color: theme.onPrimary,
+                backgroundColor: theme.primary,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Component _modeIndicator(BuildContext context) {
+    final theme = TuiTheme.of(context);
+    return Container(
+      color: theme.primary,
+      padding: const EdgeInsets.symmetric(horizontal: 1),
+      child: Text(
+        'NAV MODE — Esc editing — ? help',
+        style: TextStyle(
+          color: theme.onPrimary,
+          backgroundColor: theme.primary,
+          fontWeight: FontWeight.bold,
+        ),
+        maxLines: 1,
+      ),
+    );
+  }
+
+  @override
+  Component build(BuildContext context) {
+    return Focusable(
+      focused: true,
+      onKeyEvent: _handleBubbledKey,
+      child: Stack(
+        fit: StackFit.loose,
+        children: [
+          Focusable(
+            focused: true,
+            onKeyEvent: _handleCaptureKey,
+            child: const SizedBox.shrink(),
+          ),
+          component.child,
+          if (_navigationMode && !_helpOpen)
+            Positioned(bottom: 0, right: 0, child: _modeIndicator(context)),
+          if (_helpOpen) Positioned.fill(child: _helpSurface(context)),
+        ],
+      ),
+    );
+  }
+}

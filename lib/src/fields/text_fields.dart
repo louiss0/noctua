@@ -9,6 +9,7 @@ library;
 import 'package:nocterm/nocterm.dart';
 
 import '../core/field_shell.dart';
+import '../core/form_controller.dart';
 import '../core/form_field.dart';
 
 /// A presentational suggestion for a [SuggestedTextInput].
@@ -551,6 +552,36 @@ class TextInputState<T extends StatefulFormField> extends FormFieldState<T> {
 
   @override
   Object? readValue() => text;
+
+  @override
+  String get controlKind => switch (component) {
+    PasswordInput() => 'password',
+    MultilineTextInput() => 'multiline text',
+    SearchInput() => 'search text',
+    EmailInput() => 'email text',
+    UrlInput() => 'URL text',
+    TelephoneInput() => 'telephone text',
+    SuggestedTextInput() => 'suggested text',
+    _ => 'text',
+  };
+
+  @override
+  bool get sensitive => _input.obscureText;
+
+  @override
+  List<FormKeyHelp> get keyHelp => [
+    const FormKeyHelp(key: 'printable keys', description: 'insert text'),
+    const FormKeyHelp(key: 'Backspace', description: 'delete text'),
+    if (_input.maxLines != 1)
+      const FormKeyHelp(key: 'Enter', description: 'insert a newline'),
+    if (_input is SearchInput)
+      const FormKeyHelp(key: 'Ctrl+U', description: 'clear the search text'),
+    if (_input is SuggestedTextInput) ...const [
+      FormKeyHelp(key: 'Up/Down', description: 'move suggestion highlight'),
+      FormKeyHelp(key: 'Enter', description: 'accept highlighted suggestion'),
+      FormKeyHelp(key: 'Escape', description: 'dismiss suggestions'),
+    ],
+  ];
 
   @override
   void initState() {

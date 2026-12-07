@@ -1,6 +1,7 @@
 import 'package:nocterm/nocterm.dart';
 
 import '../core/field_shell.dart';
+import '../core/form_controller.dart';
 import '../core/form_field.dart';
 
 /// Shared strict-boolean toggle state, activation, and focus presentation.
@@ -17,6 +18,14 @@ abstract class _StrictBooleanFieldState<C extends StatefulFormField>
 
   @override
   bool readValue() => _toggle.value;
+
+  @override
+  String get controlKind => component is SwitchField ? 'switch' : 'checkbox';
+
+  @override
+  List<FormKeyHelp> get keyHelp => const [
+    FormKeyHelp(key: 'Enter/Space', description: 'toggle the answer'),
+  ];
 
   bool handleToggleKey(KeyboardEvent event) {
     if (event.logicalKey == LogicalKey.enter ||
@@ -238,6 +247,20 @@ class YesNoFieldState extends FormFieldState<YesNoField> {
 
   @override
   bool? readValue() => _value;
+
+  @override
+  String get controlKind => 'yes/no choice';
+
+  @override
+  List<FormKeyHelp> get keyHelp => const [
+    FormKeyHelp(key: 'Left/Right', description: 'move the highlight'),
+    FormKeyHelp(
+      key: 'Enter/Space',
+      description: 'choose the highlighted answer',
+    ),
+    FormKeyHelp(key: 'Y/N', description: 'answer yes or no directly'),
+    FormKeyHelp(key: 'Ctrl+U', description: 'clear the answer'),
+  ];
 
   bool _handleKey(KeyboardEvent event) {
     if (event.logicalKey == LogicalKey.arrowLeft ||

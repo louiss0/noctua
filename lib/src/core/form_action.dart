@@ -172,6 +172,7 @@ class _FormActionState extends State<FormAction> {
       _token = controller.registerAction(
         pageIndex: pageIndex,
         focusableWhen: component.focusableWhen,
+        activate: component.onActivated,
       );
       controller.addListener(_handleControllerChange);
     }

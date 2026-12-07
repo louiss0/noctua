@@ -1,0 +1,281 @@
+import 'package:nocterm/nocterm.dart';
+import 'package:test/test.dart';
+import 'package:vesper/vesper.dart';
+
+import 'test_fields.dart';
+
+void main() {
+  test(
+    'single form applies default body padding and automatic spacing',
+    () async {
+      await testNocterm(
+        'single form default layout',
+        size: const Size(80, 24),
+        (tester) async {
+          await tester.pumpComponent(
+            SingleForm(
+              onSubmit: (_) {},
+              children: const [
+                TestTextField(label: 'first'),
+                TestTextField(label: 'second'),
+              ],
+            ),
+          );
+
+          final first = tester.terminalState.findText('first').first;
+          final second = tester.terminalState.findText('second').first;
+          expect(first.x, 4);
+          expect(first.y, 3);
+          expect(second.x, 4);
+          expect(second.y - first.y, 4);
+        },
+      );
+    },
+  );
+
+  test('null spacing disables automatic gaps in a single form', () async {
+    await testNocterm('single form compact layout', size: const Size(80, 24), (
+      tester,
+    ) async {
+      await tester.pumpComponent(
+        SingleForm(
+          layout: const FormLayout(spacing: null),
+          onSubmit: (_) {},
+          children: const [
+            TestTextField(label: 'first'),
+            TestTextField(label: 'second'),
+          ],
+        ),
+      );
+
+      final first = tester.terminalState.findText('first').first;
+      final second = tester.terminalState.findText('second').first;
+      expect(second.y - first.y, 2);
+    });
+  });
+
+  test(
+    'single form horizontal body and action alignment are configurable',
+    () async {
+      await testNocterm(
+        'single form aligned layout',
+        size: const Size(80, 24),
+        (tester) async {
+          await tester.pumpComponent(
+            SingleForm(
+              layout: const FormLayout(
+                horizontalAlignment: CrossAxisAlignment.end,
+                actionAlignment: MainAxisAlignment.end,
+              ),
+              onSubmit: (_) {},
+              children: const [TestTextField(label: 'name')],
+            ),
+          );
+
+          final name = tester.terminalState.findText('name').first;
+          final submit = tester.terminalState.findText('[ Submit ]').first;
+          expect(name.x, greaterThan(60));
+          expect(submit.x, greaterThan(60));
+        },
+      );
+    },
+  );
+
+  test('paginated form-level spacing applies and page overrides win', () async {
+    Future<int> gapFor(FormPage secondPage) async {
+      var gap = -1;
+      await testNocterm('paginated layout spacing', size: const Size(80, 24), (
+        tester,
+      ) async {
+        await tester.pumpComponent(
+          PaginatedForm(
+            layout: const FormLayout(spacing: null),
+            onSubmit: (_) {},
+            pages: [
+              secondPage,
+              const FormPage(
+                title: 'Other',
+                children: [TestTextField(label: 'other')],
+              ),
+            ],
+          ),
+        );
+        final first = tester.terminalState.findText('first').first;
+        final second = tester.terminalState.findText('second').first;
+        gap = second.y - first.y;
+      });
+      return gap;
+    }
+
+    final inherited = await gapFor(
+      const FormPage(
+        title: 'Main',
+        children: [
+          TestTextField(label: 'first'),
+          TestTextField(label: 'second'),
+        ],
+      ),
+    );
+    expect(inherited, 2);
+
+    final overridden = await gapFor(
+      const FormPage(
+        title: 'Main',
+        layout: FormLayout(spacing: 2),
+        children: [
+          TestTextField(label: 'first'),
+          TestTextField(label: 'second'),
+        ],
+      ),
+    );
+    expect(overridden, 4);
+  });
+
+  test('paginated vertical alignment uses bounded body height', () async {
+    Future<int> firstY(MainAxisAlignment alignment) async {
+      var y = -1;
+      await testNocterm('paginated vertical layout', size: const Size(80, 24), (
+        tester,
+      ) async {
+        await tester.pumpComponent(
+          PaginatedForm(
+            layout: FormLayout(verticalAlignment: alignment),
+            onSubmit: (_) {},
+            pages: const [
+              FormPage(
+                title: 'Main',
+                children: [TestTextField(label: 'first')],
+              ),
+            ],
+          ),
+        );
+        y = tester.terminalState.findText('first').first.y;
+      });
+      return y;
+    }
+
+    final start = await firstY(MainAxisAlignment.start);
+    final end = await firstY(MainAxisAlignment.end);
+    expect(end, greaterThan(start));
+  });
+
+  test('explicit paginated action alignment preserves structural progress metadata', () async {
+    await testNocterm(
+      'paginated aligned actions keep progress',
+      size: const Size(80, 24),
+      (tester) async {
+        await tester.pumpComponent(
+          PaginatedForm(
+            width: PaginatedFormWidth.full,
+            structureTheme: PaginatedFormStructureTheme.stepperHeader,
+            layout: const FormLayout(actionAlignment: MainAxisAlignment.end),
+            onSubmit: (_) {},
+            pages: const [
+              FormPage(
+                title: 'One',
+                children: [TestTextField(label: 'first')],
+              ),
+              FormPage(
+                title: 'Two',
+                children: [TestTextField(label: 'second')],
+              ),
+            ],
+          ),
+        );
+
+        expect(tester.terminalState.containsText('█░ 1/2'), isTrue);
+        final next = tester.terminalState.findText('[ Next > ]').first;
+        expect(next.x, greaterThan(60));
+      },
+    );
+  });
+
+  test(
+    'rotating entry layout overrides body spacing and submit alignment',
+    () async {
+      await testNocterm('rotating entry layout', size: const Size(80, 24), (
+        tester,
+      ) async {
+        await tester.pumpComponent(
+          RotatingForm(
+            onSubmit: (_) {},
+            entries: const [
+              RotatingFormEntry(
+                name: 'Main',
+                layout: FormLayout(
+                  spacing: null,
+                  actionAlignment: MainAxisAlignment.end,
+                ),
+                children: [
+                  TestTextField(label: 'first'),
+                  TestTextField(label: 'second'),
+                ],
+              ),
+            ],
+          ),
+        );
+
+        final first = tester.terminalState.findText('first').first;
+        final second = tester.terminalState.findText('second').first;
+        final submit = tester.terminalState.findText('[ Submit ]').first;
+        expect(second.y - first.y, 2);
+        expect(submit.x, greaterThan(55));
+      });
+    },
+  );
+
+  test(
+    'rotating form-level action alignment positions previous and next actions',
+    () async {
+      await testNocterm(
+        'rotating shell action alignment',
+        size: const Size(80, 24),
+        (tester) async {
+          await tester.pumpComponent(
+            RotatingForm(
+              layout: const FormLayout(
+                actionAlignment: MainAxisAlignment.start,
+              ),
+              onSubmit: (_) {},
+              entries: const [
+                RotatingFormEntry(
+                  name: 'One',
+                  children: [TestTextField(label: 'first')],
+                ),
+                RotatingFormEntry(
+                  name: 'Two',
+                  children: [TestTextField(label: 'second')],
+                ),
+              ],
+            ),
+          );
+
+          final previous = tester.terminalState
+              .findText('[ Previous form ]')
+              .first;
+          expect(previous.x, lessThan(8));
+        },
+      );
+    },
+  );
+
+  test('form layout copyWith replaces and resets nullable properties', () {
+    const base = FormLayout(spacing: 4, actionAlignment: MainAxisAlignment.end);
+
+    final compact = base.copyWith(
+      spacing: null,
+      horizontalAlignment: CrossAxisAlignment.center,
+    );
+    expect(compact.spacing, isNull);
+    expect(compact.horizontalAlignment, CrossAxisAlignment.center);
+    expect(compact.actionAlignment, MainAxisAlignment.end);
+
+    final structuralActions = compact.copyWith(actionAlignment: null);
+    expect(structuralActions.actionAlignment, isNull);
+    expect(structuralActions.spacing, isNull);
+  });
+
+  test('form layout validates negative spacing', () {
+    expect(() => FormLayout(spacing: -1), throwsA(isA<AssertionError>()));
+  });
+}

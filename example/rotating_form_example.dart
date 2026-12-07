@@ -48,104 +48,104 @@ NoctermApp buildRotatingFormExample({
   return NoctermApp(
     title: 'Rotating form example',
     theme: colorTheme,
-    child: SubmissionWorkflow<
-      RotatingFormSubmission,
-      RotatingFormSubmission,
-      RotatingFormSubmission
-    >(
-      submissionLabel: (submission) => submission.formName,
-      validate: (submission) {
-        if (submission.formName == 'Profile') {
-          final name = ((submission.values['display name'] as String?) ?? '')
-              .trim();
-          if (name.isEmpty) {
-            return const ValidationFailure([
-              ValidationIssue(
-                label: 'display name',
-                message: 'Display name is required.',
-              ),
-            ]);
-          }
-        }
-        if (submission.formName == 'Security') {
-          final next =
-              ((submission.values['new passphrase'] as String?) ?? '').trim();
-          if (next.length < 8) {
-            return const ValidationFailure([
-              ValidationIssue(
-                label: 'new passphrase',
-                message: 'New passphrase must be at least 8 characters.',
-              ),
-            ]);
-          }
-        }
-        return ValidationSuccess(submission);
-      },
-      operation: (submission) {
-        onSubmit?.call(submission);
-        return submission;
-      },
-      successBuilder: (context, submission, reset) => ExampleWorkflowSuccess(
-        title: 'Submitted "${submission.formName}" (index ${submission.formIndex})',
-        continueLabel: 'Back to forms',
-        onContinue: reset,
-      ),
-      builder: (submit, formController, isBusy) => RotatingForm(
-        controller: formController,
-        rotationEnabled: !isBusy,
-        width: width,
-        structureTheme: structureTheme,
-        onSubmit: submit,
-        onFormChanged: onFormChanged,
-        entries: [
-          const RotatingFormEntry(
-            name: 'Profile',
-            children: [
-              TextInput(
-                label: 'display name',
-                placeholder: 'Ada Lovelace',
-                width: 42,
-              ),
-              SizedBox(height: 1),
-              EmailInput(
-                label: 'email',
-                placeholder: 'ada@example.com',
-                width: 42,
-              ),
-            ],
+    child:
+        SubmissionWorkflow<
+          RotatingFormSubmission,
+          RotatingFormSubmission,
+          RotatingFormSubmission
+        >(
+          submissionLabel: (submission) => submission.formName,
+          validate: (submission) {
+            if (submission.formName == 'Profile') {
+              final name =
+                  ((submission.values['display name'] as String?) ?? '').trim();
+              if (name.isEmpty) {
+                return const ValidationFailure([
+                  ValidationIssue(
+                    label: 'display name',
+                    message: 'Display name is required.',
+                  ),
+                ]);
+              }
+            }
+            if (submission.formName == 'Security') {
+              final next =
+                  ((submission.values['new passphrase'] as String?) ?? '')
+                      .trim();
+              if (next.length < 8) {
+                return const ValidationFailure([
+                  ValidationIssue(
+                    label: 'new passphrase',
+                    message: 'New passphrase must be at least 8 characters.',
+                  ),
+                ]);
+              }
+            }
+            return ValidationSuccess(submission);
+          },
+          operation: (submission) {
+            onSubmit?.call(submission);
+            return submission;
+          },
+          successBuilder: (context, submission, reset) => ExampleWorkflowSuccess(
+            title:
+                'Submitted "${submission.formName}" (index ${submission.formIndex})',
+            continueLabel: 'Back to forms',
+            onContinue: reset,
           ),
-          RotatingFormEntry(
-            name: 'Preferences',
-            submitLabel: 'Save preferences',
-            structureTheme: RotatingFormStructureTheme.inverseBands,
-            width: RotatingFormWidth.compact,
-            children: [
-              RadioList<String>(
-                label: 'accent',
-                initialValue: 'auto',
-                options: [
-                  ChoiceOption(value: 'auto', label: 'Follow terminal'),
-                  ChoiceOption(value: 'dark', label: 'Always dark'),
-                  ChoiceOption(value: 'light', label: 'Always light'),
+          builder: (submit, formController, isBusy) => RotatingForm(
+            controller: formController,
+            rotationEnabled: !isBusy,
+            width: width,
+            structureTheme: structureTheme,
+            onSubmit: submit,
+            onFormChanged: onFormChanged,
+            entries: [
+              const RotatingFormEntry(
+                name: 'Profile',
+                children: [
+                  TextInput(
+                    label: 'display name',
+                    placeholder: 'Ada Lovelace',
+                    width: 42,
+                  ),
+                  EmailInput(
+                    label: 'email',
+                    placeholder: 'ada@example.com',
+                    width: 42,
+                  ),
                 ],
               ),
-              const SizedBox(height: 1),
-              const YesNoField(label: 'weekly digest'),
+              RotatingFormEntry(
+                name: 'Preferences',
+                submitLabel: 'Save preferences',
+                structureTheme: RotatingFormStructureTheme.inverseBands,
+                width: RotatingFormWidth.compact,
+                children: [
+                  RadioList<String>(
+                    label: 'accent',
+                    initialValue: 'auto',
+                    options: [
+                      ChoiceOption(value: 'auto', label: 'Follow terminal'),
+                      ChoiceOption(value: 'dark', label: 'Always dark'),
+                      ChoiceOption(value: 'light', label: 'Always light'),
+                    ],
+                  ),
+                  const YesNoField(label: 'weekly digest'),
+                ],
+              ),
+              RotatingFormEntry(
+                name: 'Security',
+                theme: TuiThemeData.dracula,
+                submitLabel: 'Rotate credentials',
+                children: [
+                  const PasswordInput(label: 'current passphrase', width: 42),
+                  const PasswordInput(label: 'new passphrase', width: 42),
+                ],
+              ),
             ],
           ),
-          RotatingFormEntry(
-            name: 'Security',
-            theme: TuiThemeData.dracula,
-            submitLabel: 'Rotate credentials',
-            children: [
-              const PasswordInput(label: 'current passphrase', width: 42),
-              const SizedBox(height: 1),
-              const PasswordInput(label: 'new passphrase', width: 42),
-            ],
-          ),
-        ],
-      ),
-    ),
+        ),
   );
 }
 

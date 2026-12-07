@@ -2,6 +2,8 @@ import 'package:nocterm/nocterm.dart';
 
 import '../core/form_action.dart';
 import '../core/form_controller.dart';
+import '../core/form_interaction.dart';
+import '../core/form_layout.dart';
 import '../core/form_field.dart';
 import '../core/form_scope.dart';
 
@@ -64,6 +66,7 @@ class RotatingFormEntry {
     this.submitLabel,
     this.structureTheme,
     this.width,
+    this.layout,
   });
 
   /// The visible, unique name of this form. Names are trimmed before
@@ -88,6 +91,10 @@ class RotatingFormEntry {
 
   /// An optional horizontal extent overriding the rotating default.
   final RotatingFormWidth? width;
+
+  /// Optional body and Submit layout overriding the rotating-level layout
+  /// for this entry.
+  final FormLayout? layout;
 }
 
 /// The fixed result emitted when Submit is activated inside a
@@ -209,6 +216,13 @@ class RotatingForm extends StatefulComponent {
     this.structureTheme = RotatingFormStructureTheme.minimal,
     this.width = RotatingFormWidth.full,
     this.rotationEnabled = true,
+    this.layout = const FormLayout(),
+    this.helpChord = const FormKeyChord.ctrl(LogicalKey.keyO),
+    this.navigationChord = const FormKeyChord.ctrl(LogicalKey.keyX),
+    this.vimNavigation = false,
+    this.leadingHelpSections = const [],
+    this.trailingHelpSections = const [],
+    this.fieldHelpHints = const {},
   });
 
   /// The fixed sequence of named forms in selector order. Entries are
@@ -251,6 +265,30 @@ class RotatingForm extends StatefulComponent {
   /// switch via keyboard, mouse, or traversal activation.
   final bool rotationEnabled;
 
+  /// Rotating-level body layout default and Submit alignment.
+  final FormLayout layout;
+
+  /// Help activation chord, or null to disable generated help keyboard access.
+  ///
+  /// The default is Ctrl+O because Nocterm reserves Ctrl+G globally for its
+  /// debug overlay before application components can receive the key.
+  final FormKeyChord? helpChord;
+
+  /// Navigation-mode activation chord, or null to disable modal navigation.
+  final FormKeyChord? navigationChord;
+
+  /// Whether Vim aliases are active in navigation mode.
+  final bool vimNavigation;
+
+  /// Host-provided help sections inserted before generated help.
+  final List<FormHelpSection> leadingHelpSections;
+
+  /// Host-provided help sections appended after generated help.
+  final List<FormHelpSection> trailingHelpSections;
+
+  /// Additional host-provided hint lines keyed by field label.
+  final Map<String, List<String>> fieldHelpHints;
+
   @override
   State<RotatingForm> createState() => _RotatingFormState();
 }
@@ -270,8 +308,12 @@ class _RotatingFormState extends State<RotatingForm> {
   void initState() {
     super.initState();
     _validateEntries();
+    for (final entry in component.entries) {
+      validateUniqueFormFieldLabels(entry.children);
+    }
     _names = [for (final entry in component.entries) entry.name.trim()];
     _activeIndex = component.initialIndex;
+    _controller.setActiveEntry(_activeIndex, _names[_activeIndex]);
     _lastRegistrationVersion = _controller.registrationVersion;
     _controller.addListener(_handleControllerChange);
   }
@@ -321,6 +363,7 @@ class _RotatingFormState extends State<RotatingForm> {
         a.submitLabel == b.submitLabel &&
         a.structureTheme == b.structureTheme &&
         a.width == b.width &&
+        a.layout == b.layout &&
         _sameChildren(a.children, b.children);
   }
 
@@ -410,6 +453,7 @@ class _RotatingFormState extends State<RotatingForm> {
       activeIndex: target,
       activeName: _names[target],
     );
+    _controller.setActiveEntry(target, _names[target]);
     setState(() {
       _activeIndex = target;
       _focusFirstFieldPending = true;
@@ -425,6 +469,13 @@ class _RotatingFormState extends State<RotatingForm> {
   void _rotate(int delta) {
     final count = component.entries.length;
     _commitSwitch((_activeIndex + delta + count) % count);
+  }
+
+  bool _navigateStructural(int delta) {
+    if (component.rotationEnabled) {
+      _rotate(delta);
+    }
+    return true;
   }
 
   void _submit() {
@@ -468,35 +519,52 @@ class _RotatingFormState extends State<RotatingForm> {
   Component build(BuildContext context) {
     return FormScope(
       controller: _controller,
-      child: Focusable(
-        focused: true,
-        onKeyEvent: _handleRootKey,
-        child: LayoutBuilder(
-          // The key forces a full remount of the shell and body on every
-          // committed switch, so outgoing field state is destroyed and all
-          // participants re-register in visual order.
-          key: ValueKey(_activeIndex),
-          builder: (context, constraints) {
-            final theme = TuiTheme.of(context);
-            final entry = _activeEntry;
-            final width = entry.width ?? component.width;
-            final boundedHeight = constraints.maxHeight.isFinite;
-            final formWidth = constraints.maxWidth.isFinite
-                ? (constraints.maxWidth * width.fraction).floorToDouble()
-                : constraints.maxWidth;
-            return Align(
-              alignment: Alignment.topCenter,
-              child: SizedBox(
-                width: formWidth,
-                height: boundedHeight ? constraints.maxHeight : null,
-                child: _buildStructure(
-                  theme,
-                  entry,
-                  boundedHeight: boundedHeight,
-                ),
-              ),
-            );
-          },
+      child: FormStructureScope(
+        describe: () => FormStructureDescription(
+          kind: FormStructureKind.rotating,
+          entryNames: List.unmodifiable(_names),
+          activeEntryIndex: _activeIndex,
+        ),
+        navigateStructural: _navigateStructural,
+        child: FormInteractionShell(
+          controller: _controller,
+          helpChord: component.helpChord,
+          navigationChord: component.navigationChord,
+          vimNavigation: component.vimNavigation,
+          leadingHelpSections: component.leadingHelpSections,
+          trailingHelpSections: component.trailingHelpSections,
+          fieldHelpHints: component.fieldHelpHints,
+          child: Focusable(
+            focused: true,
+            onKeyEvent: _handleRootKey,
+            child: LayoutBuilder(
+              // The key forces a full remount of the shell and body on every
+              // committed switch, so outgoing field state is destroyed and all
+              // participants re-register in visual order.
+              key: ValueKey(_activeIndex),
+              builder: (context, constraints) {
+                final theme = TuiTheme.of(context);
+                final entry = _activeEntry;
+                final width = entry.width ?? component.width;
+                final boundedHeight = constraints.maxHeight.isFinite;
+                final formWidth = constraints.maxWidth.isFinite
+                    ? (constraints.maxWidth * width.fraction).floorToDouble()
+                    : constraints.maxWidth;
+                return Align(
+                  alignment: Alignment.topCenter,
+                  child: SizedBox(
+                    width: formWidth,
+                    height: boundedHeight ? constraints.maxHeight : null,
+                    child: _buildStructure(
+                      theme,
+                      entry,
+                      boundedHeight: boundedHeight,
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
         ),
       ),
     );
@@ -596,8 +664,8 @@ class _RotatingFormState extends State<RotatingForm> {
     );
   }
 
-  Component _submitAction(RotatingFormEntry entry) {
-    return GestureDetector(
+  Component _submitAction(RotatingFormEntry entry, FormLayout layout) {
+    final action = GestureDetector(
       onTap: _submit,
       child: FormAction(
         label: entry.submitLabel ?? component.submitLabel,
@@ -605,14 +673,21 @@ class _RotatingFormState extends State<RotatingForm> {
         onActivated: _submit,
       ),
     );
+    final alignment = layout.actionAlignment;
+    if (alignment == null) {
+      return Row(children: [action]);
+    }
+    return Row(mainAxisAlignment: alignment, children: [action]);
   }
 
   /// The active body: the entry's children plus its Submit action,
   /// optionally wrapped in the entry's own ambient theme.
   Component _body(RotatingFormEntry entry) {
-    Component body = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [...entry.children, _submitAction(entry)],
+    final layout = entry.layout ?? component.layout;
+    Component body = FormBodyLayout(
+      layout: layout,
+      children: entry.children,
+      trailing: _submitAction(entry, layout),
     );
     final entryTheme = entry.theme;
     if (entryTheme != null) {
@@ -651,11 +726,7 @@ class _RotatingFormState extends State<RotatingForm> {
           const SizedBox(height: 1),
           _controlsRow(theme, surface: FormActionSurface.canvas),
           Divider(color: theme.outline),
-          _bodyArea(
-            entry,
-            boundedHeight,
-            padding: const EdgeInsets.only(top: 1),
-          ),
+          _bodyArea(entry, boundedHeight),
           Divider(color: theme.outline),
         ],
       ),
@@ -735,16 +806,26 @@ class _RotatingFormState extends State<RotatingForm> {
     TuiThemeData theme, {
     required FormActionSurface surface,
   }) {
-    return Row(
-      children: [
-        Expanded(child: _selector(theme, surface: surface)),
-        if (component.entries.length > 1) ...[
-          _previousAction(surface: surface),
-          const SizedBox(width: 1),
-          _nextAction(surface: surface),
+    final selector = Expanded(child: _selector(theme, surface: surface));
+    if (component.entries.length == 1) {
+      return Row(children: [selector]);
+    }
+    final actions = [
+      _previousAction(surface: surface),
+      const SizedBox(width: 1),
+      _nextAction(surface: surface),
+    ];
+    final alignment = component.layout.actionAlignment;
+    if (alignment != null) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(children: [selector]),
+          Row(mainAxisAlignment: alignment, children: actions),
         ],
-      ],
-    );
+      );
+    }
+    return Row(children: [selector, ...actions]);
   }
 
   /// [modalFrame] controls: the selector on its own row with Previous and
@@ -755,7 +836,8 @@ class _RotatingFormState extends State<RotatingForm> {
         _selector(theme, surface: FormActionSurface.surface),
         if (component.entries.length > 1)
           Row(
-            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisAlignment:
+                component.layout.actionAlignment ?? MainAxisAlignment.center,
             children: [
               _previousAction(surface: FormActionSurface.surface),
               const SizedBox(width: 1),
@@ -784,23 +866,28 @@ class _RotatingFormState extends State<RotatingForm> {
             onAccentBand: true,
           ),
         ),
-        _bodyArea(
-          entry,
-          boundedHeight,
-          padding: const EdgeInsets.only(left: 4, top: 1, right: 4),
-        ),
+        _bodyArea(entry, boundedHeight),
         if (multi)
           Container(
             width: double.infinity,
             color: theme.surface,
             padding: const EdgeInsets.symmetric(horizontal: 2),
-            child: Row(
-              children: [
-                _previousAction(surface: FormActionSurface.surface),
-                const Spacer(),
-                _nextAction(surface: FormActionSurface.surface),
-              ],
-            ),
+            child: component.layout.actionAlignment == null
+                ? Row(
+                    children: [
+                      _previousAction(surface: FormActionSurface.surface),
+                      const Spacer(),
+                      _nextAction(surface: FormActionSurface.surface),
+                    ],
+                  )
+                : Row(
+                    mainAxisAlignment: component.layout.actionAlignment!,
+                    children: [
+                      _previousAction(surface: FormActionSurface.surface),
+                      const SizedBox(width: 1),
+                      _nextAction(surface: FormActionSurface.surface),
+                    ],
+                  ),
           ),
       ],
     );
@@ -913,7 +1000,9 @@ class _NameStripState extends State<_NameStrip> {
     _unregister();
     _controller = controller;
     if (controller != null) {
-      _token = controller.registerAction(focusableWhen: () => component.enabled);
+      _token = controller.registerAction(
+        focusableWhen: () => component.enabled,
+      );
       controller.addListener(_handleControllerChange);
     }
   }

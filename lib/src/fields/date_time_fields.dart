@@ -16,6 +16,7 @@ library;
 import 'package:nocterm/nocterm.dart';
 
 import '../core/field_shell.dart';
+import '../core/form_controller.dart';
 import '../core/form_field.dart';
 
 /// A zoneless calendar date in the proleptic Gregorian calendar.
@@ -437,6 +438,41 @@ class SegmentedCivilFieldState<T, C extends SegmentedCivilField<T>>
 
   @override
   Object? readValue() => answer;
+
+  @override
+  String get controlKind {
+    if (component is DateField) return 'date';
+    if (component is MonthField) return 'month';
+    if (component is WeekField) return 'week';
+    if (component is TimeField) return 'time';
+    return 'date/time';
+  }
+
+  @override
+  List<FormKeyHelp> get keyHelp => const [
+    FormKeyHelp(
+      key: 'Left/Right',
+      description: 'Move between date or time segments',
+    ),
+    FormKeyHelp(key: 'Up/Down', description: 'Adjust the focused segment'),
+    FormKeyHelp(key: 'Digits', description: 'Type into the focused segment'),
+    FormKeyHelp(key: 'Backspace', description: 'Erase segment digits'),
+  ];
+
+  @override
+  String? formatValue(Object? value) {
+    if (value is! SegmentedCivilValue<T>) return null;
+    final parsed = value.value;
+    if (parsed != null) return parsed.toString();
+    if (value.isBlank) return null;
+    final buffer = StringBuffer();
+    for (var i = 0; i < value.segments.length; i++) {
+      if (i > 0) buffer.write(value.separators[i - 1]);
+      final segment = value.segments[i];
+      buffer.write(segment.isEmpty ? '_' * value.widths[i] : segment);
+    }
+    return buffer.toString();
+  }
 
   void _moveSegment(int delta) {
     setState(() {

@@ -2,6 +2,9 @@ import 'package:nocterm/nocterm.dart';
 
 import '../core/form_action.dart';
 import '../core/form_controller.dart';
+import '../core/form_field.dart';
+import '../core/form_interaction.dart';
+import '../core/form_layout.dart';
 import '../core/form_scope.dart';
 
 /// The horizontal extent of a [PaginatedForm] within the available width.
@@ -50,13 +53,18 @@ enum PaginatedFormStructureTheme {
 
 /// One fixed page of a [PaginatedForm].
 class FormPage {
-  const FormPage({required this.title, required this.children});
+  const FormPage({required this.title, required this.children, this.layout});
 
   /// The visible page title.
   final String title;
 
   /// The page body, typically field components in display order.
   final List<Component> children;
+
+  /// Optional body layout overriding the paginated form-level layout for
+  /// this page. Action alignment in an override is ignored because the
+  /// shell-wide Back/Next/Submit region must not jump as pages change.
+  final FormLayout? layout;
 }
 
 /// A form that presents a fixed sequence of pages one at a time.
@@ -153,6 +161,13 @@ class PaginatedForm extends StatefulComponent {
     this.controller,
     this.width = PaginatedFormWidth.full,
     this.structureTheme = PaginatedFormStructureTheme.minimal,
+    this.layout = const FormLayout(),
+    this.helpChord = const FormKeyChord.ctrl(LogicalKey.keyO),
+    this.navigationChord = const FormKeyChord.ctrl(LogicalKey.keyX),
+    this.vimNavigation = false,
+    this.leadingHelpSections = const [],
+    this.trailingHelpSections = const [],
+    this.fieldHelpHints = const {},
   });
 
   /// The fixed page sequence in presentation order.
@@ -182,6 +197,30 @@ class PaginatedForm extends StatefulComponent {
   /// metadata, and pagination actions.
   final PaginatedFormStructureTheme structureTheme;
 
+  /// Form-level body layout default and shell action alignment.
+  final FormLayout layout;
+
+  /// Help activation chord, or null to disable generated help keyboard access.
+  ///
+  /// The default is Ctrl+O because Nocterm reserves Ctrl+G globally for its
+  /// debug overlay before application components can receive the key.
+  final FormKeyChord? helpChord;
+
+  /// Navigation-mode activation chord, or null to disable modal navigation.
+  final FormKeyChord? navigationChord;
+
+  /// Whether Vim aliases are active in navigation mode.
+  final bool vimNavigation;
+
+  /// Host-provided help sections inserted before generated help.
+  final List<FormHelpSection> leadingHelpSections;
+
+  /// Host-provided help sections appended after generated help.
+  final List<FormHelpSection> trailingHelpSections;
+
+  /// Additional host-provided hint lines keyed by field label.
+  final Map<String, List<String>> fieldHelpHints;
+
   @override
   State<PaginatedForm> createState() => _PaginatedFormState();
 }
@@ -208,6 +247,9 @@ class _PaginatedFormState extends State<PaginatedForm> {
   @override
   void initState() {
     super.initState();
+    validateUniqueFormFieldLabels([
+      for (final page in component.pages) ...page.children,
+    ]);
     _pageIndex = _controller.activePageIndex.clamp(
       0,
       component.pages.length - 1,
@@ -251,6 +293,16 @@ class _PaginatedFormState extends State<PaginatedForm> {
     _controller.setActivePage(_pageIndex);
   }
 
+  bool _navigateStructural(int delta) {
+    final target = _pageIndex + delta;
+    if (target >= 0 &&
+        target < component.pages.length &&
+        target != _pageIndex) {
+      _goToPage(target);
+    }
+    return true;
+  }
+
   void _submit() {
     component.onSubmit(_controller.snapshot());
   }
@@ -267,30 +319,47 @@ class _PaginatedFormState extends State<PaginatedForm> {
   Component build(BuildContext context) {
     return FormScope(
       controller: _controller,
-      child: Focusable(
-        focused: true,
-        onKeyEvent: _handleRootKey,
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final theme = TuiTheme.of(context);
-            final boundedHeight = constraints.maxHeight.isFinite;
-            final formWidth = constraints.maxWidth.isFinite
-                ? (constraints.maxWidth * component.width.fraction)
-                      .floorToDouble()
-                : constraints.maxWidth;
-            return Align(
-              alignment: Alignment.topCenter,
-              child: SizedBox(
-                width: formWidth,
-                height: boundedHeight ? constraints.maxHeight : null,
-                child: _buildStructure(
-                  theme,
-                  width: formWidth,
-                  boundedHeight: boundedHeight,
-                ),
-              ),
-            );
-          },
+      child: FormStructureScope(
+        describe: () => FormStructureDescription(
+          kind: FormStructureKind.paginated,
+          pageTitles: [for (final page in component.pages) page.title],
+          activePageIndex: _pageIndex,
+        ),
+        navigateStructural: _navigateStructural,
+        child: FormInteractionShell(
+          controller: _controller,
+          helpChord: component.helpChord,
+          navigationChord: component.navigationChord,
+          vimNavigation: component.vimNavigation,
+          leadingHelpSections: component.leadingHelpSections,
+          trailingHelpSections: component.trailingHelpSections,
+          fieldHelpHints: component.fieldHelpHints,
+          child: Focusable(
+            focused: true,
+            onKeyEvent: _handleRootKey,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final theme = TuiTheme.of(context);
+                final boundedHeight = constraints.maxHeight.isFinite;
+                final formWidth = constraints.maxWidth.isFinite
+                    ? (constraints.maxWidth * component.width.fraction)
+                          .floorToDouble()
+                    : constraints.maxWidth;
+                return Align(
+                  alignment: Alignment.topCenter,
+                  child: SizedBox(
+                    width: formWidth,
+                    height: boundedHeight ? constraints.maxHeight : null,
+                    child: _buildStructure(
+                      theme,
+                      width: formWidth,
+                      boundedHeight: boundedHeight,
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
         ),
       ),
     );
@@ -361,15 +430,18 @@ class _PaginatedFormState extends State<PaginatedForm> {
           const SizedBox(height: 1),
           _header(theme),
           Divider(color: theme.outline),
-          _bodyArea(boundedHeight, padding: const EdgeInsets.only(top: 1)),
+          _bodyArea(boundedHeight),
           Divider(color: theme.outline),
-          Row(
-            children: [
-              _backAction(surface: FormActionSurface.canvas),
-              const Spacer(),
-              _primaryAction(surface: FormActionSurface.canvas),
-            ],
-          ),
+          if (component.layout.actionAlignment case final alignment?)
+            _actionsRow(alignment, surface: FormActionSurface.canvas)
+          else
+            Row(
+              children: [
+                _backAction(surface: FormActionSurface.canvas),
+                const Spacer(),
+                _primaryAction(surface: FormActionSurface.canvas),
+              ],
+            ),
         ],
       ),
     );
@@ -407,13 +479,7 @@ class _PaginatedFormState extends State<PaginatedForm> {
           ? CrossAxisAlignment.stretch
           : CrossAxisAlignment.start,
       children: [
-        Expanded(
-          flex: 7,
-          child: _pagesContent(
-            boundedHeight,
-            padding: const EdgeInsets.symmetric(horizontal: 2),
-          ),
-        ),
+        Expanded(flex: 7, child: _pagesContent(boundedHeight)),
         const SizedBox(width: 1),
         SizedBox(
           width: asideWidth,
@@ -467,28 +533,35 @@ class _PaginatedFormState extends State<PaginatedForm> {
         ),
         const SizedBox(height: 1),
         Divider(color: theme.outline),
-        _bodyArea(
-          boundedHeight,
-          padding: const EdgeInsets.symmetric(horizontal: 4),
-        ),
+        _bodyArea(boundedHeight),
         Container(
           width: double.infinity,
           color: theme.surface,
           padding: const EdgeInsets.symmetric(horizontal: 1),
-          child: Row(
-            children: [
-              _backAction(),
-              Expanded(
-                child: Text(
-                  _progressText,
-                  style: TextStyle(color: theme.secondary),
-                  textAlign: TextAlign.center,
-                  maxLines: 1,
+          child: component.layout.actionAlignment == null
+              ? Row(
+                  children: [
+                    _backAction(),
+                    Expanded(
+                      child: Text(
+                        _progressText,
+                        style: TextStyle(color: theme.secondary),
+                        textAlign: TextAlign.center,
+                        maxLines: 1,
+                      ),
+                    ),
+                    _primaryAction(),
+                  ],
+                )
+              : _alignedActionsWithProgress(
+                  component.layout.actionAlignment!,
+                  Text(
+                    _progressText,
+                    style: TextStyle(color: theme.secondary),
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                  ),
                 ),
-              ),
-              _primaryAction(),
-            ],
-          ),
         ),
       ],
     );
@@ -545,23 +618,30 @@ class _PaginatedFormState extends State<PaginatedForm> {
             overflow: TextOverflow.ellipsis,
           ),
         ),
-        _bodyArea(
-          boundedHeight,
-          padding: const EdgeInsets.only(left: 4, top: 1, right: 4),
-        ),
+        _bodyArea(boundedHeight),
         Container(
           width: double.infinity,
           color: theme.surface,
           padding: const EdgeInsets.symmetric(horizontal: 2),
-          child: Row(
-            children: [
-              _backAction(),
-              const Spacer(),
-              Text(_progressText, style: TextStyle(color: theme.outline)),
-              const Spacer(),
-              _primaryAction(),
-            ],
-          ),
+          child: component.layout.actionAlignment == null
+              ? Row(
+                  children: [
+                    _backAction(),
+                    const Spacer(),
+                    Text(_progressText, style: TextStyle(color: theme.outline)),
+                    const Spacer(),
+                    _primaryAction(),
+                  ],
+                )
+              : _alignedActionsWithProgress(
+                  component.layout.actionAlignment!,
+                  Text(
+                    _progressText,
+                    style: TextStyle(color: theme.outline),
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                  ),
+                ),
         ),
       ],
     );
@@ -586,10 +666,7 @@ class _PaginatedFormState extends State<PaginatedForm> {
     bool boundedHeight, {
     EdgeInsets padding = EdgeInsets.zero,
   }) {
-    return Padding(
-      padding: padding,
-      child: _pagesColumn(boundedHeight),
-    );
+    return Padding(padding: padding, child: _pagesColumn(boundedHeight));
   }
 
   Component _pagesColumn(bool boundedHeight) {
@@ -622,8 +699,8 @@ class _PaginatedFormState extends State<PaginatedForm> {
         child: ClipRect(
           child: FormPageScope(
             index: index,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            child: FormBodyLayout(
+              layout: page.layout ?? component.layout,
               children: page.children,
             ),
           ),
@@ -691,12 +768,36 @@ class _PaginatedFormState extends State<PaginatedForm> {
     );
   }
 
+  /// Keeps structural progress metadata in the action region while an
+  /// explicit layout alignment positions the actions independently.
+  Component _alignedActionsWithProgress(
+    MainAxisAlignment alignment,
+    Component progress,
+  ) {
+    return SizedBox(
+      width: double.infinity,
+      child: Stack(
+        children: [
+          Positioned.fill(child: Center(child: progress)),
+          Row(
+            mainAxisAlignment: alignment,
+            children: [
+              _backAction(),
+              SizedBox(width: _isFirstPage ? 0 : 1),
+              _primaryAction(),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
   Component _actionsRow(
     MainAxisAlignment alignment, {
     FormActionSurface surface = FormActionSurface.surface,
   }) {
     return Row(
-      mainAxisAlignment: alignment,
+      mainAxisAlignment: component.layout.actionAlignment ?? alignment,
       children: [
         _backAction(surface: surface),
         SizedBox(width: _isFirstPage ? 0 : 1),

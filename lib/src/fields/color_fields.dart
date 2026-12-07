@@ -1,6 +1,7 @@
 import 'package:nocterm/nocterm.dart';
 
 import '../core/field_shell.dart';
+import '../core/form_controller.dart';
 import '../core/form_field.dart';
 
 /// An immutable RGB/RGBA color answer independent of Nocterm's UI color type.
@@ -412,6 +413,28 @@ class ColorTextInputState extends FormFieldState<ColorTextInput> {
   Object? readValue() => text;
 
   @override
+  String get controlKind => 'color text';
+
+  @override
+  List<FormKeyHelp> get keyHelp => const [
+    FormKeyHelp(
+      key: 'Text editing keys',
+      description: 'Type a color in a supported format',
+    ),
+    FormKeyHelp(key: 'Ctrl+U', description: 'Clear the color'),
+  ];
+
+  bool _handleEditorKey(KeyboardEvent event) {
+    if (!event.matches(LogicalKey.keyU, ctrl: true)) {
+      return false;
+    }
+    _controller.text = '';
+    _controller.selection = const TextSelection.collapsed(offset: 0);
+    setState(() {});
+    return true;
+  }
+
+  @override
   void dispose() {
     _controller.dispose();
     super.dispose();
@@ -436,6 +459,7 @@ class ColorTextInputState extends FormFieldState<ColorTextInput> {
             style: TextStyle(color: theme.onSurface),
             cursorColor: theme.primary,
             selectionColor: theme.selectionColor,
+            onKeyEvent: _handleEditorKey,
             onChanged: (_) {
               setState(() {});
               component.onChanged?.call(text);
@@ -626,6 +650,18 @@ class ColorPaletteInputState extends FormFieldState<ColorPaletteInput> {
 
   @override
   Object? readValue() => _selected;
+
+  @override
+  String get controlKind => 'color palette';
+
+  @override
+  List<FormKeyHelp> get keyHelp => const [
+    FormKeyHelp(key: 'Arrow keys', description: 'Move through the color grid'),
+    FormKeyHelp(
+      key: 'Enter/Space',
+      description: 'Select the highlighted color',
+    ),
+  ];
 
   @override
   void initState() {

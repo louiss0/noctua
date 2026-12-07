@@ -1,6 +1,9 @@
-import 'package:nocterm/nocterm.dart' show testNocterm;
+import 'package:nocterm/nocterm.dart'
+    show KeyboardEvent, LogicalKey, testNocterm;
 import 'package:vesper/vesper.dart';
 import 'package:test/test.dart';
+
+import 'test_fields.dart';
 
 void main() {
   group('FormController registration', () {
@@ -187,26 +190,195 @@ void main() {
       controller.removeListener(listener);
     });
 
-    test('revealField focuses a registered field and ignores unknown labels', () {
+    test(
+      'revealField focuses a registered field and ignores unknown labels',
+      () {
+        final controller = FormController();
+        final nameToken = controller.registerField('name', () => 'Ada');
+        final emailToken = controller.registerField('email', () => 'a@b.c');
+
+        expect(controller.hasField('email'), isTrue);
+        expect(controller.hasField('missing'), isFalse);
+        expect(controller.isFocused(nameToken), isTrue);
+
+        expect(controller.revealField('email'), isTrue);
+        expect(controller.isFocused(emailToken), isTrue);
+
+        expect(controller.revealField('missing'), isFalse);
+        expect(controller.isFocused(emailToken), isTrue);
+      },
+    );
+
+    test('revealField activates the target page and focuses the field in PaginatedForm', () async {
+      await testNocterm('revealField paginated page switch', (tester) async {
+        final controller = FormController();
+        await tester.pumpComponent(
+          PaginatedForm(
+            controller: controller,
+            onSubmit: (_) {},
+            pages: const [
+              FormPage(
+                title: 'Account',
+                children: [
+                  TextInput(label: 'username'),
+                  EmailInput(label: 'email'),
+                ],
+              ),
+              FormPage(
+                title: 'Confirm',
+                children: [CheckboxField(label: 'agree')],
+              ),
+            ],
+          ),
+        );
+
+        // Move to page 2.
+        await tester.sendTab(); // username -> email
+        await tester.sendTab(); // email -> Next >
+        await tester.sendEnter(); // -> page 2
+        await tester.pump();
+        expect(tester.terminalState.containsText('Step 2/2: Confirm'), isTrue);
+
+        // Reveal 'email' on page 1.
+        expect(controller.revealField('email'), isTrue);
+        await tester.pump();
+        expect(tester.terminalState.containsText('Step 1/2: Account'), isTrue);
+
+        // Typing should go into 'email', not 'username'.
+        await tester.enterText('ada@example.com');
+        await tester.pump();
+        expect(controller.snapshot()['email'], 'ada@example.com');
+        expect(controller.snapshot()['username'], '');
+      });
+    });
+  });
+
+  group('FormController introspection', () {
+    test('field views expose deterministic metadata and live values', () {
       final controller = FormController();
-      final nameToken = controller.registerField('name', () => 'Ada');
-      final emailToken = controller.registerField('email', () => 'a@b.c');
+      var value = 'first';
+      controller.registerField(
+        'secret',
+        () => value,
+        pageIndex: 1,
+        controlKind: () => 'password',
+        sensitive: () => true,
+        description: () => 'A secret used by the test',
+        keyHelp: () => const [
+          FormKeyHelp(key: 'Ctrl+R', description: 'Reveal'),
+        ],
+        valueFormatter: (value) => 'formatted:$value',
+      );
 
-      expect(controller.hasField('email'), isTrue);
-      expect(controller.hasField('missing'), isFalse);
-      expect(controller.isFocused(nameToken), isTrue);
+      final view = controller.fieldViews.single;
+      expect(view.label, 'secret');
+      expect(view.pageIndex, 1);
+      expect(view.controlKind, 'password');
+      expect(view.isSensitive, isTrue);
+      expect(view.description, 'A secret used by the test');
+      expect(view.keyHelp.single.key, 'Ctrl+R');
+      expect(view.value, 'first');
+      expect(view.readValue(), 'first');
+      expect(view.formatValue(view.value), 'formatted:first');
 
-      expect(controller.revealField('email'), isTrue);
-      expect(controller.isFocused(emailToken), isTrue);
-
-      expect(controller.revealField('missing'), isFalse);
-      expect(controller.isFocused(emailToken), isTrue);
+      value = 'second';
+      expect(controller.fieldViews.single.value, 'second');
+      expect(
+        controller.snapshot().keys,
+        controller.fieldViews.map((v) => v.label),
+      );
     });
 
     test(
-      'revealField activates the target page and focuses the field in PaginatedForm',
+      'semantic answer changes identify the field without focus noise',
       () async {
-        await testNocterm('revealField paginated page switch', (tester) async {
+        await testNocterm('answer-change notifications', (tester) async {
+          final controller = FormController();
+          final changes = <FormAnswerChange>[];
+          controller.addAnswerChangeListener(changes.add);
+          await tester.pumpComponent(
+            SingleForm(
+              controller: controller,
+              onSubmit: (_) {},
+              children: const [
+                TestTextField(label: 'name'),
+                TestTextField(label: 'other'),
+              ],
+            ),
+          );
+
+          await tester.enterText('A');
+          expect(changes, hasLength(1));
+          expect(changes.single.label, 'name');
+          expect(changes.single.pageIndex, isNull);
+
+          await tester.sendTab();
+          expect(
+            changes,
+            hasLength(1),
+            reason: 'focus movement is not an answer change',
+          );
+
+          await tester.enterText('B');
+          expect(changes, hasLength(2));
+          expect(changes.last.label, 'other');
+
+          await tester.sendKeyEvent(
+            const KeyboardEvent(logicalKey: LogicalKey.backspace),
+          );
+          expect(changes, hasLength(3));
+          expect(changes.last.label, 'other');
+        });
+      },
+    );
+
+    test(
+      'catalog fields emit answer changes only for answer-affecting input',
+      () async {
+        await testNocterm('catalog answer-change notifications', (
+          tester,
+        ) async {
+          final controller = FormController();
+          final changes = <FormAnswerChange>[];
+          controller.addAnswerChangeListener(changes.add);
+          await tester.pumpComponent(
+            SingleForm(
+              controller: controller,
+              onSubmit: (_) {},
+              children: [
+                const TextInput(label: 'name'),
+                RadioList<String>(
+                  label: 'choice',
+                  options: const [
+                    ChoiceOption(value: 'a', label: 'A'),
+                    ChoiceOption(value: 'b', label: 'B'),
+                  ],
+                ),
+              ],
+            ),
+          );
+
+          await tester.enterText('A');
+          expect(changes.map((change) => change.label), ['name']);
+
+          await tester.sendTab();
+          await tester.sendArrowDown();
+          expect(
+            changes,
+            hasLength(1),
+            reason: 'moving the choice highlight is not an answer change',
+          );
+          await tester.sendEnter();
+          expect(changes, hasLength(2));
+          expect(changes.last.label, 'choice');
+        });
+      },
+    );
+
+    test(
+      'inactive paginated pages remain introspectable in registration order',
+      () async {
+        await testNocterm('paginated introspection', (tester) async {
           final controller = FormController();
           await tester.pumpComponent(
             PaginatedForm(
@@ -214,37 +386,23 @@ void main() {
               onSubmit: (_) {},
               pages: const [
                 FormPage(
-                  title: 'Account',
-                  children: [
-                    TextInput(label: 'username'),
-                    EmailInput(label: 'email'),
-                  ],
+                  title: 'One',
+                  children: [TestTextField(label: 'first')],
                 ),
                 FormPage(
-                  title: 'Confirm',
-                  children: [CheckboxField(label: 'agree')],
+                  title: 'Two',
+                  children: [TestTextField(label: 'second')],
                 ),
               ],
             ),
           );
 
-          // Move to page 2.
-          await tester.sendTab(); // username -> email
-          await tester.sendTab(); // email -> Next >
-          await tester.sendEnter(); // -> page 2
-          await tester.pump();
-          expect(tester.terminalState.containsText('Step 2/2: Confirm'), isTrue);
-
-          // Reveal 'email' on page 1.
-          expect(controller.revealField('email'), isTrue);
-          await tester.pump();
-          expect(tester.terminalState.containsText('Step 1/2: Account'), isTrue);
-
-          // Typing should go into 'email', not 'username'.
-          await tester.enterText('ada@example.com');
-          await tester.pump();
-          expect(controller.snapshot()['email'], 'ada@example.com');
-          expect(controller.snapshot()['username'], '');
+          expect(controller.fieldViews.map((view) => view.label), [
+            'first',
+            'second',
+          ]);
+          expect(controller.fieldViews.map((view) => view.pageIndex), [0, 1]);
+          expect(controller.snapshot().keys, ['first', 'second']);
         });
       },
     );

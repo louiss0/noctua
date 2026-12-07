@@ -41,7 +41,6 @@ Future<void> main() async {
                     ChoiceOption(value: 'worker', label: 'Background worker'),
                   ],
                 ),
-                const SizedBox(height: 1),
                 RadioList<String>(
                   label: 'environment',
                   initialValue: 'staging',
@@ -50,7 +49,6 @@ Future<void> main() async {
                     ChoiceOption(value: 'production', label: 'Production'),
                   ],
                 ),
-                const SizedBox(height: 1),
                 const NumericTextField(
                   label: 'replicas',
                   initialValue: '2',
@@ -77,7 +75,6 @@ Future<void> main() async {
                     ChoiceOption(value: 'sev4', label: 'SEV-4 low'),
                   ],
                 ),
-                const SizedBox(height: 1),
                 CheckboxGroup<String>(
                   label: 'affected',
                   initialValues: const ['api'],
@@ -88,7 +85,6 @@ Future<void> main() async {
                     ChoiceOption(value: 'db', label: 'Database'),
                   ],
                 ),
-                const SizedBox(height: 1),
                 const MultilineTextInput(
                   label: 'details',
                   placeholder: 'What happened?',
@@ -105,7 +101,6 @@ Future<void> main() async {
               submitLabel: 'File retro',
               children: [
                 const DateField(label: 'retro date'),
-                const SizedBox(height: 1),
                 RadioList<String>(
                   label: 'mood',
                   initialValue: 'mixed',
@@ -115,7 +110,6 @@ Future<void> main() async {
                     ChoiceOption(value: 'rough', label: 'Rough'),
                   ],
                 ),
-                const SizedBox(height: 1),
                 const MultilineTextInput(
                   label: 'notes',
                   placeholder: 'What went well? What hurt?',

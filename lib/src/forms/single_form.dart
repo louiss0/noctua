@@ -2,6 +2,9 @@ import 'package:nocterm/nocterm.dart';
 
 import '../core/form_action.dart';
 import '../core/form_controller.dart';
+import '../core/form_field.dart';
+import '../core/form_interaction.dart';
+import '../core/form_layout.dart';
 import '../core/form_scope.dart';
 
 /// A form that presents all of its field components together in one body.
@@ -64,6 +67,13 @@ class SingleForm extends StatefulComponent {
     required this.onSubmit,
     this.submitLabel = 'Submit',
     this.controller,
+    this.layout = const FormLayout(),
+    this.helpChord = const FormKeyChord.ctrl(LogicalKey.keyO),
+    this.navigationChord = const FormKeyChord.ctrl(LogicalKey.keyX),
+    this.vimNavigation = false,
+    this.leadingHelpSections = const [],
+    this.trailingHelpSections = const [],
+    this.fieldHelpHints = const {},
   });
 
   /// The form body, typically field components in display order.
@@ -81,6 +91,30 @@ class SingleForm extends StatefulComponent {
   /// owns one. Supply one to inspect focus or drive the form externally.
   final FormController? controller;
 
+  /// Body arrangement and Submit alignment for this form.
+  final FormLayout layout;
+
+  /// Help activation chord, or null to disable generated help keyboard access.
+  ///
+  /// The default is Ctrl+O because Nocterm reserves Ctrl+G globally for its
+  /// debug overlay before application components can receive the key.
+  final FormKeyChord? helpChord;
+
+  /// Navigation-mode activation chord, or null to disable modal navigation.
+  final FormKeyChord? navigationChord;
+
+  /// Whether Vim aliases are active in navigation mode.
+  final bool vimNavigation;
+
+  /// Host-provided help sections inserted before generated help.
+  final List<FormHelpSection> leadingHelpSections;
+
+  /// Host-provided help sections appended after generated help.
+  final List<FormHelpSection> trailingHelpSections;
+
+  /// Additional host-provided hint lines keyed by field label.
+  final Map<String, List<String>> fieldHelpHints;
+
   @override
   State<SingleForm> createState() => _SingleFormState();
 }
@@ -88,6 +122,12 @@ class SingleForm extends StatefulComponent {
 class _SingleFormState extends State<SingleForm> {
   late final FormController _controller =
       component.controller ?? FormController();
+
+  @override
+  void initState() {
+    super.initState();
+    validateUniqueFormFieldLabels(component.children);
+  }
 
   void _submit() {
     component.onSubmit(_controller.snapshot());
@@ -101,23 +141,44 @@ class _SingleFormState extends State<SingleForm> {
     return false;
   }
 
+  Component _submitRegion() {
+    final action = FormAction(
+      label: component.submitLabel,
+      primary: true,
+      onActivated: _submit,
+    );
+    final alignment = component.layout.actionAlignment;
+    if (alignment == null) {
+      return Row(children: [action]);
+    }
+    return Row(mainAxisAlignment: alignment, children: [action]);
+  }
+
   @override
   Component build(BuildContext context) {
     return FormScope(
       controller: _controller,
-      child: Focusable(
-        focused: true,
-        onKeyEvent: _handleRootKey,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            ...component.children,
-            FormAction(
-              label: component.submitLabel,
-              primary: true,
-              onActivated: _submit,
+      child: FormStructureScope(
+        describe: () =>
+            const FormStructureDescription(kind: FormStructureKind.single),
+        navigateStructural: (_) => false,
+        child: FormInteractionShell(
+          controller: _controller,
+          helpChord: component.helpChord,
+          navigationChord: component.navigationChord,
+          vimNavigation: component.vimNavigation,
+          leadingHelpSections: component.leadingHelpSections,
+          trailingHelpSections: component.trailingHelpSections,
+          fieldHelpHints: component.fieldHelpHints,
+          child: Focusable(
+            focused: true,
+            onKeyEvent: _handleRootKey,
+            child: FormBodyLayout(
+              layout: component.layout,
+              children: component.children,
+              trailing: _submitRegion(),
             ),
-          ],
+          ),
         ),
       ),
     );

@@ -26,6 +26,24 @@ abstract class StatefulFormField extends StatefulComponent {
   final bool standaloneFocused;
 }
 
+/// Validates that direct field children have unique submission labels.
+///
+/// Forms call this before mounting their child subtree so duplicate-label
+/// configuration failures surface synchronously instead of being swallowed
+/// as a nested framework build error.
+void validateUniqueFormFieldLabels(Iterable<Component> children) {
+  final labels = <String>{};
+  for (final child in children) {
+    if (child is StatefulFormField && !labels.add(child.label)) {
+      throw ArgumentError.value(
+        child.label,
+        'label',
+        'Duplicate form field label: "${child.label}" is already registered',
+      );
+    }
+  }
+}
+
 /// State base class implementing the form registration contract.
 ///
 /// Handles registration with the nearest form when one exists,
@@ -43,6 +61,79 @@ abstract class FormFieldState<T extends StatefulFormField> extends State<T> {
   /// Called by the form at submission time; the field remains the sole
   /// owner of the underlying state.
   Object? readValue();
+
+  var _answerBaselineInitialized = false;
+  Object? _answerBaseline;
+
+  /// The control/display kind exposed through form introspection.
+  ///
+  /// Custom fields may override this with stable domain terminology. The
+  /// fallback is the component type name, which is still more useful than a
+  /// blank kind in generated help.
+  String get controlKind => component.runtimeType.toString();
+
+  /// Whether review surfaces should mask this field's answer by default.
+  ///
+  /// Masking is display-only and never changes the submitted answer.
+  bool get sensitive => false;
+
+  /// Optional field-supplied explanatory text shown in generated help.
+  String? get description => null;
+
+  /// Control-specific key help shown in generated help.
+  List<FormKeyHelp> get keyHelp => const <FormKeyHelp>[];
+
+  /// Optional field-specific display formatter used by review surfaces.
+  ///
+  /// Return null to use the shared fallback formatter. Formatting is
+  /// display-only and must not mutate or replace the answer.
+  String? formatValue(Object? value) => null;
+
+  /// Emits a semantic answer-change notification to the enclosing form.
+  ///
+  /// Catalog and custom fields normally do not need to call this directly:
+  /// [setState] compares the answer before and after state mutations. This
+  /// hook is available for advanced fields that mutate answers through a
+  /// mechanism outside `setState` while still owning their state.
+  void notifyAnswerChanged() {
+    _captureAnswerBaseline();
+    final controller = _controller;
+    final token = _token;
+    if (controller != null && token != null) {
+      controller.notifyAnswerChanged(token);
+    }
+  }
+
+  void _primeAnswerBaseline() {
+    if (!_answerBaselineInitialized) {
+      _captureAnswerBaseline();
+    }
+  }
+
+  void _captureAnswerBaseline() {
+    _answerBaseline = _copyAnswerValue(readValue());
+    _answerBaselineInitialized = true;
+  }
+
+  @override
+  void setState(void Function() fn) {
+    if (!_answerBaselineInitialized) {
+      super.setState(fn);
+      _primeAnswerBaseline();
+      return;
+    }
+    final before = _answerBaseline;
+    super.setState(fn);
+    final after = _copyAnswerValue(readValue());
+    if (!_answerValuesEqual(before, after)) {
+      _answerBaseline = after;
+      final controller = _controller;
+      final token = _token;
+      if (controller != null && token != null) {
+        controller.notifyAnswerChanged(token);
+      }
+    }
+  }
 
   /// Whether this field currently holds keyboard focus.
   ///
@@ -97,7 +188,13 @@ abstract class FormFieldState<T extends StatefulFormField> extends State<T> {
         component.label,
         readValue,
         pageIndex: pageIndex,
+        controlKind: () => controlKind,
+        sensitive: () => sensitive,
+        description: () => description,
+        keyHelp: () => keyHelp,
+        valueFormatter: formatValue,
       );
+      _primeAnswerBaseline();
       controller.addListener(_handleControllerChange);
     }
   }
@@ -124,4 +221,68 @@ abstract class FormFieldState<T extends StatefulFormField> extends State<T> {
       setState(() {});
     }
   }
+}
+
+Object? _copyAnswerValue(Object? value) {
+  if (value is List) {
+    return [for (final item in value) _copyAnswerValue(item)];
+  }
+  if (value is Set) {
+    return {for (final item in value) _copyAnswerValue(item)};
+  }
+  if (value is Map) {
+    return {
+      for (final entry in value.entries)
+        _copyAnswerValue(entry.key): _copyAnswerValue(entry.value),
+    };
+  }
+  return value;
+}
+
+bool _answerValuesEqual(Object? a, Object? b) {
+  if (identical(a, b) && a is! List && a is! Set && a is! Map) {
+    return true;
+  }
+  if (a is List && b is List) {
+    if (a.length != b.length) {
+      return false;
+    }
+    for (var i = 0; i < a.length; i++) {
+      if (!_answerValuesEqual(a[i], b[i])) {
+        return false;
+      }
+    }
+    return true;
+  }
+  if (a is Set && b is Set) {
+    if (a.length != b.length) {
+      return false;
+    }
+    for (final item in a) {
+      if (!b.any((other) => _answerValuesEqual(item, other))) {
+        return false;
+      }
+    }
+    return true;
+  }
+  if (a is Map && b is Map) {
+    if (a.length != b.length) {
+      return false;
+    }
+    for (final entry in a.entries) {
+      var found = false;
+      for (final other in b.entries) {
+        if (_answerValuesEqual(entry.key, other.key) &&
+            _answerValuesEqual(entry.value, other.value)) {
+          found = true;
+          break;
+        }
+      }
+      if (!found) {
+        return false;
+      }
+    }
+    return true;
+  }
+  return a == b;
 }

@@ -66,6 +66,24 @@ void main() {
       },
     );
 
+    test('Ctrl+U clears the numeric text advertised in key help', () async {
+      await testNocterm('numeric text clear', (tester) async {
+        await tester.pumpComponent(
+          const NumericTextField(label: 'amount', initialValue: '12.5'),
+        );
+
+        await tester.sendKeyEvent(
+          const KeyboardEvent(
+            logicalKey: LogicalKey.keyU,
+            modifiers: ModifierKeys(ctrl: true),
+          ),
+        );
+
+        final state = tester.findState<NumericTextFieldState>();
+        expect(state.readValue(), '');
+      });
+    });
+
     test(
       'participates in form emission as exact text without validation',
       () async {

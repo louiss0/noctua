@@ -1,6 +1,7 @@
 import 'package:nocterm/nocterm.dart';
 
 import '../core/field_shell.dart';
+import '../core/form_controller.dart';
 import '../core/form_field.dart';
 
 /// A typed option in a choice field.
@@ -209,6 +210,25 @@ class RadioListState<T> extends FormFieldState<RadioList<T>> {
   @override
   T? readValue() => _selection.value;
 
+  @override
+  String get controlKind => 'radio list';
+
+  @override
+  List<FormKeyHelp> get keyHelp => const [
+    FormKeyHelp(key: 'Arrow keys', description: 'Move the option highlight'),
+    FormKeyHelp(
+      key: 'Enter/Space',
+      description: 'Select the highlighted option',
+    ),
+    FormKeyHelp(key: 'Ctrl+U', description: 'Clear the answer'),
+  ];
+
+  @override
+  String? formatValue(Object? value) {
+    if (value is T) return _labelFor(component.options, value);
+    return null;
+  }
+
   bool _handleKey(KeyboardEvent event) {
     final delta = _movementDelta(event, horizontal: component.horizontal);
     if (delta != null) {
@@ -356,6 +376,32 @@ class CompactSingleSelectState<T>
 
   @override
   T? readValue() => _selection.value;
+
+  @override
+  String get controlKind => 'single select';
+
+  @override
+  List<FormKeyHelp> get keyHelp => const [
+    FormKeyHelp(
+      key: 'Enter/Space',
+      description: 'Expand options or choose the highlight',
+    ),
+    FormKeyHelp(
+      key: 'Arrow keys',
+      description: 'Move the option highlight while expanded',
+    ),
+    FormKeyHelp(
+      key: 'Escape',
+      description: 'Close options without changing the answer',
+    ),
+    FormKeyHelp(key: 'Ctrl+U', description: 'Clear the answer'),
+  ];
+
+  @override
+  String? formatValue(Object? value) {
+    if (value is T) return _labelFor(component.options, value);
+    return null;
+  }
 
   void _open() {
     setState(() {
@@ -575,6 +621,28 @@ class CheckboxGroupState<T> extends FormFieldState<CheckboxGroup<T>> {
   @override
   List<T>? readValue() => values;
 
+  @override
+  String get controlKind => 'checkbox group';
+
+  @override
+  List<FormKeyHelp> get keyHelp => const [
+    FormKeyHelp(key: 'Arrow keys', description: 'Move the option highlight'),
+    FormKeyHelp(
+      key: 'Enter/Space',
+      description: 'Toggle the highlighted option',
+    ),
+    FormKeyHelp(key: 'Ctrl+U', description: 'Clear all selections'),
+  ];
+
+  @override
+  String? formatValue(Object? value) {
+    if (value is! List) return null;
+    return [
+      for (final item in value)
+        item is T ? _labelFor(component.options, item) : item.toString(),
+    ].join(', ');
+  }
+
   List<T>? _initialValues() =>
       _initialMultiValues(component.options, component.initialValues);
 
@@ -787,6 +855,35 @@ class CompactMultiSelectState<T> extends FormFieldState<CompactMultiSelect<T>> {
 
   @override
   List<T>? readValue() => values;
+
+  @override
+  String get controlKind => 'multi select';
+
+  @override
+  List<FormKeyHelp> get keyHelp => const [
+    FormKeyHelp(
+      key: 'Enter/Space',
+      description: 'Expand options or commit selections',
+    ),
+    FormKeyHelp(
+      key: 'Arrow keys',
+      description: 'Move the option highlight while expanded',
+    ),
+    FormKeyHelp(
+      key: 'Escape',
+      description: 'Close options without committing changes',
+    ),
+    FormKeyHelp(key: 'Ctrl+U', description: 'Clear all selections'),
+  ];
+
+  @override
+  String? formatValue(Object? value) {
+    if (value is! List) return null;
+    return [
+      for (final item in value)
+        item is T ? _labelFor(component.options, item) : item.toString(),
+    ].join(', ');
+  }
 
   List<T>? _initialValues() =>
       _initialMultiValues(component.options, component.initialValues);

@@ -27,6 +27,30 @@ void main() {
     });
   });
 
+  test('Ctrl+U clears the typed file path advertised in key help', () async {
+    await testNocterm('typed file path clear', (tester) async {
+      final changes = <FilePathValue?>[];
+      await tester.pumpComponent(
+        FilePathInput(
+          label: 'output path',
+          initialValue: 'build/out',
+          onChanged: changes.add,
+        ),
+      );
+
+      await tester.sendKeyEvent(
+        const KeyboardEvent(
+          logicalKey: LogicalKey.keyU,
+          modifiers: ModifierKeys(ctrl: true),
+        ),
+      );
+
+      final state = tester.findState<FilePathInputState>();
+      expect(state.readValue(), isNull);
+      expect(changes, [null]);
+    });
+  });
+
   test(
     'multiple typed paths preserve selection order and deduplicate',
     () async {

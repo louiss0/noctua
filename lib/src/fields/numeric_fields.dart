@@ -12,6 +12,7 @@ import 'dart:math' as math;
 import 'package:nocterm/nocterm.dart';
 
 import '../core/field_shell.dart';
+import '../core/form_controller.dart';
 import '../core/form_field.dart';
 
 /// The accepted numeric shape of a [NumericTextField].
@@ -146,12 +147,34 @@ class NumericTextFieldState extends FormFieldState<NumericTextField> {
   Object? readValue() => _controller.text;
 
   @override
+  String get controlKind => 'numeric text';
+
+  @override
+  List<FormKeyHelp> get keyHelp => const [
+    FormKeyHelp(
+      key: 'Text editing keys',
+      description: 'Type and edit numeric text',
+    ),
+    FormKeyHelp(
+      key: 'Up/Down',
+      description: 'Step the numeric value when enabled',
+    ),
+    FormKeyHelp(key: 'Ctrl+U', description: 'Clear the value'),
+  ];
+
+  @override
   void dispose() {
     _controller.dispose();
     super.dispose();
   }
 
   bool _interceptKey(KeyboardEvent event) {
+    if (event.matches(LogicalKey.keyU, ctrl: true)) {
+      _controller.text = '';
+      _controller.selection = const TextSelection.collapsed(offset: 0);
+      setState(() {});
+      return true;
+    }
     if (!component.keyboardStepping ||
         (event.logicalKey != LogicalKey.arrowUp &&
             event.logicalKey != LogicalKey.arrowDown)) {
@@ -309,6 +332,18 @@ class IntegerStepperFieldState extends FormFieldState<IntegerStepperField> {
   @override
   Object? readValue() => _value;
 
+  @override
+  String get controlKind => 'integer stepper';
+
+  @override
+  List<FormKeyHelp> get keyHelp => const [
+    FormKeyHelp(key: 'Arrow keys', description: 'Step the value'),
+    FormKeyHelp(
+      key: 'PageUp/PageDown',
+      description: 'Step by a larger increment',
+    ),
+  ];
+
   int get _base => component.minimum ?? 0;
   int get _pageStep =>
       _pageStepOrDefault(component.step, component.pageStep).toInt();
@@ -453,6 +488,18 @@ class DecimalStepperFieldState extends FormFieldState<DecimalStepperField> {
 
   @override
   Object? readValue() => _value;
+
+  @override
+  String get controlKind => 'decimal stepper';
+
+  @override
+  List<FormKeyHelp> get keyHelp => const [
+    FormKeyHelp(key: 'Arrow keys', description: 'Step the value'),
+    FormKeyHelp(
+      key: 'PageUp/PageDown',
+      description: 'Step by a larger increment',
+    ),
+  ];
 
   double get _base => component.minimum ?? 0;
   double get _pageStep =>
@@ -609,6 +656,18 @@ class IntegerRangeFieldState extends FormFieldState<IntegerRangeField> {
 
   @override
   Object? readValue() => _value;
+
+  @override
+  String get controlKind => 'integer range';
+
+  @override
+  List<FormKeyHelp> get keyHelp => const [
+    FormKeyHelp(key: 'Left/Right', description: 'Move the range value'),
+    FormKeyHelp(
+      key: 'PageUp/PageDown',
+      description: 'Move by a larger increment',
+    ),
+  ];
 
   int get _pageStep =>
       _pageStepOrDefault(component.step, component.pageStep).toInt();
@@ -774,6 +833,18 @@ class DecimalRangeFieldState extends FormFieldState<DecimalRangeField> {
 
   @override
   Object? readValue() => _value;
+
+  @override
+  String get controlKind => 'decimal range';
+
+  @override
+  List<FormKeyHelp> get keyHelp => const [
+    FormKeyHelp(key: 'Left/Right', description: 'Move the range value'),
+    FormKeyHelp(
+      key: 'PageUp/PageDown',
+      description: 'Move by a larger increment',
+    ),
+  ];
 
   double get _pageStep =>
       _pageStepOrDefault(component.step, component.pageStep).toDouble();

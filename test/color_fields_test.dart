@@ -71,6 +71,30 @@ void main() {
     },
   );
 
+  test('Ctrl+U clears the color text advertised in key help', () async {
+    await testNocterm('color text clear', (tester) async {
+      final changes = <String>[];
+      await tester.pumpComponent(
+        ColorTextInput(
+          label: 'accent',
+          initialValue: '#663399',
+          onChanged: changes.add,
+        ),
+      );
+
+      await tester.sendKeyEvent(
+        const KeyboardEvent(
+          logicalKey: LogicalKey.keyU,
+          modifiers: ModifierKeys(ctrl: true),
+        ),
+      );
+
+      final state = tester.findState<ColorTextInputState>();
+      expect(state.readValue(), '');
+      expect(changes, ['']);
+    });
+  });
+
   test(
     'color palette navigates a grid and emits the typed canonical color',
     () async {

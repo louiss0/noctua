@@ -673,6 +673,38 @@ void main() {
       });
     });
 
+    test('entry layout is part of the fixed entry configuration', () async {
+      await testNocterm('entry layout fixed', (tester) async {
+        final reported = <Object>[];
+        final previousHandler = NoctermError.onError;
+        NoctermError.onError = (details) => reported.add(details.exception);
+        try {
+          await tester.pumpComponent(
+            _EntriesHarness(
+              first: const [
+                RotatingFormEntry(
+                  name: 'One',
+                  children: [TestTextField(label: 'a')],
+                ),
+              ],
+              second: const [
+                RotatingFormEntry(
+                  name: 'One',
+                  layout: FormLayout(spacing: null),
+                  children: [TestTextField(label: 'a')],
+                ),
+              ],
+            ),
+          );
+          tester.findState<_EntriesHarnessState>().swapEntries();
+          await tester.pump();
+        } finally {
+          NoctermError.onError = previousHandler;
+        }
+        expect(reported.whereType<StateError>().isNotEmpty, isTrue);
+      });
+    });
+
     test(
       'single entry shows a name label and hides rotation actions',
       () async {
@@ -1249,56 +1281,52 @@ void main() {
   });
 
   group('rotationEnabled interaction lock', () {
-    test(
-      'keeps controls visible while blocking keyboard, mouse, and traversal switches when false',
-      () async {
-        await testNocterm('rotation lock', (tester) async {
-          late final _RotationLockHarnessState harness;
-          await tester.pumpComponent(
-            _RotationLockHarness(
-              onStateReady: (state) => harness = state,
-            ),
-          );
+    test('keeps controls visible while blocking keyboard, mouse, and traversal switches when false', () async {
+      await testNocterm('rotation lock', (tester) async {
+        late final _RotationLockHarnessState harness;
+        await tester.pumpComponent(
+          _RotationLockHarness(onStateReady: (state) => harness = state),
+        );
 
-          await tester.enterText('Ada');
-          await tester.pump();
+        await tester.enterText('Ada');
+        await tester.pump();
 
-          final state = tester.terminalState;
-          expect(state.containsText('Account'), isTrue);
-          expect(state.containsText('Contact'), isTrue);
-          expect(state.containsText('[ Previous form ]'), isTrue);
-          expect(state.containsText('[ Next form ]'), isTrue);
+        final state = tester.terminalState;
+        expect(state.containsText('Account'), isTrue);
+        expect(state.containsText('Contact'), isTrue);
+        expect(state.containsText('[ Previous form ]'), isTrue);
+        expect(state.containsText('[ Next form ]'), isTrue);
 
-          // Mouse tap on Contact name strip is ignored.
-          var match = tester.terminalState.findText('Contact').first;
-          await tester.tap(match.x + 1, match.y);
-          await settleSwitch(tester);
-          expect(tester.terminalState.containsText('> username'), isTrue);
+        // Mouse tap on Contact name strip is ignored.
+        var match = tester.terminalState.findText('Contact').first;
+        await tester.tap(match.x + 1, match.y);
+        await settleSwitch(tester);
+        expect(tester.terminalState.containsText('> username'), isTrue);
 
-          // Mouse tap on Next form is ignored.
-          match = tester.terminalState.findText('[ Next form ]').first;
-          await tester.tap(match.x + 2, match.y);
-          await settleSwitch(tester);
-          expect(tester.terminalState.containsText('> username'), isTrue);
+        // Mouse tap on Next form is ignored.
+        match = tester.terminalState.findText('[ Next form ]').first;
+        await tester.tap(match.x + 2, match.y);
+        await settleSwitch(tester);
+        expect(tester.terminalState.containsText('> username'), isTrue);
 
-          // Traversal + Enter on Previous/Next/NameStrip cannot commit.
-          await tester.sendTab(); // username -> Submit
-          await tester.sendTab(); // Submit -> wraps back to username (rotation locked)
-          await tester.sendEnter();
-          await settleSwitch(tester);
-          expect(tester.terminalState.containsText('> username'), isTrue);
-          expect(tester.terminalState.containsText('Ada'), isTrue);
+        // Traversal + Enter on Previous/Next/NameStrip cannot commit.
+        await tester.sendTab(); // username -> Submit
+        await tester
+            .sendTab(); // Submit -> wraps back to username (rotation locked)
+        await tester.sendEnter();
+        await settleSwitch(tester);
+        expect(tester.terminalState.containsText('> username'), isTrue);
+        expect(tester.terminalState.containsText('Ada'), isTrue);
 
-          // Re-enable rotation and verify switching works again.
-          harness.setRotationEnabled(true);
-          await tester.pump();
-          match = tester.terminalState.findText('Contact').first;
-          await tester.tap(match.x + 1, match.y);
-          await settleSwitch(tester);
-          expect(tester.terminalState.containsText('> email'), isTrue);
-        });
-      },
-    );
+        // Re-enable rotation and verify switching works again.
+        harness.setRotationEnabled(true);
+        await tester.pump();
+        match = tester.terminalState.findText('Contact').first;
+        await tester.tap(match.x + 1, match.y);
+        await settleSwitch(tester);
+        expect(tester.terminalState.containsText('> email'), isTrue);
+      });
+    });
   });
 }
 

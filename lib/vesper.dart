@@ -19,6 +19,8 @@
 library;
 
 export 'src/core/form_controller.dart';
+export 'src/core/form_interaction.dart';
+export 'src/core/form_layout.dart';
 export 'src/core/form_scope.dart';
 export 'src/core/form_field.dart';
 export 'src/core/form_action.dart';
@@ -35,5 +37,6 @@ export 'src/fields/file_fields.dart';
 export 'src/fields/color_fields.dart';
 export 'src/presentation/field_text.dart';
 export 'src/presentation/form_note.dart';
+export 'src/presentation/form_review.dart';
 export 'src/workflow/submission_workflow.dart';
 export 'src/workflow/submission_workflow_controller.dart';
