@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:nocterm/nocterm.dart';
 import 'package:vesper/vesper.dart';
 
+import 'submission_session.dart';
+
 /// The ambient color themes offered by the example's third CLI argument.
 ///
 /// This is demonstration wiring only: [RotatingForm] selects a structural
@@ -83,32 +85,11 @@ NoctermApp buildRotatingFormExample({
         onSubmit?.call(submission);
         return submission;
       },
-      successBuilder: (context, submission, reset) {
-        final theme = TuiTheme.of(context);
-        return Container(
-          decoration: BoxDecoration(color: theme.background),
-          padding: const EdgeInsets.all(1),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Submitted "${submission.formName}" (index ${submission.formIndex})',
-                style: TextStyle(
-                  color: theme.primary,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 1),
-              FormAction(
-                label: 'Back to forms',
-                primary: true,
-                surface: FormActionSurface.canvas,
-                onActivated: reset,
-              ),
-            ],
-          ),
-        );
-      },
+      successBuilder: (context, submission, reset) => ExampleWorkflowSuccess(
+        title: 'Submitted "${submission.formName}" (index ${submission.formIndex})',
+        continueLabel: 'Back to forms',
+        onContinue: reset,
+      ),
       builder: (submit, formController, isBusy) => RotatingForm(
         controller: formController,
         rotationEnabled: !isBusy,

@@ -131,3 +131,84 @@ class SubmissionResultScreen extends StatelessComponent {
     );
   }
 }
+
+/// Terminal-rendered workflow completion screen with keyboard- and
+/// mouse-reachable Continue and Exit actions.
+class ExampleWorkflowSuccess extends StatefulComponent {
+  const ExampleWorkflowSuccess({
+    super.key,
+    required this.title,
+    required this.continueLabel,
+    required this.onContinue,
+  });
+
+  final String title;
+  final String continueLabel;
+  final void Function() onContinue;
+
+  @override
+  State<ExampleWorkflowSuccess> createState() => _ExampleWorkflowSuccessState();
+}
+
+class _ExampleWorkflowSuccessState extends State<ExampleWorkflowSuccess> {
+  final _controller = FormController();
+
+  bool _handleRootKey(KeyboardEvent event) {
+    if (event.logicalKey == LogicalKey.tab) {
+      _controller.moveFocus(event.isShiftPressed ? -1 : 1);
+      return true;
+    }
+    return false;
+  }
+
+  @override
+  Component build(BuildContext context) {
+    final theme = TuiTheme.of(context);
+    return FormScope(
+      controller: _controller,
+      child: Focusable(
+        focused: true,
+        onKeyEvent: _handleRootKey,
+        child: Container(
+          decoration: BoxDecoration(color: theme.background),
+          padding: const EdgeInsets.all(1),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                component.title,
+                style: TextStyle(
+                  color: theme.primary,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 1),
+              Row(
+                children: [
+                  GestureDetector(
+                    onTap: component.onContinue,
+                    child: FormAction(
+                      label: component.continueLabel,
+                      surface: FormActionSurface.canvas,
+                      onActivated: component.onContinue,
+                    ),
+                  ),
+                  const SizedBox(width: 2),
+                  GestureDetector(
+                    onTap: shutdownApp,
+                    child: FormAction(
+                      label: 'Exit',
+                      primary: true,
+                      surface: FormActionSurface.canvas,
+                      onActivated: shutdownApp,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
