@@ -4,6 +4,7 @@ void main() async {
   await runApp(
     NoctermApp(
       title: 'Multistep Layout Visuals Prototype',
+      theme: TuiThemeData.dark,
       child: const MultistepLayoutVisualsPrototype(),
     ),
   );

@@ -4,6 +4,8 @@ import 'package:nocterm/nocterm.dart';
 import 'package:vesper/vesper.dart';
 import 'package:vesper/themes.dart' as certified;
 
+import 'submission_session.dart';
+
 typedef SingleFormFieldsBuilder = List<Component> Function();
 
 class ThemedSingleFormExample {
@@ -125,28 +127,18 @@ Future<void> main(List<String> args) async {
     return;
   }
 
-  Map<String, Object?>? submission;
   await runApp(
     NoctermApp(
       title: '${example.title} — ${example.themeKey}',
       theme: example.theme,
-      child: SingleForm(
-        onSubmit: (values) {
-          submission = values;
-          shutdownApp();
-        },
-        children: example.buildFields(),
+      child: SubmissionSession<Map<String, Object?>>(
+        titleFor: (_) => 'Submitted ${example.themeKey} values',
+        valuesFor: (values) => values,
+        builder: (submit) =>
+            SingleForm(onSubmit: submit, children: example.buildFields()),
       ),
     ),
   );
-
-  final values = submission;
-  if (values != null) {
-    stdout.writeln('Submitted ${example.themeKey} values:');
-    for (final entry in values.entries) {
-      stdout.writeln('  ${entry.key}: ${entry.value}');
-    }
-  }
 }
 
 List<Component> cliProjectSetupFields() {

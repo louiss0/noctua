@@ -191,6 +191,45 @@ class _PaginatedFormState extends State<PaginatedForm> {
       component.controller ?? FormController();
 
   var _pageIndex = 0;
+  var _elementActive = true;
+
+  @override
+  void activate() {
+    super.activate();
+    _elementActive = true;
+  }
+
+  @override
+  void deactivate() {
+    _elementActive = false;
+    super.deactivate();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _pageIndex = _controller.activePageIndex.clamp(
+      0,
+      component.pages.length - 1,
+    );
+    _controller.addListener(_handleControllerChange);
+  }
+
+  @override
+  void dispose() {
+    _controller.removeListener(_handleControllerChange);
+    super.dispose();
+  }
+
+  void _handleControllerChange() {
+    final nextPage = _controller.activePageIndex.clamp(
+      0,
+      component.pages.length - 1,
+    );
+    if (nextPage != _pageIndex && mounted && _elementActive) {
+      setState(() => _pageIndex = nextPage);
+    }
+  }
 
   bool get _isFirstPage => _pageIndex == 0;
   bool get _isLastPage => _pageIndex == component.pages.length - 1;

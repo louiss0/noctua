@@ -15,33 +15,51 @@ Field components own their own editing and answer state. Forms arrange those fie
 
 ## Usage
 
+With nocterm's standard stdio backend, `shutdownApp()` exits the Dart process, so code after `await runApp(...)` cannot reliably consume submitted values. Instead, wrap your form in `SubmissionWorkflow` to validate answers, run synchronous or asynchronous operations, show indeterminate progress, surface errors without losing field state, and transition to a host-defined success screen inside the running TUI:
+
 ```dart
 import 'package:nocterm/nocterm.dart';
 import 'package:vesper/vesper.dart';
 
 Future<void> main() async {
-  Map<String, Object?>? submission;
-
   await runApp(
     NoctermApp(
       title: 'Example form',
-      child: SingleForm(
-        onSubmit: (values) {
-          submission = values;
-          shutdownApp();
+      theme: TuiThemeData.dark,
+      child: SubmissionWorkflow<Map<String, Object?>, String, String>(
+        validate: (values) {
+          final name = ((values['name'] as String?) ?? '').trim();
+          if (name.isEmpty) {
+            return const ValidationFailure([
+              ValidationIssue(label: 'name', message: 'Name is required.'),
+            ]);
+          }
+          return ValidationSuccess(name);
         },
-        children: const [
-          TextInput(label: 'name'),
-          CheckboxField(label: 'subscribe'),
-        ],
+        operation: (name) async {
+          await Future<void>.delayed(const Duration(milliseconds: 250));
+          return 'Saved $name';
+        },
+        builder: (submit, formController, isBusy) => SingleForm(
+          controller: formController,
+          onSubmit: submit,
+          children: const [
+            TextInput(label: 'name'),
+            CheckboxField(label: 'subscribe'),
+          ],
+        ),
       ),
     ),
   );
-
-  // Validate and act on the fixed label-keyed map here.
-  print(submission);
 }
 ```
+
+### Validation vs. operational errors
+
+Forms remain validation-agnostic: they emit fixed snapshots (`Map<String, Object?>` for `SingleForm` and `PaginatedForm`, or `RotatingFormSubmission` for `RotatingForm`) and never embed validation rules or depend on a validation library.
+
+- **Validation errors** (`ValidationFailure` with `ValidationIssue`s) are returned by your `validate` callback before any side effect runs. Issues that match a field label expose a keyboard- and mouse-reachable focus action (and in `PaginatedForm`, automatically reveal the page containing that field).
+- **Operational errors** (exceptions thrown by `operation` or `validate`) represent workflow/I/O failures rather than invalid answers. When `operation` fails, `SubmissionWorkflow` preserves all form answers and offers a `[ Retry ]` action that reuses the already-validated domain payload.
 
 A paginated form uses the same field components inside fixed pages:
 
@@ -85,6 +103,8 @@ There is no runtime theme registry; choose a constant directly. See [docs/ambien
 
 ## Examples
 
+The form examples keep submission output visible inside the terminal UI. Activate the result screen's Exit action when you are finished; they do not write directly to the terminal while the renderer is active.
+
 Run the minimal example:
 
 ```sh
@@ -101,13 +121,13 @@ dart run example/questionnaire_example.dart paginated
 Run the paginated registration example with application-owned Zema validation:
 
 ```sh
-dart run example/registration_example.dart [cardShell|minimal|summaryAside|stepperHeader|modalFrame|inverseBands] [auto|dark|light|nord|dracula|catppuccinMocha|gruvboxDark]
+dart run example/registration_example.dart [cardShell|minimal|summaryAside|stepperHeader|modalFrame|inverseBands] [dark|light|nord|dracula|catppuccinMocha|gruvboxDark]
 ```
 
 Run the rotating form example. Each entry is an independent form: Previous/Next actions, the name strip, or a click on a name switch between them, and switching discards the outgoing entry's state. The example demonstrates per-entry overrides — Preferences rearranges the shell, and Security applies its own ambient color theme to its body only:
 
 ```sh
-dart run example/rotating_form_example.dart [minimal|cardShell|modalFrame|inverseBands] [compact|wide|full] [auto|dark|light|nord|dracula|catppuccinMocha|gruvboxDark]
+dart run example/rotating_form_example.dart [minimal|cardShell|modalFrame|inverseBands] [compact|wide|full] [dark|light|nord|dracula|catppuccinMocha|gruvboxDark]
 ```
 
 Or switch between unrelated mini-workflows — Deploy, Incident, and Retro — each with its own structure theme, width, Submit label, and ambient color theme:

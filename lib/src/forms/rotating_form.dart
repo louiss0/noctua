@@ -208,6 +208,7 @@ class RotatingForm extends StatefulComponent {
     this.onFormChanged,
     this.structureTheme = RotatingFormStructureTheme.minimal,
     this.width = RotatingFormWidth.full,
+    this.rotationEnabled = true,
   });
 
   /// The fixed sequence of named forms in selector order. Entries are
@@ -242,6 +243,13 @@ class RotatingForm extends StatefulComponent {
   /// The default horizontal extent of the form within the available
   /// width.
   final RotatingFormWidth width;
+
+  /// Whether rotation controls (name strip, Previous, and Next) can commit
+  /// a switch to another entry.
+  ///
+  /// When `false`, rotation controls remain visible but cannot commit a
+  /// switch via keyboard, mouse, or traversal activation.
+  final bool rotationEnabled;
 
   @override
   State<RotatingForm> createState() => _RotatingFormState();
@@ -389,6 +397,9 @@ class _RotatingFormState extends State<RotatingForm> {
   }
 
   void _commitSwitch(int target) {
+    if (!component.rotationEnabled) {
+      return;
+    }
     if (target == _activeIndex ||
         target < 0 ||
         target >= component.entries.length) {
@@ -536,6 +547,7 @@ class _RotatingFormState extends State<RotatingForm> {
       activeIndex: _activeIndex,
       surface: surface,
       onAccentBand: onAccentBand,
+      enabled: component.rotationEnabled,
       onCommit: _commitSwitch,
     );
   }
@@ -578,6 +590,7 @@ class _RotatingFormState extends State<RotatingForm> {
       child: FormAction(
         label: label,
         surface: surface,
+        focusableWhen: () => component.rotationEnabled,
         onActivated: () => _rotate(delta),
       ),
     );
@@ -815,6 +828,7 @@ class _NameStrip extends StatefulComponent {
     required this.onCommit,
     this.surface = FormActionSurface.canvas,
     this.onAccentBand = false,
+    this.enabled = true,
   });
 
   /// The visible names in selector order.
@@ -832,6 +846,9 @@ class _NameStrip extends StatefulComponent {
 
   /// Whether the strip sits on a primary-filled accent band.
   final bool onAccentBand;
+
+  /// Whether the strip can receive focus or commit a switch.
+  final bool enabled;
 
   @override
   State<_NameStrip> createState() => _NameStripState();
@@ -896,7 +913,7 @@ class _NameStripState extends State<_NameStrip> {
     _unregister();
     _controller = controller;
     if (controller != null) {
-      _token = controller.registerAction();
+      _token = controller.registerAction(focusableWhen: () => component.enabled);
       controller.addListener(_handleControllerChange);
     }
   }
@@ -931,6 +948,9 @@ class _NameStripState extends State<_NameStrip> {
   }
 
   bool _handleKey(KeyboardEvent event) {
+    if (!component.enabled) {
+      return false;
+    }
     final key = event.logicalKey;
     if (key == LogicalKey.arrowLeft || key == LogicalKey.arrowRight) {
       final count = component.names.length;
@@ -1012,7 +1032,7 @@ class _NameStripState extends State<_NameStrip> {
       weight = FontWeight.normal;
     }
     return GestureDetector(
-      onTap: () => component.onCommit(index),
+      onTap: component.enabled ? () => component.onCommit(index) : null,
       child: Text(
         ' ${component.names[index]} ',
         style: TextStyle(

@@ -1,8 +1,9 @@
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:nocterm/nocterm.dart';
 import 'package:vesper/vesper.dart';
+
+import 'submission_session.dart';
 
 /// Runs the same developer-onboarding questionnaire as either a single form
 /// or a paginated form.
@@ -21,27 +22,20 @@ Future<void> main(List<String> args) async {
     return;
   }
 
-  Map<String, Object?>? submission;
   await runApp(
     NoctermApp(
       title:
           'Developer questionnaire '
           '(${mode == 'single' ? 'single' : 'paginated'})',
-      child: buildQuestionnaireForm(
-        mode: mode,
-        onSubmit: (values) {
-          submission = values;
-          shutdownApp();
-        },
+      theme: TuiThemeData.dark,
+      child: SubmissionSession<Map<String, Object?>>(
+        titleFor: (_) => 'Submitted questionnaire values',
+        valuesFor: (values) => values,
+        builder: (submit) =>
+            buildQuestionnaireForm(mode: mode, onSubmit: submit),
       ),
     ),
   );
-
-  final values = submission;
-  if (values != null) {
-    stdout.writeln('Submitted questionnaire values:');
-    stdout.writeln(const JsonEncoder.withIndent('  ').convert(values));
-  }
 }
 
 /// Builds the questionnaire in one of the two canonical form presentations.

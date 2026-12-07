@@ -97,6 +97,38 @@ class FormController implements Listenable {
     _notify();
   }
 
+  /// Whether a field with [label] is currently registered.
+  bool hasField(String label) =>
+      _participants.values.any((p) => p.label == label);
+
+  /// Reveals and focuses the registered field with [label].
+  ///
+  /// When the field belongs to an inactive page in a paginated form, this
+  /// activates that page first and then focuses the field. Returns `true`
+  /// when a matching field is found and can be focused, and `false` when
+  /// [label] is absent or currently unfocusable.
+  bool revealField(String label) {
+    for (final entry in _participants.entries) {
+      if (entry.value.label != label) {
+        continue;
+      }
+      if (!(entry.value.focusableWhen?.call() ?? true)) {
+        return false;
+      }
+      final targetPage = entry.value.pageIndex;
+      final pageChanged = targetPage != null && targetPage != _activePageIndex;
+      if (pageChanged) {
+        _activePageIndex = targetPage;
+      }
+      if (_focusedToken != entry.key || pageChanged) {
+        _focusedToken = entry.key;
+        _notify();
+      }
+      return true;
+    }
+    return false;
+  }
+
   /// Moves focus to the first field participant in traversal order.
   ///
   /// Field participants are those registered with a label; actions and

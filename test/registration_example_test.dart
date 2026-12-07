@@ -319,12 +319,8 @@ void main() {
       );
 
       expect(app.theme, TuiThemeData.nord);
-      final child = app.child;
-      expect(child, isA<RegistrationFormExample>());
-      expect(
-        (child! as RegistrationFormExample).structureTheme,
-        PaginatedFormStructureTheme.cardShell,
-      );
+      final child = app.child! as RegistrationFormExample;
+      expect(child.structureTheme, PaginatedFormStructureTheme.cardShell);
     });
 
     test('defaults to the dark ambient theme and minimal structure', () {

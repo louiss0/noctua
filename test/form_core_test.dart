@@ -1,3 +1,4 @@
+import 'package:nocterm/nocterm.dart' show testNocterm;
 import 'package:vesper/vesper.dart';
 import 'package:test/test.dart';
 
@@ -185,5 +186,67 @@ void main() {
       expect(notifications, greaterThan(0));
       controller.removeListener(listener);
     });
+
+    test('revealField focuses a registered field and ignores unknown labels', () {
+      final controller = FormController();
+      final nameToken = controller.registerField('name', () => 'Ada');
+      final emailToken = controller.registerField('email', () => 'a@b.c');
+
+      expect(controller.hasField('email'), isTrue);
+      expect(controller.hasField('missing'), isFalse);
+      expect(controller.isFocused(nameToken), isTrue);
+
+      expect(controller.revealField('email'), isTrue);
+      expect(controller.isFocused(emailToken), isTrue);
+
+      expect(controller.revealField('missing'), isFalse);
+      expect(controller.isFocused(emailToken), isTrue);
+    });
+
+    test(
+      'revealField activates the target page and focuses the field in PaginatedForm',
+      () async {
+        await testNocterm('revealField paginated page switch', (tester) async {
+          final controller = FormController();
+          await tester.pumpComponent(
+            PaginatedForm(
+              controller: controller,
+              onSubmit: (_) {},
+              pages: const [
+                FormPage(
+                  title: 'Account',
+                  children: [
+                    TextInput(label: 'username'),
+                    EmailInput(label: 'email'),
+                  ],
+                ),
+                FormPage(
+                  title: 'Confirm',
+                  children: [CheckboxField(label: 'agree')],
+                ),
+              ],
+            ),
+          );
+
+          // Move to page 2.
+          await tester.sendTab(); // username -> email
+          await tester.sendTab(); // email -> Next >
+          await tester.sendEnter(); // -> page 2
+          await tester.pump();
+          expect(tester.terminalState.containsText('Step 2/2: Confirm'), isTrue);
+
+          // Reveal 'email' on page 1.
+          expect(controller.revealField('email'), isTrue);
+          await tester.pump();
+          expect(tester.terminalState.containsText('Step 1/2: Account'), isTrue);
+
+          // Typing should go into 'email', not 'username'.
+          await tester.enterText('ada@example.com');
+          await tester.pump();
+          expect(controller.snapshot()['email'], 'ada@example.com');
+          expect(controller.snapshot()['username'], '');
+        });
+      },
+    );
   });
 }

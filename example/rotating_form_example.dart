@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:nocterm/nocterm.dart';
@@ -18,10 +17,6 @@ const rotatingColorThemes = <({String name, TuiThemeData data})>[
   (name: 'gruvboxDark', data: TuiThemeData.gruvboxDark),
 ];
 
-/// The CLI color-theme argument that defers palette selection to
-/// [NoctermApp]'s automatic terminal-brightness detection.
-const autoColorThemeName = 'auto';
-
 /// Returns the ambient color theme named [name], or null when [name] does
 /// not match one of [rotatingColorThemes].
 TuiThemeData? rotatingColorThemeForName(String name) {
@@ -34,8 +29,7 @@ TuiThemeData? rotatingColorThemeForName(String name) {
 }
 
 /// Builds the example app for a structural theme, width state, and ambient
-/// color theme. A null [colorTheme] lets [NoctermApp] auto-detect the
-/// terminal's brightness, matching a bare `NoctermApp`.
+/// color theme.
 ///
 /// The entries demonstrate the per-entry overrides: Preferences rearranges
 /// the shell to [RotatingFormStructureTheme.inverseBands] at compact width
@@ -45,65 +39,131 @@ NoctermApp buildRotatingFormExample({
   RotatingFormWidth width = RotatingFormWidth.wide,
   RotatingFormStructureTheme structureTheme =
       RotatingFormStructureTheme.minimal,
-  TuiThemeData? colorTheme,
+  TuiThemeData colorTheme = TuiThemeData.dark,
   void Function(RotatingFormSubmission)? onSubmit,
   void Function(RotatingFormChange)? onFormChanged,
 }) {
   return NoctermApp(
     title: 'Rotating form example',
     theme: colorTheme,
-    child: RotatingForm(
-      width: width,
-      structureTheme: structureTheme,
-      onSubmit: onSubmit ?? (_) {},
-      onFormChanged: onFormChanged,
-      entries: [
-        const RotatingFormEntry(
-          name: 'Profile',
-          children: [
-            TextInput(
-              label: 'display name',
-              placeholder: 'Ada Lovelace',
-              width: 42,
-            ),
-            SizedBox(height: 1),
-            EmailInput(
-              label: 'email',
-              placeholder: 'ada@example.com',
-              width: 42,
-            ),
-          ],
-        ),
-        RotatingFormEntry(
-          name: 'Preferences',
-          submitLabel: 'Save preferences',
-          structureTheme: RotatingFormStructureTheme.inverseBands,
-          width: RotatingFormWidth.compact,
-          children: [
-            RadioList<String>(
-              label: 'accent',
-              initialValue: 'auto',
-              options: [
-                ChoiceOption(value: 'auto', label: 'Follow terminal'),
-                ChoiceOption(value: 'dark', label: 'Always dark'),
-                ChoiceOption(value: 'light', label: 'Always light'),
-              ],
-            ),
-            const SizedBox(height: 1),
-            const YesNoField(label: 'weekly digest'),
-          ],
-        ),
-        RotatingFormEntry(
-          name: 'Security',
-          theme: TuiThemeData.dracula,
-          submitLabel: 'Rotate credentials',
-          children: [
-            const PasswordInput(label: 'current passphrase', width: 42),
-            const SizedBox(height: 1),
-            const PasswordInput(label: 'new passphrase', width: 42),
-          ],
-        ),
-      ],
+    child: SubmissionWorkflow<
+      RotatingFormSubmission,
+      RotatingFormSubmission,
+      RotatingFormSubmission
+    >(
+      submissionLabel: (submission) => submission.formName,
+      validate: (submission) {
+        if (submission.formName == 'Profile') {
+          final name = ((submission.values['display name'] as String?) ?? '')
+              .trim();
+          if (name.isEmpty) {
+            return const ValidationFailure([
+              ValidationIssue(
+                label: 'display name',
+                message: 'Display name is required.',
+              ),
+            ]);
+          }
+        }
+        if (submission.formName == 'Security') {
+          final next =
+              ((submission.values['new passphrase'] as String?) ?? '').trim();
+          if (next.length < 8) {
+            return const ValidationFailure([
+              ValidationIssue(
+                label: 'new passphrase',
+                message: 'New passphrase must be at least 8 characters.',
+              ),
+            ]);
+          }
+        }
+        return ValidationSuccess(submission);
+      },
+      operation: (submission) {
+        onSubmit?.call(submission);
+        return submission;
+      },
+      successBuilder: (context, submission, reset) {
+        final theme = TuiTheme.of(context);
+        return Container(
+          decoration: BoxDecoration(color: theme.background),
+          padding: const EdgeInsets.all(1),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Submitted "${submission.formName}" (index ${submission.formIndex})',
+                style: TextStyle(
+                  color: theme.primary,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 1),
+              FormAction(
+                label: 'Back to forms',
+                primary: true,
+                surface: FormActionSurface.canvas,
+                onActivated: reset,
+              ),
+            ],
+          ),
+        );
+      },
+      builder: (submit, formController, isBusy) => RotatingForm(
+        controller: formController,
+        rotationEnabled: !isBusy,
+        width: width,
+        structureTheme: structureTheme,
+        onSubmit: submit,
+        onFormChanged: onFormChanged,
+        entries: [
+          const RotatingFormEntry(
+            name: 'Profile',
+            children: [
+              TextInput(
+                label: 'display name',
+                placeholder: 'Ada Lovelace',
+                width: 42,
+              ),
+              SizedBox(height: 1),
+              EmailInput(
+                label: 'email',
+                placeholder: 'ada@example.com',
+                width: 42,
+              ),
+            ],
+          ),
+          RotatingFormEntry(
+            name: 'Preferences',
+            submitLabel: 'Save preferences',
+            structureTheme: RotatingFormStructureTheme.inverseBands,
+            width: RotatingFormWidth.compact,
+            children: [
+              RadioList<String>(
+                label: 'accent',
+                initialValue: 'auto',
+                options: [
+                  ChoiceOption(value: 'auto', label: 'Follow terminal'),
+                  ChoiceOption(value: 'dark', label: 'Always dark'),
+                  ChoiceOption(value: 'light', label: 'Always light'),
+                ],
+              ),
+              const SizedBox(height: 1),
+              const YesNoField(label: 'weekly digest'),
+            ],
+          ),
+          RotatingFormEntry(
+            name: 'Security',
+            theme: TuiThemeData.dracula,
+            submitLabel: 'Rotate credentials',
+            children: [
+              const PasswordInput(label: 'current passphrase', width: 42),
+              const SizedBox(height: 1),
+              const PasswordInput(label: 'new passphrase', width: 42),
+            ],
+          ),
+        ],
+      ),
     ),
   );
 }
@@ -111,7 +171,7 @@ NoctermApp buildRotatingFormExample({
 Future<void> main(List<String> args) async {
   final structureName = args.isEmpty ? 'minimal' : args[0];
   final widthName = args.length < 2 ? 'wide' : args[1];
-  final colorThemeName = args.length < 3 ? autoColorThemeName : args[2];
+  final colorThemeName = args.length < 3 ? 'dark' : args[2];
 
   RotatingFormStructureTheme? structureTheme;
   for (final value in RotatingFormStructureTheme.values) {
@@ -127,54 +187,24 @@ Future<void> main(List<String> args) async {
     }
   }
 
-  // autoColorThemeName keeps the previous behavior: NoctermApp detects the
-  // terminal's brightness. Any other name must resolve to a built-in color
-  // theme.
-  final TuiThemeData? colorTheme;
-  if (colorThemeName == autoColorThemeName) {
-    colorTheme = null;
-  } else {
-    colorTheme = rotatingColorThemeForName(colorThemeName);
-  }
+  final colorTheme = rotatingColorThemeForName(colorThemeName);
 
-  if (structureTheme == null ||
-      width == null ||
-      (colorThemeName != autoColorThemeName && colorTheme == null)) {
+  if (structureTheme == null || width == null || colorTheme == null) {
     stderr.writeln(
       'Usage: dart run example/rotating_form_example.dart '
       '[minimal|cardShell|modalFrame|inverseBands] '
       '[compact|wide|full] '
-      '[auto|dark|light|nord|dracula|catppuccinMocha|gruvboxDark]',
+      '[dark|light|nord|dracula|catppuccinMocha|gruvboxDark]',
     );
     exitCode = 64;
     return;
   }
 
-  RotatingFormSubmission? submission;
   await runApp(
     buildRotatingFormExample(
       width: width,
       structureTheme: structureTheme,
       colorTheme: colorTheme,
-      onFormChanged: (change) {
-        stderr.writeln(
-          'Switched to "${change.activeName}" '
-          '(index ${change.activeIndex}).',
-        );
-      },
-      onSubmit: (value) {
-        submission = value;
-        shutdownApp();
-      },
     ),
   );
-
-  final value = submission;
-  if (value != null) {
-    stdout.writeln(
-      'Submitted "${value.formName}" '
-      '(index ${value.formIndex}):',
-    );
-    stdout.writeln(const JsonEncoder.withIndent('  ').convert(value.values));
-  }
 }

@@ -37,6 +37,12 @@ void main() {
       expect(paginatedStructureColorThemeForName('neon'), isNull);
     });
 
+    test('uses an explicit theme instead of querying terminal colors', () {
+      final app = buildPaginatedStructureThemeExample();
+
+      expect(app.theme, TuiThemeData.dark);
+    });
+
     test(
       'the example form paints semantic roles from every ambient color theme',
       () async {

@@ -1059,6 +1059,40 @@ void main() {
       }
     });
 
+    test(
+      'every structure/width combination switches without stale body cells',
+      () async {
+        for (final theme in RotatingFormStructureTheme.values) {
+          for (final width in RotatingFormWidth.values) {
+            await testNocterm('switch ${theme.name}/${width.name}', (
+              tester,
+            ) async {
+              await tester.pumpComponent(
+                themedForm(structureTheme: theme, width: width),
+              );
+              expect(tester.terminalState.containsText('> a'), isTrue);
+
+              final next = tester.terminalState.findText('[ Next form ]').first;
+              await tester.tap(next.x + 2, next.y);
+              await settleSwitch(tester);
+
+              final state = tester.terminalState;
+              expect(state.containsText('> b'), isTrue);
+              expect(
+                state.containsText('> a'),
+                isFalse,
+                reason:
+                    'the outgoing body must not remain visible after '
+                    'switching ${theme.name}/${width.name}',
+              );
+              expect(state.containsText('[ Previous form ]'), isTrue);
+              expect(state.containsText('[ Next form ]'), isTrue);
+            });
+          }
+        }
+      },
+    );
+
     test('width fractions size the shell', () async {
       int nextFormX(NoctermTester tester) =>
           tester.terminalState.findText('[ Next form ]').first.x;
@@ -1213,6 +1247,100 @@ void main() {
       });
     });
   });
+
+  group('rotationEnabled interaction lock', () {
+    test(
+      'keeps controls visible while blocking keyboard, mouse, and traversal switches when false',
+      () async {
+        await testNocterm('rotation lock', (tester) async {
+          late final _RotationLockHarnessState harness;
+          await tester.pumpComponent(
+            _RotationLockHarness(
+              onStateReady: (state) => harness = state,
+            ),
+          );
+
+          await tester.enterText('Ada');
+          await tester.pump();
+
+          final state = tester.terminalState;
+          expect(state.containsText('Account'), isTrue);
+          expect(state.containsText('Contact'), isTrue);
+          expect(state.containsText('[ Previous form ]'), isTrue);
+          expect(state.containsText('[ Next form ]'), isTrue);
+
+          // Mouse tap on Contact name strip is ignored.
+          var match = tester.terminalState.findText('Contact').first;
+          await tester.tap(match.x + 1, match.y);
+          await settleSwitch(tester);
+          expect(tester.terminalState.containsText('> username'), isTrue);
+
+          // Mouse tap on Next form is ignored.
+          match = tester.terminalState.findText('[ Next form ]').first;
+          await tester.tap(match.x + 2, match.y);
+          await settleSwitch(tester);
+          expect(tester.terminalState.containsText('> username'), isTrue);
+
+          // Traversal + Enter on Previous/Next/NameStrip cannot commit.
+          await tester.sendTab(); // username -> Submit
+          await tester.sendTab(); // Submit -> wraps back to username (rotation locked)
+          await tester.sendEnter();
+          await settleSwitch(tester);
+          expect(tester.terminalState.containsText('> username'), isTrue);
+          expect(tester.terminalState.containsText('Ada'), isTrue);
+
+          // Re-enable rotation and verify switching works again.
+          harness.setRotationEnabled(true);
+          await tester.pump();
+          match = tester.terminalState.findText('Contact').first;
+          await tester.tap(match.x + 1, match.y);
+          await settleSwitch(tester);
+          expect(tester.terminalState.containsText('> email'), isTrue);
+        });
+      },
+    );
+  });
+}
+
+class _RotationLockHarness extends StatefulComponent {
+  const _RotationLockHarness({required this.onStateReady});
+
+  final void Function(_RotationLockHarnessState state) onStateReady;
+
+  @override
+  State<_RotationLockHarness> createState() => _RotationLockHarnessState();
+}
+
+class _RotationLockHarnessState extends State<_RotationLockHarness> {
+  var _rotationEnabled = false;
+
+  @override
+  void initState() {
+    super.initState();
+    component.onStateReady(this);
+  }
+
+  void setRotationEnabled(bool enabled) {
+    setState(() => _rotationEnabled = enabled);
+  }
+
+  @override
+  Component build(BuildContext context) {
+    return RotatingForm(
+      rotationEnabled: _rotationEnabled,
+      onSubmit: (_) {},
+      entries: const [
+        RotatingFormEntry(
+          name: 'Account',
+          children: [TextInput(label: 'username')],
+        ),
+        RotatingFormEntry(
+          name: 'Contact',
+          children: [EmailInput(label: 'email')],
+        ),
+      ],
+    );
+  }
 }
 
 /// Rebuilds a [RotatingForm] with a swapped entry list so tests can verify

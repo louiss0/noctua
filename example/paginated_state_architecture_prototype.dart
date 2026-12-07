@@ -4,6 +4,7 @@ void main() async {
   await runApp(
     NoctermApp(
       title: 'Paginated State Architecture Prototype',
+      theme: TuiThemeData.dark,
       child: const PaginatedStateArchitecturePrototype(),
     ),
   );

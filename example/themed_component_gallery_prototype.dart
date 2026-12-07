@@ -6,6 +6,7 @@ void main() async {
   await runApp(
     NoctermApp(
       title: 'Themed Component Gallery Prototype',
+      theme: TuiThemeData.dark,
       child: const ThemedComponentGalleryPrototype(),
     ),
   );

@@ -1,9 +1,10 @@
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:nocterm/nocterm.dart';
 import 'package:vesper/vesper.dart';
 import 'package:zema/zema.dart';
+
+import 'submission_session.dart';
 
 const registrationLanguages = <String>[
   'english',
@@ -33,10 +34,6 @@ const registrationColorThemes = <({String name, TuiThemeData data})>[
   (name: 'gruvboxDark', data: TuiThemeData.gruvboxDark),
 ];
 
-/// The CLI color-theme argument that defers palette selection to
-/// [NoctermApp]'s automatic terminal-brightness detection.
-const autoColorThemeName = 'auto';
-
 /// Returns the ambient color theme named [name], or null when [name] does not
 /// match one of [registrationColorThemes].
 TuiThemeData? registrationColorThemeForName(String name) {
@@ -50,13 +47,12 @@ TuiThemeData? registrationColorThemeForName(String name) {
 
 /// Builds the registration example app. [structureTheme] selects the
 /// [PaginatedForm] layout; [colorTheme] selects the ambient palette and
-/// defaults to [TuiThemeData.dark] — pass null explicitly to let
-/// [NoctermApp] auto-detect the terminal's brightness.
+/// defaults to [TuiThemeData.dark].
 NoctermApp buildRegistrationApp({
   required void Function(Registration registration) onRegister,
   PaginatedFormStructureTheme structureTheme =
       PaginatedFormStructureTheme.minimal,
-  TuiThemeData? colorTheme = TuiThemeData.dark,
+  TuiThemeData colorTheme = TuiThemeData.dark,
 }) {
   return NoctermApp(
     title: 'Registration example',
@@ -79,46 +75,25 @@ Future<void> main(List<String> args) async {
     }
   }
 
-  // autoColorThemeName keeps palette selection with NoctermApp's automatic
-  // terminal-brightness detection; any other name must resolve to a built-in
-  // color theme.
-  final TuiThemeData? colorTheme;
-  if (colorThemeName == autoColorThemeName) {
-    colorTheme = null;
-  } else {
-    colorTheme = registrationColorThemeForName(colorThemeName);
-  }
+  final colorTheme = registrationColorThemeForName(colorThemeName);
 
-  if (structureTheme == null ||
-      (colorThemeName != autoColorThemeName && colorTheme == null)) {
+  if (structureTheme == null || colorTheme == null) {
     stderr.writeln(
       'Usage: dart run example/registration_example.dart '
       '[cardShell|minimal|summaryAside|stepperHeader|modalFrame|inverseBands] '
-      '[auto|dark|light|nord|dracula|catppuccinMocha|gruvboxDark]',
+      '[dark|light|nord|dracula|catppuccinMocha|gruvboxDark]',
     );
     exitCode = 64;
     return;
   }
 
-  Registration? registration;
   await runApp(
     buildRegistrationApp(
       structureTheme: structureTheme,
       colorTheme: colorTheme,
-      onRegister: (value) {
-        registration = value;
-        shutdownApp();
-      },
+      onRegister: (_) {},
     ),
   );
-
-  final completed = registration;
-  if (completed != null) {
-    stdout.writeln('Registration accepted:');
-    stdout.writeln(
-      const JsonEncoder.withIndent('  ').convert(completed.toDisplayMap()),
-    );
-  }
 }
 
 final class Registration {
@@ -252,19 +227,6 @@ class RegistrationFormExample extends StatefulComponent {
 
 class _RegistrationFormExampleState extends State<RegistrationFormExample> {
   final _controller = FormController();
-  var _issues = const <ZemaIssue>[];
-
-  void _handleSubmit(Map<String, Object?> values) {
-    final result = validateRegistrationSubmission(values);
-    switch (result) {
-      case ZemaSuccess<Registration>(value: final registration):
-        setState(() => _issues = const []);
-        component.onRegister(registration);
-      case ZemaFailure<Registration>(errors: final errors):
-        setState(() => _issues = errors);
-        component.onValidationFailure?.call(errors);
-    }
-  }
 
   @override
   Component build(BuildContext context) {
@@ -282,139 +244,148 @@ class _RegistrationFormExampleState extends State<RegistrationFormExample> {
             'Answers remain editable while paging. Zema validation runs when Register is activated.',
             style: TextStyle(color: theme.outline),
           ),
-          RegistrationValidationSummary(issues: _issues),
-          PaginatedForm(
-            controller: _controller,
-            structureTheme: component.structureTheme,
-            onSubmit: _handleSubmit,
-            submitLabel: 'Register',
-            pages: [
-              FormPage(
-                title: 'Account Information',
-                children: const [
-                  TextInput(
-                    label: 'username',
-                    placeholder: 'ada_lovelace',
-                    width: 42,
-                  ),
-                  SizedBox(height: 1),
-                  EmailInput(
-                    label: 'email',
-                    placeholder: 'ada@example.com',
-                    width: 42,
-                  ),
-                ],
+          Expanded(
+            child: SubmissionWorkflow<
+              Map<String, Object?>,
+              Registration,
+              Registration
+            >(
+              formController: _controller,
+              validate: (values) {
+                final result = validateRegistrationSubmission(values);
+                switch (result) {
+                  case ZemaSuccess<Registration>(value: final registration):
+                    return ValidationSuccess(registration);
+                  case ZemaFailure<Registration>(errors: final errors):
+                    component.onValidationFailure?.call(errors);
+                    return ValidationFailure([
+                      for (final error in errors)
+                        ValidationIssue(
+                          path: [error.pathString],
+                          message: error.message,
+                          code: error.code,
+                        ),
+                    ]);
+                }
+              },
+              operation: (registration) {
+                component.onRegister(registration);
+                return registration;
+              },
+              statusBuilder: (context, state, workflow, formController) =>
+                  ValidationSummary(
+                issues: state.validationIssues,
+                formController: formController,
+                title: 'Correct the registration answers:',
               ),
-              FormPage(
-                title: 'Security',
-                children: const [
-                  RevealablePasswordInput(label: 'password'),
-                  SizedBox(height: 1),
-                  RevealablePasswordInput(label: 'confirm password'),
-                ],
+              successBuilder: (context, registration, reset) =>
+                  SubmissionResultScreen(
+                title: 'Registration accepted',
+                values: registration.toDisplayMap(),
               ),
-              FormPage(
-                title: 'Preferences',
-                children: [
-                  RadioList<String>(
-                    label: 'preferred language',
-                    options: const [
-                      ChoiceOption(value: 'english', label: 'English'),
-                      ChoiceOption(value: 'spanish', label: 'Spanish'),
-                      ChoiceOption(value: 'french', label: 'French'),
-                      ChoiceOption(value: 'german', label: 'German'),
-                    ],
-                  ),
-                  const SizedBox(height: 1),
-                  RadioList<String>(
-                    label: 'preferred theme',
-                    horizontal: true,
-                    options: const [
-                      ChoiceOption(value: 'light', label: 'Light'),
-                      ChoiceOption(value: 'dark', label: 'Dark'),
-                      ChoiceOption(value: 'system', label: 'System'),
-                    ],
-                  ),
-                  const SizedBox(height: 1),
-                  RadioList<String>(
-                    label: 'timezone',
-                    options: const [
-                      ChoiceOption(value: 'UTC', label: 'UTC'),
-                      ChoiceOption(
-                        value: 'America/New_York',
-                        label: 'America/New_York',
+              builder: (submit, formController, isBusy) => PaginatedForm(
+                controller: formController,
+                structureTheme: component.structureTheme,
+                onSubmit: submit,
+                submitLabel: 'Register',
+                pages: [
+                  FormPage(
+                    title: 'Account Information',
+                    children: const [
+                      TextInput(
+                        label: 'username',
+                        placeholder: 'ada_lovelace',
+                        width: 42,
                       ),
-                      ChoiceOption(
-                        value: 'Europe/London',
-                        label: 'Europe/London',
+                      SizedBox(height: 1),
+                      EmailInput(
+                        label: 'email',
+                        placeholder: 'ada@example.com',
+                        width: 42,
                       ),
-                      ChoiceOption(value: 'Asia/Tokyo', label: 'Asia/Tokyo'),
                     ],
                   ),
+                  FormPage(
+                    title: 'Security',
+                    children: const [
+                      RevealablePasswordInput(label: 'password'),
+                      SizedBox(height: 1),
+                      RevealablePasswordInput(label: 'confirm password'),
+                    ],
+                  ),
+                  FormPage(
+                    title: 'Preferences',
+                    children: [
+                      RadioList<String>(
+                        label: 'preferred language',
+                        options: const [
+                          ChoiceOption(value: 'english', label: 'English'),
+                          ChoiceOption(value: 'spanish', label: 'Spanish'),
+                          ChoiceOption(value: 'french', label: 'French'),
+                          ChoiceOption(value: 'german', label: 'German'),
+                        ],
+                      ),
+                      const SizedBox(height: 1),
+                      RadioList<String>(
+                        label: 'preferred theme',
+                        horizontal: true,
+                        options: const [
+                          ChoiceOption(value: 'light', label: 'Light'),
+                          ChoiceOption(value: 'dark', label: 'Dark'),
+                          ChoiceOption(value: 'system', label: 'System'),
+                        ],
+                      ),
+                      const SizedBox(height: 1),
+                      RadioList<String>(
+                        label: 'timezone',
+                        options: const [
+                          ChoiceOption(value: 'UTC', label: 'UTC'),
+                          ChoiceOption(
+                            value: 'America/New_York',
+                            label: 'America/New_York',
+                          ),
+                          ChoiceOption(
+                            value: 'Europe/London',
+                            label: 'Europe/London',
+                          ),
+                          ChoiceOption(value: 'Asia/Tokyo', label: 'Asia/Tokyo'),
+                        ],
+                      ),
+                    ],
+                  ),
+                  const FormPage(
+                    title: 'Profile Information',
+                    children: [
+                      FilePathInput(
+                        label: 'profile picture',
+                        selectionKind: FileSelectionKind.file,
+                        width: 42,
+                      ),
+                      SizedBox(height: 1),
+                      MultilineTextInput(
+                        label: 'biography',
+                        placeholder: 'A short optional biography',
+                        width: 48,
+                        maxLines: 3,
+                      ),
+                      SizedBox(height: 1),
+                      UrlInput(
+                        label: 'website url',
+                        placeholder: 'https://example.com',
+                        width: 42,
+                      ),
+                    ],
+                  ),
+                  FormPage(
+                    title: 'Review & Confirmation',
+                    children: [RegistrationReview(controller: _controller)],
+                  ),
                 ],
               ),
-              const FormPage(
-                title: 'Profile Information',
-                children: [
-                  FilePathInput(
-                    label: 'profile picture',
-                    selectionKind: FileSelectionKind.file,
-                    width: 42,
-                  ),
-                  SizedBox(height: 1),
-                  MultilineTextInput(
-                    label: 'biography',
-                    placeholder: 'A short optional biography',
-                    width: 48,
-                    maxLines: 3,
-                  ),
-                  SizedBox(height: 1),
-                  UrlInput(
-                    label: 'website url',
-                    placeholder: 'https://example.com',
-                    width: 42,
-                  ),
-                ],
-              ),
-              FormPage(
-                title: 'Review & Confirmation',
-                children: [RegistrationReview(controller: _controller)],
-              ),
-            ],
+            ),
           ),
         ],
       ),
-    );
-  }
-}
-
-class RegistrationValidationSummary extends StatelessComponent {
-  const RegistrationValidationSummary({super.key, required this.issues});
-
-  final List<ZemaIssue> issues;
-
-  @override
-  Component build(BuildContext context) {
-    if (issues.isEmpty) {
-      return const SizedBox(height: 1);
-    }
-    final theme = TuiTheme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Correct the registration answers:',
-          style: TextStyle(color: theme.error, fontWeight: FontWeight.bold),
-        ),
-        for (final issue in issues)
-          Text(
-            '• ${issue.pathString}: ${issue.message}',
-            style: TextStyle(color: theme.error),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        const SizedBox(height: 1),
-      ],
     );
   }
 }
@@ -429,6 +400,20 @@ class RegistrationReview extends StatefulComponent {
 }
 
 class _RegistrationReviewState extends State<RegistrationReview> {
+  var _elementActive = true;
+
+  @override
+  void activate() {
+    super.activate();
+    _elementActive = true;
+  }
+
+  @override
+  void deactivate() {
+    _elementActive = false;
+    super.deactivate();
+  }
+
   @override
   void initState() {
     super.initState();
@@ -451,7 +436,7 @@ class _RegistrationReviewState extends State<RegistrationReview> {
   }
 
   void _handleFormChanged() {
-    if (mounted) {
+    if (mounted && _elementActive) {
       setState(() {});
     }
   }

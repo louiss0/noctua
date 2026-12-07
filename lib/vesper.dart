@@ -35,3 +35,5 @@ export 'src/fields/file_fields.dart';
 export 'src/fields/color_fields.dart';
 export 'src/presentation/field_text.dart';
 export 'src/presentation/form_note.dart';
+export 'src/workflow/submission_workflow.dart';
+export 'src/workflow/submission_workflow_controller.dart';
