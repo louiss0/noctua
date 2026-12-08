@@ -28,8 +28,8 @@ Future<void> main() async {
           width: RotatingFormWidth.full,
           structureTheme: RotatingFormStructureTheme.minimal,
           onSubmit: submit,
-          entries: [
-            RotatingFormEntry(
+          fieldSets: [
+            FieldSet(
               name: 'Deploy',
               children: [
                 RadioList<String>(
@@ -58,7 +58,7 @@ Future<void> main() async {
                 ),
               ],
             ),
-            RotatingFormEntry(
+            FieldSet(
               name: 'Incident',
               structureTheme: RotatingFormStructureTheme.cardShell,
               width: RotatingFormWidth.wide,
@@ -93,7 +93,7 @@ Future<void> main() async {
                 ),
               ],
             ),
-            RotatingFormEntry(
+            FieldSet(
               name: 'Retro',
               structureTheme: RotatingFormStructureTheme.inverseBands,
               width: RotatingFormWidth.compact,

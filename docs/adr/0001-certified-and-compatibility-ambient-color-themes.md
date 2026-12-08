@@ -18,3 +18,7 @@ The exception is deliberately bounded:
 - it wraps only the active entry body — the name selector, Previous/Next actions, bands, borders, and all other shell chrome always resolve colors from the outer ambient theme;
 - `SingleForm` and `PaginatedForm` remain color-blind and gain no color parameters;
 - structural themes (`RotatingFormStructureTheme`) still select arrangement only and carry no palette.
+
+## Revision: field-set body themes (supersedes the paginated restriction)
+
+ADR-0002 unified `FormPage` and `RotatingFormEntry` into a single `FieldSet` type. With that unification, the ambient-theme override moves from `RotatingFormEntry.theme` to `FieldSet.theme` and therefore applies to the active body in **both** paginated and rotating forms. `PaginatedForm` is no longer color-blind at the per-field-set level; `SingleForm` remains color-blind, and each container's surrounding shell — pagination chrome, name strip, bands, borders — still resolves colors from the outer ambient theme. All other bounds of the exception are unchanged.

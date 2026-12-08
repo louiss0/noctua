@@ -6,7 +6,7 @@ import 'test_fields.dart';
 
 RotatingForm buildRotatingForm(
   void Function(RotatingFormSubmission) onSubmit, {
-  List<RotatingFormEntry>? entries,
+  List<FieldSet>? fieldSets,
   int initialIndex = 0,
   void Function(RotatingFormChange)? onFormChanged,
 }) {
@@ -14,17 +14,17 @@ RotatingForm buildRotatingForm(
     onSubmit: onSubmit,
     initialIndex: initialIndex,
     onFormChanged: onFormChanged,
-    entries:
-        entries ??
+    fieldSets:
+        fieldSets ??
         const [
-          RotatingFormEntry(
+          FieldSet(
             name: 'Account',
             children: [
               TestTextField(label: 'username'),
               TestCounterField(label: 'age', initialValue: 18),
             ],
           ),
-          RotatingFormEntry(
+          FieldSet(
             name: 'Contact',
             children: [TestTextField(label: 'email')],
           ),
@@ -191,7 +191,7 @@ void main() {
     });
   });
 
-  test('next and previous rotate circularly through the entries', () async {
+  test('next and previous rotate circularly through the fieldSets', () async {
     await testNocterm('circular rotation', (tester) async {
       await tester.pumpComponent(buildRotatingForm((_) {}));
 
@@ -391,9 +391,9 @@ void main() {
         await tester.pumpComponent(
           RotatingForm(
             onSubmit: (_) {},
-            entries: [
+            fieldSets: [
               for (final name in names)
-                RotatingFormEntry(
+                FieldSet(
                   name: name,
                   children: const [TestTextField(label: 'field')],
                 ),
@@ -434,7 +434,7 @@ void main() {
 
     test('requires at least one entry', () async {
       final error = await mountError(
-        RotatingForm(onSubmit: (_) {}, entries: const []),
+        RotatingForm(onSubmit: (_) {}, fieldSets: const []),
       );
       expect(error, isA<ArgumentError>());
     });
@@ -443,8 +443,8 @@ void main() {
       final error = await mountError(
         RotatingForm(
           onSubmit: (_) {},
-          entries: const [
-            RotatingFormEntry(
+          fieldSets: const [
+            FieldSet(
               name: '   ',
               children: [TestTextField(label: 'f')],
             ),
@@ -458,12 +458,12 @@ void main() {
       final error = await mountError(
         RotatingForm(
           onSubmit: (_) {},
-          entries: const [
-            RotatingFormEntry(
+          fieldSets: const [
+            FieldSet(
               name: 'Account',
               children: [TestTextField(label: 'a')],
             ),
-            RotatingFormEntry(
+            FieldSet(
               name: 'Account',
               children: [TestTextField(label: 'b')],
             ),
@@ -478,12 +478,12 @@ void main() {
       final error = await mountError(
         RotatingForm(
           onSubmit: (_) {},
-          entries: const [
-            RotatingFormEntry(
+          fieldSets: const [
+            FieldSet(
               name: 'Account',
               children: [TestTextField(label: 'a')],
             ),
-            RotatingFormEntry(
+            FieldSet(
               name: ' Account ',
               children: [TestTextField(label: 'b')],
             ),
@@ -499,8 +499,8 @@ void main() {
         await tester.pumpComponent(
           RotatingForm(
             onSubmit: (s) => submission = s,
-            entries: const [
-              RotatingFormEntry(
+            fieldSets: const [
+              FieldSet(
                 name: '  Solo  ',
                 children: [TestTextField(label: 'f')],
               ),
@@ -522,12 +522,12 @@ void main() {
         await tester.pumpComponent(
           RotatingForm(
             onSubmit: (_) {},
-            entries: const [
-              RotatingFormEntry(
+            fieldSets: const [
+              FieldSet(
                 name: 'Account',
                 children: [TestTextField(label: 'a')],
               ),
-              RotatingFormEntry(
+              FieldSet(
                 name: 'account',
                 children: [TestTextField(label: 'b')],
               ),
@@ -545,12 +545,12 @@ void main() {
           RotatingForm(
             onSubmit: (_) {},
             initialIndex: index,
-            entries: const [
-              RotatingFormEntry(
+            fieldSets: const [
+              FieldSet(
                 name: 'One',
                 children: [TestTextField(label: 'a')],
               ),
-              RotatingFormEntry(
+              FieldSet(
                 name: 'Two',
                 children: [TestTextField(label: 'b')],
               ),
@@ -575,7 +575,7 @@ void main() {
         final error = await mountError(
           RotatingForm(
             onSubmit: (_) {},
-            entries: [RotatingFormEntry(name: 'Empty', children: children)],
+            fieldSets: [FieldSet(name: 'Empty', children: children)],
           ),
         );
         expect(error, isA<ArgumentError>());
@@ -586,8 +586,8 @@ void main() {
       final error = await mountError(
         RotatingForm(
           onSubmit: (_) {},
-          entries: const [
-            RotatingFormEntry(
+          fieldSets: const [
+            FieldSet(
               name: 'Account',
               children: [
                 TestTextField(label: 'name'),
@@ -601,18 +601,18 @@ void main() {
       expect(error.toString(), contains('name'));
     });
 
-    test('allows duplicate labels across different entries', () async {
+    test('allows duplicate labels across different fieldSets', () async {
       RotatingFormSubmission? submission;
       await testNocterm('cross-entry labels', (tester) async {
         await tester.pumpComponent(
           RotatingForm(
             onSubmit: (s) => submission = s,
-            entries: const [
-              RotatingFormEntry(
+            fieldSets: const [
+              FieldSet(
                 name: 'First',
                 children: [TestTextField(label: 'answer')],
               ),
-              RotatingFormEntry(
+              FieldSet(
                 name: 'Second',
                 children: [TestTextField(label: 'answer')],
               ),
@@ -637,8 +637,8 @@ void main() {
       });
     });
 
-    test('rejects changed entries after mount', () async {
-      await testNocterm('entries fixed', (tester) async {
+    test('rejects changed fieldSets after mount', () async {
+      await testNocterm('fieldSets fixed', (tester) async {
         // Frame-time build errors are reported through NoctermError rather
         // than thrown to the caller, so capture them for assertion.
         final reported = <Object>[];
@@ -646,15 +646,15 @@ void main() {
         NoctermError.onError = (details) => reported.add(details.exception);
         try {
           await tester.pumpComponent(
-            _EntriesHarness(
+            _FieldSetsHarness(
               first: const [
-                RotatingFormEntry(
+                FieldSet(
                   name: 'One',
                   children: [TestTextField(label: 'a')],
                 ),
               ],
               second: const [
-                RotatingFormEntry(
+                FieldSet(
                   name: 'Two',
                   children: [TestTextField(label: 'b')],
                 ),
@@ -663,7 +663,7 @@ void main() {
           );
           expect(tester.terminalState.containsText('One'), isTrue);
 
-          tester.findState<_EntriesHarnessState>().swapEntries();
+          tester.findState<_FieldSetsHarnessState>().swapFieldSets();
           await tester.pump();
         } finally {
           NoctermError.onError = previousHandler;
@@ -680,15 +680,15 @@ void main() {
         NoctermError.onError = (details) => reported.add(details.exception);
         try {
           await tester.pumpComponent(
-            _EntriesHarness(
+            _FieldSetsHarness(
               first: const [
-                RotatingFormEntry(
+                FieldSet(
                   name: 'One',
                   children: [TestTextField(label: 'a')],
                 ),
               ],
               second: const [
-                RotatingFormEntry(
+                FieldSet(
                   name: 'One',
                   layout: FormLayout(spacing: null),
                   children: [TestTextField(label: 'a')],
@@ -696,7 +696,7 @@ void main() {
               ],
             ),
           );
-          tester.findState<_EntriesHarnessState>().swapEntries();
+          tester.findState<_FieldSetsHarnessState>().swapFieldSets();
           await tester.pump();
         } finally {
           NoctermError.onError = previousHandler;
@@ -712,8 +712,8 @@ void main() {
           await tester.pumpComponent(
             RotatingForm(
               onSubmit: (_) {},
-              entries: const [
-                RotatingFormEntry(
+              fieldSets: const [
+                FieldSet(
                   name: 'Only',
                   children: [TestTextField(label: 'field')],
                 ),
@@ -740,8 +740,8 @@ void main() {
           await tester.pumpComponent(
             RotatingForm(
               onSubmit: (_) {},
-              entries: [
-                RotatingFormEntry(
+              fieldSets: [
+                FieldSet(
                   name: 'A',
                   children: [
                     const FormNote('a helpful note'),
@@ -868,12 +868,12 @@ void main() {
         submitLabel: submitLabel,
         structureTheme: structureTheme,
         width: width,
-        entries: [
-          const RotatingFormEntry(
+        fieldSets: [
+          const FieldSet(
             name: 'Plain',
             children: [TestTextField(label: 'plainField')],
           ),
-          RotatingFormEntry(
+          FieldSet(
             name: 'Themed',
             theme: entryThemeData(),
             submitLabel: 'Finish',
@@ -904,19 +904,19 @@ void main() {
     });
 
     test(
-      'rotating-level submitLabel applies when entries do not override',
+      'rotating-level submitLabel applies when fieldSets do not override',
       () async {
         await testNocterm('rotating submit label', (tester) async {
           await tester.pumpComponent(
             RotatingForm(
               onSubmit: (_) {},
               submitLabel: 'Send',
-              entries: const [
-                RotatingFormEntry(
+              fieldSets: const [
+                FieldSet(
                   name: 'A',
                   children: [TestTextField(label: 'a')],
                 ),
-                RotatingFormEntry(
+                FieldSet(
                   name: 'B',
                   children: [TestTextField(label: 'b')],
                 ),
@@ -963,7 +963,7 @@ void main() {
       });
     });
 
-    test('entries without a theme inherit the ambient theme', () async {
+    test('fieldSets without a theme inherit the ambient theme', () async {
       final ambient = sentinelThemeData();
       await testNocterm('ambient inheritance', (tester) async {
         await tester.pumpComponent(
@@ -971,12 +971,12 @@ void main() {
             data: ambient,
             child: RotatingForm(
               onSubmit: (_) {},
-              entries: const [
-                RotatingFormEntry(
+              fieldSets: const [
+                FieldSet(
                   name: 'A',
                   children: [TestTextField(label: 'a')],
                 ),
-                RotatingFormEntry(
+                FieldSet(
                   name: 'B',
                   children: [TestTextField(label: 'b')],
                 ),
@@ -1040,12 +1040,12 @@ void main() {
         onSubmit: (_) {},
         structureTheme: structureTheme,
         width: width,
-        entries: const [
-          RotatingFormEntry(
+        fieldSets: const [
+          FieldSet(
             name: 'Alpha',
             children: [TestTextField(label: 'a')],
           ),
-          RotatingFormEntry(
+          FieldSet(
             name: 'Beta',
             children: [TestTextField(label: 'b')],
           ),
@@ -1357,12 +1357,12 @@ class _RotationLockHarnessState extends State<_RotationLockHarness> {
     return RotatingForm(
       rotationEnabled: _rotationEnabled,
       onSubmit: (_) {},
-      entries: const [
-        RotatingFormEntry(
+      fieldSets: const [
+        FieldSet(
           name: 'Account',
           children: [TextInput(label: 'username')],
         ),
-        RotatingFormEntry(
+        FieldSet(
           name: 'Contact',
           children: [EmailInput(label: 'email')],
         ),
@@ -1372,21 +1372,21 @@ class _RotationLockHarnessState extends State<_RotationLockHarness> {
 }
 
 /// Rebuilds a [RotatingForm] with a swapped entry list so tests can verify
-/// that entries are fixed after mount.
-class _EntriesHarness extends StatefulComponent {
-  const _EntriesHarness({required this.first, required this.second});
+/// that fieldSets are fixed after mount.
+class _FieldSetsHarness extends StatefulComponent {
+  const _FieldSetsHarness({required this.first, required this.second});
 
-  final List<RotatingFormEntry> first;
-  final List<RotatingFormEntry> second;
+  final List<FieldSet> first;
+  final List<FieldSet> second;
 
   @override
-  State<_EntriesHarness> createState() => _EntriesHarnessState();
+  State<_FieldSetsHarness> createState() => _FieldSetsHarnessState();
 }
 
-class _EntriesHarnessState extends State<_EntriesHarness> {
+class _FieldSetsHarnessState extends State<_FieldSetsHarness> {
   var _useSecond = false;
 
-  void swapEntries() {
+  void swapFieldSets() {
     setState(() => _useSecond = true);
   }
 
@@ -1394,7 +1394,7 @@ class _EntriesHarnessState extends State<_EntriesHarness> {
   Component build(BuildContext context) {
     return RotatingForm(
       onSubmit: (_) {},
-      entries: _useSecond ? component.second : component.first,
+      fieldSets: _useSecond ? component.second : component.first,
     );
   }
 }

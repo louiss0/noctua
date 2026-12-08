@@ -7,6 +7,7 @@ import '../core/form_help_hint.dart';
 import '../core/form_layout.dart';
 import '../core/form_field.dart';
 import '../core/form_scope.dart';
+import 'field_set.dart';
 
 /// The horizontal extent of a [RotatingForm] within the available width.
 typedef RotatingFormWidth = FormWidth;
@@ -16,7 +17,7 @@ typedef RotatingFormWidth = FormWidth;
 ///
 /// A structural theme selects arrangement only; it carries no color palette
 /// or color-theme selection. Colors come from the ambient [TuiThemeData].
-enum RotatingFormStructureTheme {
+enum RotatingFormStructureTheme implements FormStructureTheme {
   /// A top control row with the active body below.
   minimal,
 
@@ -33,55 +34,20 @@ enum RotatingFormStructureTheme {
 
 /// One named, independent form body inside a [RotatingForm].
 ///
-/// Entries are fixed after mount. [name] identifies the form in the
-/// selector strip, in [RotatingFormSubmission.formName], and in
-/// [RotatingFormChange.activeName]. [children] is the form body: field
-/// components must be direct children, and at least one direct
-/// [StatefulFormField] is required. Non-field presentation components may
-/// be direct children as well.
-///
-/// [theme], [submitLabel], [structureTheme], and [width] optionally
-/// override the rotating-level defaults for this entry only. [theme]
-/// wraps just this entry's active body — fields, presentation children,
-/// and Submit — while the navigation shell always uses the outer ambient
-/// theme.
-class RotatingFormEntry {
+/// Retained for source compatibility; use [FieldSet] directly. Rotating
+/// forms additionally require at least one direct [StatefulFormField]
+/// per set.
+@Deprecated('Use FieldSet instead')
+class RotatingFormEntry extends FieldSet {
   const RotatingFormEntry({
-    required this.name,
-    required this.children,
-    this.theme,
-    this.submitLabel,
-    this.structureTheme,
-    this.width,
-    this.layout,
-  });
-
-  /// The visible, unique name of this form. Names are trimmed before
-  /// display and comparison, so surrounding whitespace is ignored.
-  final String name;
-
-  /// The form body: field components in display order plus any direct
-  /// presentation components. Children lay out exactly like
-  /// [SingleForm]'s — a bounded column with no internal scrolling — so
-  /// flex children behave the same way and oversized content is the
-  /// host layout's responsibility.
-  final List<Component> children;
-
-  /// An optional ambient theme applied only to this entry's active body.
-  final TuiThemeData? theme;
-
-  /// An optional Submit label overriding the rotating-level default.
-  final String? submitLabel;
-
-  /// An optional structural arrangement overriding the rotating default.
-  final RotatingFormStructureTheme? structureTheme;
-
-  /// An optional horizontal extent overriding the rotating default.
-  final RotatingFormWidth? width;
-
-  /// Optional body and Submit layout overriding the rotating-level layout
-  /// for this entry.
-  final FormLayout? layout;
+    required super.name,
+    required super.children,
+    super.theme,
+    super.submitLabel,
+    RotatingFormStructureTheme? structureTheme,
+    super.width,
+    super.layout,
+  }) : super(structureTheme: structureTheme);
 }
 
 /// The fixed result emitted when Submit is activated inside a
@@ -125,12 +91,12 @@ class RotatingFormChange {
   final String activeName;
 }
 
-/// A form switcher that presents multiple independent, named single-form
-/// bodies, exactly one of which is active at a time.
+/// A form switcher that presents multiple independent, named field sets,
+/// exactly one of which is active at a time.
 ///
-/// Switching is destructive: the outgoing form is unmounted, its field
-/// state is discarded, and returning to that form later recreates its
-/// initial values. A rotating form is not a wizard — names identify
+/// Switching is destructive: the outgoing field set is unmounted, its
+/// field state is discarded, and returning to that set later recreates
+/// its initial values. A rotating form is not a wizard — names identify
 /// independent workflows, not steps, and no positional metadata such as
 /// `2/5` is displayed.
 ///
@@ -144,12 +110,12 @@ class RotatingFormChange {
 /// ```dart
 /// RotatingForm(
 ///   onSubmit: (submission) => print(submission.values),
-///   entries: const [
-///     RotatingFormEntry(
+///   fieldSets: const [
+///     FieldSet(
 ///       name: 'Signup',
 ///       children: [TextInput(label: 'email')],
 ///     ),
-///     RotatingFormEntry(
+///     FieldSet(
 ///       name: 'Profile',
 ///       children: [TextInput(label: 'display name')],
 ///     ),
@@ -157,24 +123,24 @@ class RotatingFormChange {
 /// );
 /// ```
 ///
-/// ### Per-entry overrides (`theme`, `submitLabel`, `structureTheme`,
+/// ### Per-set overrides (`theme`, `submitLabel`, `structureTheme`,
 /// ### `width`)
 ///
-/// Each entry may override the rotating-level defaults. Switching forms
-/// can then rearrange and resize the whole navigation shell, not merely
-/// replace the body:
+/// Each field set may override the rotating-level defaults. Switching
+/// field sets can then rearrange and resize the whole navigation shell,
+/// not merely replace the body:
 ///
 /// ```dart
 /// RotatingForm(
 ///   structureTheme: RotatingFormStructureTheme.minimal,
 ///   width: RotatingFormWidth.wide,
 ///   onSubmit: (submission) {},
-///   entries: const [
-///     RotatingFormEntry(
+///   fieldSets: const [
+///     FieldSet(
 ///       name: 'Signup',
 ///       children: [TextInput(label: 'email')],
 ///     ),
-///     RotatingFormEntry(
+///     FieldSet(
 ///       name: 'Review',
 ///       structureTheme: RotatingFormStructureTheme.inverseBands,
 ///       submitLabel: 'Finish',
@@ -187,14 +153,17 @@ class RotatingFormChange {
 /// ### External coordination (`controller`, `onFormChanged`)
 ///
 /// Supply a [FormController] via [controller] to inspect focus or read a
-/// live snapshot; because inactive forms are unmounted,
+/// live snapshot; because inactive field sets are unmounted,
 /// `FormController.snapshot()` contains only the currently mounted active
-/// form's fields. [onFormChanged] is notification-only and fires after an
-/// actual committed transition — never for the initial form.
+/// set's fields. [onFormChanged] is notification-only and fires after an
+/// actual committed transition — never for the initial field set.
 class RotatingForm extends StatefulComponent {
   const RotatingForm({
     super.key,
-    required this.entries,
+    List<FieldSet>? fieldSets,
+    @Deprecated('Use fieldSets')
+    // ignore: deprecated_member_use
+    List<RotatingFormEntry>? entries,
     required this.onSubmit,
     this.submitLabel = 'Submit',
     this.controller,
@@ -209,13 +178,17 @@ class RotatingForm extends StatefulComponent {
     this.leadingHelpSections = const [],
     this.trailingHelpSections = const [],
     this.fieldHelpHints = const {},
-  });
+  }) : fieldSets = fieldSets ?? entries ?? const [],
+       assert(
+         fieldSets == null || entries == null,
+         'Provide either fieldSets or entries, not both',
+       );
 
-  /// The fixed sequence of named forms in selector order. Entries are
-  /// compared by configuration after mount; rebuild with equal entry
-  /// configuration (for example `const` entries) is safe, while changed
+  /// The fixed sequence of named field sets in selector order. Field
+  /// sets are compared by configuration after mount; rebuild with equal
+  /// set configuration (for example `const` sets) is safe, while changed
   /// names, overrides, or children throw.
-  final List<RotatingFormEntry> entries;
+  final List<FieldSet> fieldSets;
 
   /// Called with a [RotatingFormSubmission] when Submit is activated in
   /// the active form.
@@ -229,7 +202,7 @@ class RotatingForm extends StatefulComponent {
   /// ever coordinates the currently mounted active form.
   final FormController? controller;
 
-  /// The zero-based index of the initially mounted entry. Rotation after
+  /// The zero-based index of the initially mounted field set. Rotation after
   /// mount is user-controlled; later changes to this value are ignored.
   final int initialIndex;
 
@@ -245,7 +218,7 @@ class RotatingForm extends StatefulComponent {
   final RotatingFormWidth width;
 
   /// Whether rotation controls (name strip, Previous, and Next) can commit
-  /// a switch to another entry.
+  /// a switch to another field set.
   ///
   /// When `false`, rotation controls remain visible but cannot commit a
   /// switch via keyboard, mouse, or traversal activation.
@@ -282,18 +255,18 @@ class _RotatingFormState extends State<RotatingForm> {
   var _focusFirstFieldPending = true;
   late int _lastRegistrationVersion;
 
-  RotatingFormEntry get _activeEntry => component.entries[_activeIndex];
+  FieldSet get _activeSet => component.fieldSets[_activeIndex];
 
   @override
   void initState() {
     super.initState();
-    _validateEntries();
-    for (final entry in component.entries) {
-      validateUniqueFormFieldLabels(entry.children);
+    _validateFieldSets();
+    for (final fieldSet in component.fieldSets) {
+      validateUniqueFormFieldLabels(fieldSet.children);
     }
-    _names = [for (final entry in component.entries) entry.name.trim()];
+    _names = validateFieldSetNames(component.fieldSets, 'RotatingForm');
     _activeIndex = component.initialIndex;
-    _controller.setActiveEntry(_activeIndex, _names[_activeIndex]);
+    _controller.setActiveFieldSet(_activeIndex, _names[_activeIndex]);
     _lastRegistrationVersion = _controller.registrationVersion;
     _controller.addListener(_handleControllerChange);
   }
@@ -301,8 +274,8 @@ class _RotatingFormState extends State<RotatingForm> {
   @override
   void didUpdateComponent(covariant RotatingForm oldComponent) {
     super.didUpdateComponent(oldComponent);
-    if (!_sameEntries(oldComponent.entries, component.entries)) {
-      throw StateError('RotatingForm entries are fixed after mount');
+    if (!_sameFieldSets(oldComponent.fieldSets, component.fieldSets)) {
+      throw StateError('RotatingForm field sets are fixed after mount');
     }
   }
 
@@ -312,10 +285,7 @@ class _RotatingFormState extends State<RotatingForm> {
     super.dispose();
   }
 
-  static bool _sameEntries(
-    List<RotatingFormEntry> a,
-    List<RotatingFormEntry> b,
-  ) {
+  static bool _sameFieldSets(List<FieldSet> a, List<FieldSet> b) {
     if (identical(a, b)) {
       return true;
     }
@@ -323,18 +293,18 @@ class _RotatingFormState extends State<RotatingForm> {
       return false;
     }
     for (var i = 0; i < a.length; i++) {
-      if (!_sameEntry(a[i], b[i])) {
+      if (!_sameFieldSet(a[i], b[i])) {
         return false;
       }
     }
     return true;
   }
 
-  /// Entries compare by configuration: equal-but-rebuilt instances are
-  /// accepted, while any changed name, override, or child component is
-  /// rejected. Children compare by identity because components carry no
-  /// value equality.
-  static bool _sameEntry(RotatingFormEntry a, RotatingFormEntry b) {
+  /// Field sets compare by configuration: equal-but-rebuilt instances
+  /// are accepted, while any changed name, override, or child component
+  /// is rejected. Children compare by identity because components carry
+  /// no value equality.
+  static bool _sameFieldSet(FieldSet a, FieldSet b) {
     if (identical(a, b)) {
       return true;
     }
@@ -344,6 +314,7 @@ class _RotatingFormState extends State<RotatingForm> {
         a.structureTheme == b.structureTheme &&
         a.width == b.width &&
         a.layout == b.layout &&
+        a.ownsSubmitAction == b.ownsSubmitAction &&
         _sameChildren(a.children, b.children);
   }
 
@@ -362,38 +333,32 @@ class _RotatingFormState extends State<RotatingForm> {
     return true;
   }
 
-  void _validateEntries() {
-    final entries = component.entries;
-    if (entries.isEmpty) {
+  void _validateFieldSets() {
+    final fieldSets = component.fieldSets;
+    if (fieldSets.isEmpty) {
       throw ArgumentError.value(
-        entries,
-        'entries',
-        'RotatingForm requires at least one entry',
+        fieldSets,
+        'fieldSets',
+        'RotatingForm requires at least one field set',
       );
     }
-    final names = <String>{};
-    for (final entry in entries) {
-      if (entry.name.trim().isEmpty) {
+    validateFieldSetNames(fieldSets, 'RotatingForm');
+    for (final fieldSet in fieldSets) {
+      if (fieldSet.structureTheme is! RotatingFormStructureTheme?) {
         throw ArgumentError.value(
-          entry.name,
-          'name',
-          'RotatingForm entry names must be nonblank',
+          fieldSet.structureTheme,
+          'structureTheme',
+          'RotatingForm field set "${fieldSet.name}" uses a structure '
+              'theme outside the RotatingFormStructureTheme family',
         );
       }
-      if (!names.add(entry.name.trim())) {
-        throw ArgumentError.value(
-          entry.name,
-          'name',
-          'Duplicate RotatingForm entry name: "${entry.name.trim()}"',
-        );
-      }
-      final fields = entry.children.whereType<StatefulFormField>();
+      final fields = fieldSet.children.whereType<StatefulFormField>();
       if (fields.isEmpty) {
         throw ArgumentError.value(
-          entry.name,
+          fieldSet.name,
           'children',
-          'RotatingForm entry "${entry.name}" must contain at least one '
-              'direct StatefulFormField',
+          'RotatingForm field set "${fieldSet.name}" must contain at '
+              'least one direct StatefulFormField',
         );
       }
       final labels = <String>{};
@@ -402,19 +367,19 @@ class _RotatingFormState extends State<RotatingForm> {
           throw ArgumentError.value(
             field.label,
             'label',
-            'Duplicate field label "${field.label}" in RotatingForm entry '
-                '"${entry.name}"',
+            'Duplicate field label "${field.label}" in RotatingForm field '
+                'set "${fieldSet.name}"',
           );
         }
       }
     }
     if (component.initialIndex < 0 ||
-        component.initialIndex >= entries.length) {
+        component.initialIndex >= fieldSets.length) {
       throw ArgumentError.value(
         component.initialIndex,
         'initialIndex',
         'RotatingForm initialIndex must be in range '
-            '0..${entries.length - 1}',
+            '0..${fieldSets.length - 1}',
       );
     }
   }
@@ -425,7 +390,7 @@ class _RotatingFormState extends State<RotatingForm> {
     }
     if (target == _activeIndex ||
         target < 0 ||
-        target >= component.entries.length) {
+        target >= component.fieldSets.length) {
       return;
     }
     final change = RotatingFormChange(
@@ -433,7 +398,7 @@ class _RotatingFormState extends State<RotatingForm> {
       activeIndex: target,
       activeName: _names[target],
     );
-    _controller.setActiveEntry(target, _names[target]);
+    _controller.setActiveFieldSet(target, _names[target]);
     setState(() {
       _activeIndex = target;
       _focusFirstFieldPending = true;
@@ -447,7 +412,7 @@ class _RotatingFormState extends State<RotatingForm> {
   }
 
   void _rotate(int delta) {
-    final count = component.entries.length;
+    final count = component.fieldSets.length;
     _commitSwitch((_activeIndex + delta + count) % count);
   }
 
@@ -497,49 +462,52 @@ class _RotatingFormState extends State<RotatingForm> {
 
   @override
   Component build(BuildContext context) {
-    return FormScope(
-      controller: _controller,
-      child: FormStructureScope(
-        describe: () => FormStructureDescription(
-          kind: FormStructureKind.rotating,
-          entryNames: List.unmodifiable(_names),
-          activeEntryIndex: _activeIndex,
-        ),
-        navigateStructural: _navigateStructural,
-        child: FormInteractionShell(
-          controller: _controller,
-          navigationChord: component.navigationChord,
-          vimNavigation: component.vimNavigation,
-          leadingHelpSections: component.leadingHelpSections,
-          trailingHelpSections: component.trailingHelpSections,
-          fieldHelpHints: component.fieldHelpHints,
-          child: Focusable(
-            focused: true,
-            onKeyEvent: _handleRootKey,
-            child: LayoutBuilder(
-              // The key forces a full remount of the shell and body on every
-              // committed switch, so outgoing field state is destroyed and all
-              // participants re-register in visual order.
-              key: ValueKey(_activeIndex),
-              builder: (context, constraints) {
-                final theme = TuiTheme.of(context);
-                final entry = _activeEntry;
-                final width = entry.width ?? component.width;
-                final boundedHeight = constraints.maxHeight.isFinite;
-                final formWidth = width.resolve(constraints.maxWidth);
-                return Align(
-                  alignment: Alignment.topCenter,
-                  child: SizedBox(
-                    width: formWidth,
-                    height: boundedHeight ? constraints.maxHeight : null,
-                    child: _buildStructure(
-                      theme,
-                      entry,
-                      boundedHeight: boundedHeight,
+    return FormSubmitScope(
+      submit: _submit,
+      child: FormScope(
+        controller: _controller,
+        child: FormStructureScope(
+          describe: () => FormStructureDescription(
+            kind: FormStructureKind.rotating,
+            fieldSetNames: List.unmodifiable(_names),
+            activeFieldSetIndex: _activeIndex,
+          ),
+          navigateStructural: _navigateStructural,
+          child: FormInteractionShell(
+            controller: _controller,
+            navigationChord: component.navigationChord,
+            vimNavigation: component.vimNavigation,
+            leadingHelpSections: component.leadingHelpSections,
+            trailingHelpSections: component.trailingHelpSections,
+            fieldHelpHints: component.fieldHelpHints,
+            child: Focusable(
+              focused: true,
+              onKeyEvent: _handleRootKey,
+              child: LayoutBuilder(
+                // The key forces a full remount of the shell and body on every
+                // committed switch, so outgoing field state is destroyed and all
+                // participants re-register in visual order.
+                key: ValueKey(_activeIndex),
+                builder: (context, constraints) {
+                  final theme = TuiTheme.of(context);
+                  final fieldSet = _activeSet;
+                  final width = fieldSet.width ?? component.width;
+                  final boundedHeight = constraints.maxHeight.isFinite;
+                  final formWidth = width.resolve(constraints.maxWidth);
+                  return Align(
+                    alignment: Alignment.topCenter,
+                    child: SizedBox(
+                      width: formWidth,
+                      height: boundedHeight ? constraints.maxHeight : null,
+                      child: _buildStructure(
+                        theme,
+                        fieldSet,
+                        boundedHeight: boundedHeight,
+                      ),
                     ),
-                  ),
-                );
-              },
+                  );
+                },
+              ),
             ),
           ),
         ),
@@ -549,42 +517,43 @@ class _RotatingFormState extends State<RotatingForm> {
 
   Component _buildStructure(
     TuiThemeData theme,
-    RotatingFormEntry entry, {
+    FieldSet fieldSet, {
     required bool boundedHeight,
   }) {
-    return switch (entry.structureTheme ?? component.structureTheme) {
+    return switch (fieldSet.structureTheme as RotatingFormStructureTheme? ??
+        component.structureTheme) {
       RotatingFormStructureTheme.minimal => _minimal(
         theme,
-        entry,
+        fieldSet,
         boundedHeight,
       ),
       RotatingFormStructureTheme.cardShell => _cardShell(
         theme,
-        entry,
+        fieldSet,
         boundedHeight,
       ),
       RotatingFormStructureTheme.modalFrame => _modalFrame(
         theme,
-        entry,
+        fieldSet,
         boundedHeight,
       ),
       RotatingFormStructureTheme.inverseBands => _inverseBands(
         theme,
-        entry,
+        fieldSet,
         boundedHeight,
       ),
     };
   }
 
-  /// The horizontal name selector: a clickable strip for multiple entries,
-  /// or a noninteractive label for a single entry.
+  /// The horizontal name selector: a clickable strip for multiple field
+  /// sets, or a noninteractive label for a single field set.
   Component _selector(
     TuiThemeData theme, {
     required FormActionSurface surface,
     bool onAccentBand = false,
   }) {
-    final entries = component.entries;
-    if (entries.length == 1) {
+    final fieldSets = component.fieldSets;
+    if (fieldSets.length == 1) {
       return _nameLabel(theme, surface, onAccentBand);
     }
     return _NameStrip(
@@ -641,11 +610,11 @@ class _RotatingFormState extends State<RotatingForm> {
     );
   }
 
-  Component _submitAction(RotatingFormEntry entry, FormLayout layout) {
+  Component _submitAction(FieldSet fieldSet, FormLayout layout) {
     final action = GestureDetector(
       onTap: _submit,
       child: FormAction(
-        label: entry.submitLabel ?? component.submitLabel,
+        label: fieldSet.submitLabel ?? component.submitLabel,
         primary: true,
         onActivated: _submit,
       ),
@@ -657,18 +626,20 @@ class _RotatingFormState extends State<RotatingForm> {
     return Row(mainAxisAlignment: alignment, children: [action]);
   }
 
-  /// The active body: the entry's children plus its Submit action,
-  /// optionally wrapped in the entry's own ambient theme.
-  Component _body(RotatingFormEntry entry) {
-    final layout = entry.layout ?? component.layout;
+  /// The active body: the fieldSet's children plus its Submit action,
+  /// optionally wrapped in the fieldSet's own ambient theme.
+  Component _body(FieldSet fieldSet) {
+    final layout = fieldSet.layout ?? component.layout;
     Component body = FormBodyLayout(
       layout: layout,
-      children: entry.children,
-      trailing: _submitAction(entry, layout),
+      children: fieldSet.children,
+      trailing: fieldSet.ownsSubmitAction
+          ? null
+          : _submitAction(fieldSet, layout),
     );
-    final entryTheme = entry.theme;
-    if (entryTheme != null) {
-      body = TuiTheme(data: entryTheme, child: body);
+    final setTheme = fieldSet.theme;
+    if (setTheme != null) {
+      body = TuiTheme(data: setTheme, child: body);
     }
     return body;
   }
@@ -679,11 +650,11 @@ class _RotatingFormState extends State<RotatingForm> {
   /// Content taller than the shell is the host layout's responsibility to
   /// scroll or clip.
   Component _bodyArea(
-    RotatingFormEntry entry,
+    FieldSet fieldSet,
     bool boundedHeight, {
     EdgeInsets padding = EdgeInsets.zero,
   }) {
-    final content = Padding(padding: padding, child: _body(entry));
+    final content = Padding(padding: padding, child: _body(fieldSet));
     if (!boundedHeight) {
       return content;
     }
@@ -692,7 +663,7 @@ class _RotatingFormState extends State<RotatingForm> {
 
   Component _minimal(
     TuiThemeData theme,
-    RotatingFormEntry entry,
+    FieldSet fieldSet,
     bool boundedHeight,
   ) {
     return Padding(
@@ -703,7 +674,7 @@ class _RotatingFormState extends State<RotatingForm> {
           const SizedBox(height: 1),
           _controlsRow(theme, surface: FormActionSurface.canvas),
           Divider(color: theme.outline),
-          _bodyArea(entry, boundedHeight),
+          _bodyArea(fieldSet, boundedHeight),
           Divider(color: theme.outline),
         ],
       ),
@@ -712,7 +683,7 @@ class _RotatingFormState extends State<RotatingForm> {
 
   Component _cardShell(
     TuiThemeData theme,
-    RotatingFormEntry entry,
+    FieldSet fieldSet,
     bool boundedHeight,
   ) {
     return Padding(
@@ -733,7 +704,7 @@ class _RotatingFormState extends State<RotatingForm> {
             _controlsRow(theme, surface: FormActionSurface.surface),
             const SizedBox(height: 1),
             Divider(color: theme.outlineVariant),
-            _bodyArea(entry, boundedHeight),
+            _bodyArea(fieldSet, boundedHeight),
             const SizedBox(height: 1),
           ],
         ),
@@ -743,7 +714,7 @@ class _RotatingFormState extends State<RotatingForm> {
 
   Component _modalFrame(
     TuiThemeData theme,
-    RotatingFormEntry entry,
+    FieldSet fieldSet,
     bool boundedHeight,
   ) {
     return Padding(
@@ -768,7 +739,7 @@ class _RotatingFormState extends State<RotatingForm> {
             const SizedBox(height: 1),
             _modalControls(theme),
             Divider(color: theme.outlineVariant, style: DividerStyle.double),
-            _bodyArea(entry, boundedHeight),
+            _bodyArea(fieldSet, boundedHeight),
             Divider(color: theme.outlineVariant, style: DividerStyle.double),
             const SizedBox(height: 1),
           ],
@@ -784,7 +755,7 @@ class _RotatingFormState extends State<RotatingForm> {
     required FormActionSurface surface,
   }) {
     final selector = Expanded(child: _selector(theme, surface: surface));
-    if (component.entries.length == 1) {
+    if (component.fieldSets.length == 1) {
       return Row(
         children: [selector, const SizedBox(width: 1), const FormHelpHint()],
       );
@@ -834,7 +805,7 @@ class _RotatingFormState extends State<RotatingForm> {
             const FormHelpHint(),
           ],
         ),
-        if (component.entries.length > 1)
+        if (component.fieldSets.length > 1)
           Row(
             mainAxisAlignment:
                 component.layout.actionAlignment ?? MainAxisAlignment.center,
@@ -850,10 +821,10 @@ class _RotatingFormState extends State<RotatingForm> {
 
   Component _inverseBands(
     TuiThemeData theme,
-    RotatingFormEntry entry,
+    FieldSet fieldSet,
     bool boundedHeight,
   ) {
-    final multi = component.entries.length > 1;
+    final multi = component.fieldSets.length > 1;
     return Column(
       children: [
         Container(
@@ -874,7 +845,7 @@ class _RotatingFormState extends State<RotatingForm> {
             ],
           ),
         ),
-        _bodyArea(entry, boundedHeight),
+        _bodyArea(fieldSet, boundedHeight),
         if (multi)
           Container(
             width: double.infinity,

@@ -1,0 +1,115 @@
+import 'package:nocterm/nocterm.dart';
+
+import '../core/form_layout.dart';
+
+/// The marker type for a form container's structural theme vocabulary.
+///
+/// Each structural form defines its own arrangement enum implementing this
+/// interface — [PaginatedFormStructureTheme] for paginated forms and
+/// [RotatingFormStructureTheme] for rotating forms — because the available
+/// shell arrangements differ between containers. A [FieldSet] carrying a
+/// [structureTheme] can only be used with a container that understands
+/// that theme family; forms validate the family at mount and reject
+/// mismatched values.
+abstract interface class FormStructureTheme {}
+
+/// One named, independently aggregated body of field components and
+/// presentation children, shared by [PaginatedForm] and [RotatingForm].
+///
+/// [name] identifies the set in page headers, the rotating name strip,
+/// [RotatingFormSubmission.formName], and [RotatingFormChange.activeName].
+/// Names are trimmed before display and comparison, so surrounding
+/// whitespace is ignored; names must be nonblank and unique within a form.
+///
+/// [children] is the form body. Field components must be direct children;
+/// rotating forms additionally require at least one direct
+/// [StatefulFormField] per set. Children lay out exactly like
+/// [SingleForm]'s — a bounded column with no internal scrolling — so flex
+/// children behave the same way and oversized content is the host
+/// layout's responsibility.
+///
+/// [theme], [submitLabel], [structureTheme], [width], and [layout]
+/// optionally override the form-level defaults for this set only. [theme]
+/// wraps just this set's active body — fields, presentation children, and
+/// actions — while the surrounding form shell always uses the outer
+/// ambient theme.
+///
+/// The same field set means different things in different containers:
+/// in a paginated form it is one retained-state step reached by
+/// Back/Next; in a rotating form it is one independent body whose state
+/// is discarded on every committed switch.
+class FieldSet {
+  const FieldSet({
+    required this.name,
+    required this.children,
+    this.theme,
+    this.submitLabel,
+    this.structureTheme,
+    this.width,
+    this.layout,
+    this.ownsSubmitAction = false,
+  });
+
+  /// The visible, unique name of this field set. Names are trimmed before
+  /// display and comparison, so surrounding whitespace is ignored.
+  final String name;
+
+  /// The field set body: field components in display order plus any
+  /// direct presentation components.
+  final List<Component> children;
+
+  /// An optional ambient theme applied only to this set's active body.
+  final TuiThemeData? theme;
+
+  /// An optional Submit label overriding the form-level default.
+  final String? submitLabel;
+
+  /// An optional structural arrangement overriding the form-level
+  /// default. Must be a member of the hosting form's structure theme
+  /// family — for example a [PaginatedFormStructureTheme] inside a
+  /// paginated form.
+  final FormStructureTheme? structureTheme;
+
+  /// An optional horizontal extent overriding the form-level default.
+  final FormWidth? width;
+
+  /// Optional body and action layout overriding the form-level layout
+  /// for this set. In a paginated form, action alignment in an override
+  /// is ignored because the shell-wide Back/Next/Submit region must not
+  /// jump as field sets change.
+  final FormLayout? layout;
+
+  /// Whether this set's body provides its own submit action — for
+  /// example a `FormSubmitAction` inside a review screen. When true the
+  /// container's shell suppresses its own submit while this set is
+  /// active; navigation actions such as Back are unaffected.
+  final bool ownsSubmitAction;
+}
+
+/// Validates that every field set name is nonblank and unique after
+/// trimming, returning the trimmed names in order.
+///
+/// [owner] names the enclosing form type in error messages.
+List<String> validateFieldSetNames(List<FieldSet> fieldSets, String owner) {
+  final names = <String>[];
+  final seen = <String>{};
+  for (final fieldSet in fieldSets) {
+    final name = fieldSet.name.trim();
+    if (name.isEmpty) {
+      throw ArgumentError.value(
+        fieldSet.name,
+        'name',
+        '$owner field set names must be nonblank',
+      );
+    }
+    if (!seen.add(name)) {
+      throw ArgumentError.value(
+        fieldSet.name,
+        'name',
+        'Duplicate $owner field set name: "$name"',
+      );
+    }
+    names.add(name);
+  }
+  return names;
+}

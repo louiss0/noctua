@@ -100,8 +100,8 @@ NoctermApp buildRotatingFormExample({
             structureTheme: structureTheme,
             onSubmit: submit,
             onFormChanged: onFormChanged,
-            entries: [
-              const RotatingFormEntry(
+            fieldSets: [
+              const FieldSet(
                 name: 'Profile',
                 children: [
                   TextInput(
@@ -116,7 +116,7 @@ NoctermApp buildRotatingFormExample({
                   ),
                 ],
               ),
-              RotatingFormEntry(
+              FieldSet(
                 name: 'Preferences',
                 submitLabel: 'Save preferences',
                 structureTheme: RotatingFormStructureTheme.inverseBands,
@@ -134,7 +134,7 @@ NoctermApp buildRotatingFormExample({
                   const YesNoField(label: 'weekly digest'),
                 ],
               ),
-              RotatingFormEntry(
+              FieldSet(
                 name: 'Security',
                 theme: TuiThemeData.dracula,
                 submitLabel: 'Rotate credentials',

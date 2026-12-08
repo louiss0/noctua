@@ -134,9 +134,9 @@ void main() {
       final pageZero = controller.registerField(
         'zero',
         () => null,
-        pageIndex: 0,
+        fieldSetIndex: 0,
       );
-      controller.registerField('one', () => null, pageIndex: 1);
+      controller.registerField('one', () => null, fieldSetIndex: 1);
       final action = controller.registerAction();
 
       expect(controller.isFocused(pageZero), isTrue);
@@ -147,21 +147,21 @@ void main() {
 
     test('changing the active page focuses the first participant of it', () {
       final controller = FormController();
-      controller.registerField('zero', () => null, pageIndex: 0);
-      final pageOne = controller.registerField('one', () => null, pageIndex: 1);
+      controller.registerField('zero', () => null, fieldSetIndex: 0);
+      final pageOne = controller.registerField('one', () => null, fieldSetIndex: 1);
       controller.registerAction();
 
-      controller.setActivePage(1);
-      expect(controller.activePageIndex, 1);
+      controller.setActiveFieldSet(1);
+      expect(controller.activeFieldSetIndex, 1);
       expect(controller.isFocused(pageOne), isTrue);
     });
 
     test('pageless participants are active on every page', () {
       final controller = FormController();
-      controller.registerField('zero', () => null, pageIndex: 0);
+      controller.registerField('zero', () => null, fieldSetIndex: 0);
       final action = controller.registerAction();
 
-      controller.setActivePage(1);
+      controller.setActiveFieldSet(1);
       controller.moveFocus(1);
       // No fields exist on page 1, so traversal falls back to the action.
       expect(controller.isFocused(action), isTrue);
@@ -216,16 +216,14 @@ void main() {
           PaginatedForm(
             controller: controller,
             onSubmit: (_) {},
-            pages: const [
-              FormPage(
-                title: 'Account',
+            fieldSets: const [
+              FieldSet(name: 'Account',
                 children: [
                   TextInput(label: 'username'),
                   EmailInput(label: 'email'),
                 ],
               ),
-              FormPage(
-                title: 'Confirm',
+              FieldSet(name: 'Confirm',
                 children: [CheckboxField(label: 'agree')],
               ),
             ],
@@ -260,7 +258,7 @@ void main() {
       controller.registerField(
         'secret',
         () => value,
-        pageIndex: 1,
+        fieldSetIndex: 1,
         controlKind: () => 'password',
         sensitive: () => true,
         description: () => 'A secret used by the test',
@@ -272,7 +270,7 @@ void main() {
 
       final view = controller.fieldViews.single;
       expect(view.label, 'secret');
-      expect(view.pageIndex, 1);
+      expect(view.fieldSetIndex, 1);
       expect(view.controlKind, 'password');
       expect(view.isSensitive, isTrue);
       expect(view.description, 'A secret used by the test');
@@ -310,7 +308,7 @@ void main() {
           await tester.enterText('A');
           expect(changes, hasLength(1));
           expect(changes.single.label, 'name');
-          expect(changes.single.pageIndex, isNull);
+          expect(changes.single.fieldSetIndex, isNull);
 
           await tester.sendTab();
           expect(
@@ -384,13 +382,11 @@ void main() {
             PaginatedForm(
               controller: controller,
               onSubmit: (_) {},
-              pages: const [
-                FormPage(
-                  title: 'One',
+              fieldSets: const [
+                FieldSet(name: 'One',
                   children: [TestTextField(label: 'first')],
                 ),
-                FormPage(
-                  title: 'Two',
+                FieldSet(name: 'Two',
                   children: [TestTextField(label: 'second')],
                 ),
               ],
@@ -401,7 +397,7 @@ void main() {
             'first',
             'second',
           ]);
-          expect(controller.fieldViews.map((view) => view.pageIndex), [0, 1]);
+          expect(controller.fieldViews.map((view) => view.fieldSetIndex), [0, 1]);
           expect(controller.snapshot().keys, ['first', 'second']);
         });
       },

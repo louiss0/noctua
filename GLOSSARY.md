@@ -14,19 +14,17 @@ The unique string that identifies a field component within a form, appears as th
 A form that presents all of its field components together in one unpaginated body.
 
 **Paginated form**:
-A form that presents a fixed sequence of pages one at a time while retaining the state of fields on inactive pages.
-
-**Page**:
-One screen in a paginated form, grouping the field components presented together.
+A form that presents a fixed sequence of field sets one at a time while retaining the state of fields on inactive field sets.
 
 **Rotating form**:
-A form that switches among a fixed sequence of named entries, mounting one independent single-form-like body at a time and discarding its state on every committed switch.
+A form that switches among a fixed sequence of named field sets, mounting one independent single-form-like body at a time and discarding its state on every committed switch.
 
-**Entry**:
-One named, independently aggregated body within a rotating form. Entries have unique nonblank names and may override the rotating-level submit label, structural theme, width, and ambient color theme for their body.
+**Field set**:
+One named, independently aggregated body of field components and presentation children. Field sets have unique nonblank names and may carry per-set overrides for submit label, structural theme, width, layout, and ambient color theme; a field set may also own its submit action (`ownsSubmitAction`), in which case the shell suppresses its own submit while that set is active. The same field set type is accepted by both paginated and rotating forms, with the container deciding what a set means — a step in a paginated form, an independent body in a rotating form.
+_Avoid_: Page, entry
 
 **Name strip**:
-The rotating form's horizontal selector showing every entry name. It is one composite Tab stop: arrows move a highlight without committing, Enter or Space commits, and Escape or focus loss reverts.
+The rotating form's horizontal selector showing every field set name. It is one composite Tab stop: arrows move a highlight without committing, Enter or Space commits, and Escape or focus loss reverts.
 
 **Submission map**:
 The fixed label-keyed map emitted when Submit is activated. The consuming application validates and acts on it.
@@ -50,7 +48,7 @@ The fixed arrangement of a form shell's chrome — header, controls, body region
 The horizontal extent chosen for a form shell: compact, wide, or full, meaning 60%, 80%, or 100% of the available screen width.
 
 **Structural target**:
-The unit moved through by structural navigation: a page in a paginated form, an entry in a rotating form, and no target in a single form.
+The unit moved through by structural navigation: a field set in a paginated or rotating form, and no target in a single form.
 
 **Editing mode**:
 The default form interaction mode in which the focused field or action keeps its ordinary keyboard behavior.
@@ -62,7 +60,7 @@ An explicit modal interaction state in which structural-movement and focus-trave
 A modal, form-specific help surface produced from the active form structure, field metadata, and host-supplied explanatory text while the underlying form remains mounted.
 
 **Review**:
-A composable presentation of the answers a form would submit, or of answers fixed by an earlier submission. Review presentation never takes ownership of field state.
+A composable presentation of the answers a form would submit, or of answers fixed by an earlier submission. Review presentation never takes ownership of field state. A live review may group answers by field set with per-set Edit actions that jump back to that set, and may host the form's submit action inside its body.
 
 **Reactive validation feedback**:
 Application-owned validation feedback that updates after a submit-initiated failure as answers change, without performing the downstream operation or accepting the submission by itself.
@@ -71,7 +69,7 @@ Application-owned validation feedback that updates after a submit-initiated fail
 The arrangement of body padding, whole-body alignment, automatic child spacing, and action alignment shared by form structures. Form layout carries no color choices.
 
 **Ambient color theme**:
-The terminal-wide color palette (`TuiThemeData`) supplied by the consuming application. Structural themes reference its semantic color roles but carry no palette of their own. A rotating-form entry may apply an ambient color theme to its active body only; the navigation shell always uses the outer ambient theme.
+The terminal-wide color palette (`TuiThemeData`) supplied by the consuming application. Structural themes reference its semantic color roles but carry no palette of their own. A field set may apply an ambient color theme to its active body only; the surrounding form shell always uses the outer ambient theme.
 
 **Certified ambient color theme**:
 An ambient color theme defined by this project that satisfies the project's contrast, color-vision, licensing, and visual-distinctness expectations.

@@ -275,12 +275,12 @@ void main() {
               controller: formController,
               rotationEnabled: !isBusy,
               onSubmit: submit,
-              entries: const [
-                RotatingFormEntry(
+              fieldSets: const [
+                FieldSet(
                   name: 'First',
                   children: [TextInput(label: 'name')],
                 ),
-                RotatingFormEntry(
+                FieldSet(
                   name: 'Second',
                   children: [TextInput(label: 'name')],
                 ),

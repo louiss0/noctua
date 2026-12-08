@@ -502,16 +502,14 @@ void main() {
               builder: (submit, formController, isBusy) => PaginatedForm(
                 controller: formController,
                 onSubmit: submit,
-                pages: [
-                  const FormPage(
-                    title: 'Account',
+                fieldSets: [
+                  const FieldSet(name: 'Account',
                     children: [
                       TextInput(label: 'username'),
                       EmailInput(label: 'email'),
                     ],
                   ),
-                  FormPage(
-                    title: 'Plan',
+                  FieldSet(name: 'Plan',
                     children: [
                       RadioList<String>(
                         label: 'tier',
@@ -523,8 +521,7 @@ void main() {
                       ),
                     ],
                   ),
-                  const FormPage(
-                    title: 'Confirm',
+                  const FieldSet(name: 'Confirm',
                     children: [CheckboxField(label: 'agree', initialValue: true)],
                   ),
                 ],
@@ -612,12 +609,12 @@ void main() {
                 controller: formController,
                 rotationEnabled: !isBusy,
                 onSubmit: submit,
-                entries: const [
-                  RotatingFormEntry(
+                fieldSets: const [
+                  FieldSet(
                     name: 'Staging',
                     children: [TextInput(label: 'name')],
                   ),
-                  RotatingFormEntry(
+                  FieldSet(
                     name: 'Production',
                     children: [TextInput(label: 'name')],
                   ),

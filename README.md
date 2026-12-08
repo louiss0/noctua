@@ -143,3 +143,32 @@ dart run example/themed_single_form_examples.dart
 dart run example/themed_single_form_examples.dart tokyoNight
 dart run example/themed_single_form_examples.dart githubLight
 ```
+
+Run the practical form examples — one file per form, grouped by form type.
+
+`SingleForm` (unpaginated, all fields in one body):
+
+```sh
+dart run example/login_example.dart
+dart run example/signup_example.dart
+dart run example/contact_example.dart
+dart run example/preferences_example.dart
+dart run example/search_example.dart
+```
+
+`PaginatedForm` (sequential field-set steps that retain state):
+
+```sh
+dart run example/checkout_example.dart
+dart run example/onboarding_example.dart
+dart run example/event_booking_example.dart
+dart run example/survey_example.dart
+```
+
+`RotatingForm` (independent named field sets; switching discards the outgoing set's state):
+
+```sh
+dart run example/settings_hub_example.dart
+dart run example/devops_workflows_example.dart
+dart run example/quick_actions_example.dart
+```

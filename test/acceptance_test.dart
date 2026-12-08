@@ -137,13 +137,11 @@ void main() {
         await tester.pumpComponent(
           PaginatedForm(
             onSubmit: (_) {},
-            pages: const [
-              FormPage(
-                title: 'Identity',
+            fieldSets: const [
+              FieldSet(name: 'Identity',
                 children: [TextInput(label: 'name')],
               ),
-              FormPage(
-                title: 'Contact',
+              FieldSet(name: 'Contact',
                 children: [EmailInput(label: 'email')],
               ),
             ],
@@ -173,13 +171,11 @@ void main() {
         await tester.pumpComponent(
           PaginatedForm(
             onSubmit: (_) {},
-            pages: const [
-              FormPage(
-                title: 'Identity',
+            fieldSets: const [
+              FieldSet(name: 'Identity',
                 children: [TextInput(label: 'name')],
               ),
-              FormPage(
-                title: 'Preferences',
+              FieldSet(name: 'Preferences',
                 children: [CheckboxField(label: 'newsletter')],
               ),
             ],
@@ -208,13 +204,11 @@ void main() {
           await tester.pumpComponent(
             PaginatedForm(
               onSubmit: (values) => submitted = values,
-              pages: const [
-                FormPage(
-                  title: 'Identity',
+              fieldSets: const [
+                FieldSet(name: 'Identity',
                   children: [TextInput(label: 'name')],
                 ),
-                FormPage(
-                  title: 'Contact',
+                FieldSet(name: 'Contact',
                   children: [
                     EmailInput(label: 'email', initialValue: 'unset@example'),
                     CheckboxField(label: 'newsletter', initialValue: true),

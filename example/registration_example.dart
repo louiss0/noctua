@@ -289,9 +289,8 @@ class _RegistrationFormExampleState extends State<RegistrationFormExample> {
                     structureTheme: component.structureTheme,
                     onSubmit: submit,
                     submitLabel: 'Register',
-                    pages: [
-                      FormPage(
-                        title: 'Account Information',
+                    fieldSets: [
+                      FieldSet(name: 'Account Information',
                         children: const [
                           TextInput(
                             label: 'username',
@@ -305,15 +304,13 @@ class _RegistrationFormExampleState extends State<RegistrationFormExample> {
                           ),
                         ],
                       ),
-                      FormPage(
-                        title: 'Security',
+                      FieldSet(name: 'Security',
                         children: const [
                           RevealablePasswordInput(label: 'password'),
                           RevealablePasswordInput(label: 'confirm password'),
                         ],
                       ),
-                      FormPage(
-                        title: 'Preferences',
+                      FieldSet(name: 'Preferences',
                         children: [
                           RadioList<String>(
                             label: 'preferred language',
@@ -353,8 +350,7 @@ class _RegistrationFormExampleState extends State<RegistrationFormExample> {
                           ),
                         ],
                       ),
-                      const FormPage(
-                        title: 'Profile Information',
+                      const FieldSet(name: 'Profile Information',
                         children: [
                           FilePathInput(
                             label: 'profile picture',
@@ -374,8 +370,7 @@ class _RegistrationFormExampleState extends State<RegistrationFormExample> {
                           ),
                         ],
                       ),
-                      FormPage(
-                        title: 'Review & Confirmation',
+                      FieldSet(name: 'Review & Confirmation',
                         children: [FormReview(controller: _controller)],
                       ),
                     ],

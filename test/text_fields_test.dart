@@ -89,12 +89,11 @@ void main() {
         await tester.pumpComponent(
           PaginatedForm(
             onSubmit: (_) => submissions++,
-            pages: const [
-              FormPage(
-                title: 'Input',
+            fieldSets: const [
+              FieldSet(name: 'Input',
                 children: [TextInput(label: 'name')],
               ),
-              FormPage(title: 'Other', children: []),
+              FieldSet(name: 'Other', children: []),
             ],
           ),
         );
@@ -115,9 +114,8 @@ void main() {
           await tester.pumpComponent(
             PaginatedForm(
               onSubmit: (_) => submissions++,
-              pages: const [
-                FormPage(
-                  title: 'Feedback',
+              fieldSets: const [
+                FieldSet(name: 'Feedback',
                   children: [
                     MultilineTextInput(
                       label: 'feedback',
@@ -126,7 +124,7 @@ void main() {
                     ),
                   ],
                 ),
-                FormPage(title: 'Other', children: []),
+                FieldSet(name: 'Other', children: []),
               ],
             ),
           );

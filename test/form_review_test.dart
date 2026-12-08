@@ -39,13 +39,13 @@ void main() {
           PaginatedForm(
             controller: controller,
             onSubmit: (_) {},
-            pages: const [
-              FormPage(
-                title: 'Identity',
+            fieldSets: const [
+              FieldSet(
+                name: 'Identity',
                 children: [TestTextField(label: 'name')],
               ),
-              FormPage(
-                title: 'Review',
+              FieldSet(
+                name: 'Review',
                 children: [
                   TestTextField(label: 'email'),
                   FormReview(),
@@ -266,15 +266,15 @@ void main() {
         await tester.pumpComponent(
           RotatingForm(
             onSubmit: (_) {},
-            entries: const [
-              RotatingFormEntry(
+            fieldSets: const [
+              FieldSet(
                 name: 'First',
                 children: [
                   TestTextField(label: 'first name'),
                   FormReview(),
                 ],
               ),
-              RotatingFormEntry(
+              FieldSet(
                 name: 'Second',
                 children: [
                   TestTextField(label: 'second name'),
@@ -293,6 +293,100 @@ void main() {
 
         await tester.enterText('Ada');
         expect(tester.terminalState.containsText('first name: Ada'), isTrue);
+      });
+    },
+  );
+  test('field set editing groups rows by field set and Edit jumps back '
+      'to that set', () async {
+    await testNocterm('editable field set review', (tester) async {
+      final controller = FormController();
+      await tester.pumpComponent(
+        PaginatedForm(
+          controller: controller,
+          onSubmit: (_) {},
+          fieldSets: const [
+            FieldSet(
+              name: 'Identity',
+              children: [TestTextField(label: 'name')],
+            ),
+            FieldSet(
+              name: 'Contact',
+              children: [TestTextField(label: 'email')],
+            ),
+            FieldSet(
+              name: 'Review',
+              children: [FormReview(fieldSetEditing: true)],
+            ),
+          ],
+        ),
+      );
+
+      await tester.enterText('Ada');
+      // Next -> Contact, then tab past Back to Next -> Review.
+      await tester.sendTab();
+      await tester.sendEnter();
+      await tester.sendTab();
+      await tester.sendTab();
+      await tester.sendEnter();
+      expect(tester.terminalState.containsText('Step 3/3: Review'), isTrue);
+      expect(tester.terminalState.containsText('name: Ada'), isTrue);
+      expect(
+        tester.terminalState.containsText('email: (empty string)'),
+        isTrue,
+      );
+      // Each earlier field set appears as an editable group.
+      expect(tester.terminalState.containsText('Identity'), isTrue);
+      expect(tester.terminalState.containsText('Contact'), isTrue);
+      expect(tester.terminalState.containsText('Edit'), isTrue);
+
+      // The first Edit action jumps straight back to Identity.
+      await tester.sendEnter();
+      expect(controller.activeFieldSetIndex, 0);
+      expect(tester.terminalState.containsText('Step 1/3: Identity'), isTrue);
+
+      // Next still walks forward through the sets back to the review.
+      await tester.sendTab();
+      await tester.sendEnter();
+      expect(tester.terminalState.containsText('Step 2/3: Contact'), isTrue);
+    });
+  });
+
+  test(
+    'a review hosting the submit action emits the submission map from '
+    'inside the review body',
+    () async {
+      await testNocterm('review-hosted submit', (tester) async {
+        Map<String, Object?>? submitted;
+        await tester.pumpComponent(
+          PaginatedForm(
+            onSubmit: (values) => submitted = values,
+            fieldSets: const [
+              FieldSet(
+                name: 'Identity',
+                children: [TestTextField(label: 'name')],
+              ),
+              FieldSet(
+                name: 'Review',
+                ownsSubmitAction: true,
+                children: [
+                  FormReview(fieldSetEditing: true, submitLabel: 'Finish'),
+                ],
+              ),
+            ],
+          ),
+        );
+
+        await tester.enterText('Ada');
+        await tester.sendTab();
+        await tester.sendEnter();
+        expect(tester.terminalState.containsText('Step 2/2: Review'), isTrue);
+        expect(tester.terminalState.containsText('Finish'), isTrue);
+
+        // Tab past the Identity group's Edit action to reach the
+        // review's own submit action.
+        await tester.sendTab();
+        await tester.sendEnter();
+        expect(submitted, {'name': 'Ada'});
       });
     },
   );

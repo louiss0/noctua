@@ -4,7 +4,7 @@
 /// segments and auto-advance when complete; Left/Right move between segments;
 /// Up/Down adjust the focused segment with clamping; Backspace deliberately
 /// creates partial input. Editing state belongs to the component and survives
-/// page navigation because paginated forms keep pages mounted.
+/// field set navigation because paginated forms keep field sets mounted.
 ///
 /// Form emission is a [SegmentedCivilValue]. It preserves the raw segment
 /// state for application-owned validation and exposes a small zoneless value

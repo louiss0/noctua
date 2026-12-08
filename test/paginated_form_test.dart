@@ -7,16 +7,14 @@ import 'test_fields.dart';
 PaginatedForm buildForm(void Function(Map<String, Object?>) onSubmit) {
   return PaginatedForm(
     onSubmit: onSubmit,
-    pages: const [
-      FormPage(
-        title: 'Identity',
+    fieldSets: const [
+      FieldSet(name: 'Identity',
         children: [
           TestTextField(label: 'name'),
           TestCounterField(label: 'age', initialValue: 18),
         ],
       ),
-      FormPage(
-        title: 'Contact',
+      FieldSet(name: 'Contact',
         children: [TestTextField(label: 'email')],
       ),
     ],
@@ -123,13 +121,11 @@ void main() {
       await tester.pumpComponent(
         PaginatedForm(
           onSubmit: (values) => submitted = values,
-          pages: const [
-            FormPage(
-              title: 'Only page one',
+          fieldSets: const [
+            FieldSet(name: 'Only page one',
               children: [TestTextField(label: 'first')],
             ),
-            FormPage(
-              title: 'Never edited',
+            FieldSet(name: 'Never edited',
               children: [
                 TestTextField(label: 'second', initialValue: 'untouched'),
                 TestCounterField(label: 'third', initialValue: 7),
@@ -190,9 +186,8 @@ void main() {
         await tester.pumpComponent(
           PaginatedForm(
             onSubmit: (_) {},
-            pages: const [
-              FormPage(
-                title: 'Identity',
+            fieldSets: const [
+              FieldSet(name: 'Identity',
                 children: [
                   FormNote('a helpful note'),
                   TestTextField(label: 'name'),
@@ -200,8 +195,7 @@ void main() {
                   TestTextField(label: 'other'),
                 ],
               ),
-              FormPage(
-                title: 'Contact',
+              FieldSet(name: 'Contact',
                 children: [TestTextField(label: 'email')],
               ),
             ],

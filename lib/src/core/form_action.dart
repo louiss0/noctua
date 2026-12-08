@@ -17,6 +17,39 @@ enum FormActionSurface {
   canvas,
 }
 
+/// A primary action that emits the enclosing form's submission.
+///
+/// Placed inside a field set body — for example a review screen — this
+/// action resolves the nearest [FormSubmitScope] and triggers the same
+/// submission the form's own shell submit would emit, so the submit
+/// button can live inside the body while the container keeps ownership
+/// of the submission payload. Outside any form the action renders but
+/// activating it does nothing.
+class FormSubmitAction extends StatelessComponent {
+  const FormSubmitAction({
+    super.key,
+    this.label = 'Submit',
+    this.surface = FormActionSurface.surface,
+  });
+
+  /// The visible text of the action.
+  final String label;
+
+  /// The surface the action is rendered on.
+  final FormActionSurface surface;
+
+  @override
+  Component build(BuildContext context) {
+    final submit = FormSubmitScope.maybeOf(context);
+    return FormAction(
+      label: label,
+      primary: true,
+      surface: surface,
+      onActivated: submit ?? () {},
+    );
+  }
+}
+
 /// A focusable form action such as Submit, Next, or Back.
 ///
 /// Actions participate in the same controller-managed traversal order as
@@ -128,7 +161,7 @@ class FormAction extends StatefulComponent {
 class _FormActionState extends State<FormAction> {
   FormController? _controller;
   int? _token;
-  int? _pageIndex;
+  int? _fieldSetIndex;
 
   // `mounted` stays true while the element is inactive (deactivated but
   // not yet unmounted); controller notifications can arrive in that
@@ -161,16 +194,16 @@ class _FormActionState extends State<FormAction> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     final controller = FormScope.maybeOf(context);
-    final pageIndex = FormPageScope.maybeOf(context)?.index;
-    if (controller == _controller && pageIndex == _pageIndex) {
+    final fieldSetIndex = FieldSetScope.maybeOf(context)?.index;
+    if (controller == _controller && fieldSetIndex == _fieldSetIndex) {
       return;
     }
     _unregister();
     _controller = controller;
-    _pageIndex = pageIndex;
+    _fieldSetIndex = fieldSetIndex;
     if (controller != null) {
       _token = controller.registerAction(
-        pageIndex: pageIndex,
+        fieldSetIndex: fieldSetIndex,
         focusableWhen: component.focusableWhen,
         activate: component.onActivated,
       );

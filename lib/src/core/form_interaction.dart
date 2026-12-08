@@ -78,28 +78,24 @@ enum FormStructureKind { single, paginated, rotating }
 final class FormStructureDescription {
   const FormStructureDescription({
     required this.kind,
-    this.pageTitles = const [],
-    this.activePageIndex = 0,
-    this.entryNames = const [],
-    this.activeEntryIndex,
+    this.fieldSetNames = const [],
+    this.activeFieldSetIndex = 0,
   });
 
   final FormStructureKind kind;
-  final List<String> pageTitles;
-  final int activePageIndex;
-  final List<String> entryNames;
-  final int? activeEntryIndex;
+  final List<String> fieldSetNames;
+  final int activeFieldSetIndex;
 
   /// Whether left/right have a structural target in navigation mode.
   bool get hasStructuralTarget => kind != FormStructureKind.single;
 
-  /// The active rotating entry name, when available.
-  String? get activeEntryName {
-    final index = activeEntryIndex;
-    if (index == null || index < 0 || index >= entryNames.length) {
+  /// The active field set name, when available.
+  String? get activeFieldSetName {
+    final index = activeFieldSetIndex;
+    if (index < 0 || index >= fieldSetNames.length) {
       return null;
     }
-    return entryNames[index];
+    return fieldSetNames[index];
   }
 }
 
@@ -406,35 +402,35 @@ class _FormInteractionShellState extends State<FormInteractionShell> {
           'Submit emits the current answers once as a label-keyed map.',
         ]);
       case FormStructureKind.paginated:
-        yield _sectionText(theme, 'Pages and navigation', [
-          'Navigation mode Left/Right move to the previous/next page without wrapping.',
-          'Back and Next move one page at a time; page changes preserve answers.',
-          'Submit is available on the final page and includes every page.',
+        yield _sectionText(theme, 'Field sets and navigation', [
+          'Left/Right move to the previous/next field set without wrapping.',
+          'Back and Next move one set at a time; moves preserve answers.',
+          'Submit is available on the final set and includes every set.',
         ]);
       case FormStructureKind.rotating:
-        yield _sectionText(theme, 'Entries and navigation', [
-          'Entries are independent forms, not wizard steps.',
-          'Navigation mode Left/Right rotate entries with wrapping.',
-          'Switching entries discards the outgoing entry state.',
-          'Submit emits only the active entry as a RotatingFormSubmission.',
-          for (var i = 0; i < structure.entryNames.length; i++)
-            '${i == structure.activeEntryIndex ? '>' : ' '} ${structure.entryNames[i]}',
+        yield _sectionText(theme, 'Field sets and navigation', [
+          'Field sets are independent forms, not wizard steps.',
+          'Navigation mode Left/Right rotate field sets with wrapping.',
+          'Switching field sets discards the outgoing field set state.',
+          'Submit emits only the active field set as a RotatingFormSubmission.',
+          for (var i = 0; i < structure.fieldSetNames.length; i++)
+            '${i == structure.activeFieldSetIndex ? '>' : ' '} ${structure.fieldSetNames[i]}',
         ]);
     }
 
     final views = component.controller.fieldViews;
     if (structure.kind == FormStructureKind.paginated) {
-      for (var page = 0; page < structure.pageTitles.length; page++) {
-        final pageViews = views.where((view) => view.pageIndex == page);
+      for (var set = 0; set < structure.fieldSetNames.length; set++) {
+        final setViews = views.where((view) => view.fieldSetIndex == set);
         yield _sectionText(
           theme,
-          'Page ${page + 1}: ${structure.pageTitles[page]}',
-          _fieldLines(pageViews),
+          'Field set ${set + 1}: ${structure.fieldSetNames[set]}',
+          _fieldLines(setViews),
         );
       }
     } else {
       final title = structure.kind == FormStructureKind.rotating
-          ? 'Fields in active entry: ${structure.activeEntryName ?? 'unknown'}'
+          ? 'Fields in active field set: ${structure.activeFieldSetName ?? 'unknown'}'
           : 'Fields';
       yield _sectionText(theme, title, _fieldLines(views));
     }

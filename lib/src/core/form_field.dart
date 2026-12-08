@@ -47,14 +47,14 @@ void validateUniqueFormFieldLabels(Iterable<Component> children) {
 /// State base class implementing the form registration contract.
 ///
 /// Handles registration with the nearest form when one exists,
-/// controller-managed focus participation, page awareness for paginated
+/// controller-managed focus participation, field set awareness for paginated
 /// forms, and standalone operation when no form exists. Subclasses
 /// implement [readValue] to expose their current answer and use [isFocused]
 /// to drive their local [Focusable] and rendering.
 abstract class FormFieldState<T extends StatefulFormField> extends State<T> {
   FormController? _controller;
   int? _token;
-  int? _pageIndex;
+  int? _fieldSetIndex;
 
   /// Exposes the current answer value for form aggregation.
   ///
@@ -151,9 +151,9 @@ abstract class FormFieldState<T extends StatefulFormField> extends State<T> {
   /// The controller of the enclosing form, or null when standalone.
   FormController? get formController => _controller;
 
-  /// The index of the paginated page this field belongs to, or null when
-  /// the field is not inside a paginated page.
-  int? get pageIndex => _pageIndex;
+  /// The index of the paginated field set this field belongs to, or null when
+  /// the field is not inside a paginated field set.
+  int? get fieldSetIndex => _fieldSetIndex;
 
   // `mounted` stays true while the element is inactive (deactivated but
   // not yet unmounted); controller notifications can arrive in that
@@ -176,18 +176,18 @@ abstract class FormFieldState<T extends StatefulFormField> extends State<T> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     final controller = FormScope.maybeOf(context);
-    final pageIndex = FormPageScope.maybeOf(context)?.index;
-    if (controller == _controller && pageIndex == _pageIndex) {
+    final fieldSetIndex = FieldSetScope.maybeOf(context)?.index;
+    if (controller == _controller && fieldSetIndex == _fieldSetIndex) {
       return;
     }
     _unregister();
     _controller = controller;
-    _pageIndex = pageIndex;
+    _fieldSetIndex = fieldSetIndex;
     if (controller != null) {
       _token = controller.registerField(
         component.label,
         readValue,
-        pageIndex: pageIndex,
+        fieldSetIndex: fieldSetIndex,
         controlKind: () => controlKind,
         sensitive: () => sensitive,
         description: () => description,

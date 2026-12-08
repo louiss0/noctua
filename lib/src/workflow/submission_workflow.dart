@@ -297,10 +297,9 @@ class _SubmissionWorkflowState<TSubmission, TValidated, TResult>
     }
     final values = _formController.snapshot();
     if (activeSubmission is RotatingFormSubmission) {
-      final activeIndex = _formController.activeEntryIndex;
-      final activeName = _formController.activeEntryName;
-      if (activeIndex != null &&
-          activeName != null &&
+      final activeIndex = _formController.activeFieldSetIndex;
+      final activeName = _formController.activeFieldSetName;
+      if (activeName != null &&
           (activeIndex != activeSubmission.formIndex ||
               activeName != activeSubmission.formName)) {
         return null;

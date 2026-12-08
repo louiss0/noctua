@@ -207,13 +207,11 @@ void main() {
         await tester.pumpComponent(
           PaginatedForm(
             onSubmit: (_) {},
-            pages: const [
-              FormPage(
-                title: 'When',
+            fieldSets: const [
+              FieldSet(name: 'When',
                 children: [DateField(label: 'date')],
               ),
-              FormPage(
-                title: 'Other',
+              FieldSet(name: 'Other',
                 children: [TimeField(label: 'time')],
               ),
             ],

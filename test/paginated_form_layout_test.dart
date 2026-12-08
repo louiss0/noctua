@@ -14,13 +14,11 @@ PaginatedForm layoutForm({
     width: width,
     structureTheme: structureTheme,
     onSubmit: onSubmit ?? (_) {},
-    pages: const [
-      FormPage(
-        title: 'Identity',
+    fieldSets: const [
+      FieldSet(name: 'Identity',
         children: [TestTextField(label: 'name')],
       ),
-      FormPage(
-        title: 'Contact',
+      FieldSet(name: 'Contact',
         children: [TestTextField(label: 'email')],
       ),
     ],

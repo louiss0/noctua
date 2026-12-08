@@ -52,9 +52,8 @@ NoctermApp buildPaginatedStructureThemeExample({
           onSubmit?.call(values);
           submit(values);
         },
-        pages: [
-          FormPage(
-            title: 'Profile',
+        fieldSets: [
+          FieldSet(name: 'Profile',
             children: [
               TextInput(
                 label: 'full name',
@@ -68,8 +67,7 @@ NoctermApp buildPaginatedStructureThemeExample({
               ),
             ],
           ),
-          FormPage(
-            title: 'Preferences',
+          FieldSet(name: 'Preferences',
             children: [
               RadioList<String>(
                 label: 'primary interest',
@@ -83,8 +81,7 @@ NoctermApp buildPaginatedStructureThemeExample({
               YesNoField(label: 'subscribe to updates'),
             ],
           ),
-          FormPage(
-            title: 'Notes',
+          FieldSet(name: 'Notes',
             children: [
               MultilineTextInput(
                 label: 'anything else',

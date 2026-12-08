@@ -39,26 +39,69 @@ class FormScope extends InheritedComponent {
   }
 }
 
-/// Exposes the page index to descendants of a paginated form page.
+/// Exposes the enclosing form's submission trigger to descendants.
 ///
-/// Every page of a paginated form stays mounted for its whole lifetime.
-/// Inactive pages are invisible, unfocusable, and unreachable; the scope
-/// tells participants which page they belong to so the controller can skip
-/// them during traversal while their state is retained.
-class FormPageScope extends InheritedComponent {
-  const FormPageScope({super.key, required this.index, required super.child});
+/// Body components such as `FormSubmitAction` look up the nearest
+/// [FormSubmitScope] to emit the form's submission without knowing which
+/// container surrounds them. Every form container provides one alongside
+/// its [FormScope].
+class FormSubmitScope extends InheritedComponent {
+  const FormSubmitScope({
+    super.key,
+    required this.submit,
+    required super.child,
+  });
 
-  /// The zero-based index of this page within the paginated form.
-  final int index;
+  /// Emits the form's submission exactly as its shell submit action would.
+  final void Function() submit;
 
-  /// Returns the nearest enclosing [FormPageScope], or null when the
-  /// component is not inside a paginated page.
-  static FormPageScope? maybeOf(BuildContext context) {
-    return context.dependOnInheritedComponentOfExactType<FormPageScope>();
+  /// Returns the submit trigger of the nearest enclosing [FormSubmitScope],
+  /// or null when the component is not inside a form.
+  static void Function()? maybeOf(BuildContext context) {
+    return context
+        .dependOnInheritedComponentOfExactType<FormSubmitScope>()
+        ?.submit;
+  }
+
+  /// Returns the submit trigger of the nearest enclosing [FormSubmitScope].
+  ///
+  /// Throws when no form exists above the component.
+  static void Function() of(BuildContext context) {
+    final submit = maybeOf(context);
+    if (submit == null) {
+      throw StateError('No FormSubmitScope found in the component tree');
+    }
+    return submit;
   }
 
   @override
-  bool updateShouldNotify(FormPageScope oldComponent) {
+  bool updateShouldNotify(FormSubmitScope oldComponent) {
+    return submit != oldComponent.submit;
+  }
+}
+
+/// Exposes the field set index to descendants of a paginated form
+/// field set.
+///
+/// Every field set of a paginated form stays mounted for its whole
+/// lifetime. Inactive sets are invisible, unfocusable, and unreachable;
+/// the scope tells participants which set they belong to so the
+/// controller can skip them during traversal while their state is
+/// retained.
+class FieldSetScope extends InheritedComponent {
+  const FieldSetScope({super.key, required this.index, required super.child});
+
+  /// The zero-based index of this field set within the paginated form.
+  final int index;
+
+  /// Returns the nearest enclosing [FieldSetScope], or null when the
+  /// component is not inside a paginated field set.
+  static FieldSetScope? maybeOf(BuildContext context) {
+    return context.dependOnInheritedComponentOfExactType<FieldSetScope>();
+  }
+
+  @override
+  bool updateShouldNotify(FieldSetScope oldComponent) {
     return index != oldComponent.index;
   }
 }

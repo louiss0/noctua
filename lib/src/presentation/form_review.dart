@@ -1,6 +1,8 @@
 import 'package:nocterm/nocterm.dart';
 
+import '../core/form_action.dart';
 import '../core/form_controller.dart';
+import '../core/form_interaction.dart';
 import '../core/form_scope.dart';
 
 /// Formats a review value. Return null to fall through to the next
@@ -76,6 +78,9 @@ class FormReview extends StatefulComponent {
     this.groupBuilder,
     this.contextLabel,
     this.sensitiveLabels = const {},
+    this.fieldSetEditing = false,
+    this.editLabel = 'Edit',
+    this.submitLabel,
   }) : fixedValues = null;
 
   /// Creates a review for values captured in an earlier submission.
@@ -107,6 +112,26 @@ class FormReview extends StatefulComponent {
     );
   }
 
+  /// Whether a live review groups its rows by the field set each field
+  /// belongs to and gives every group an [editLabel] action that jumps
+  /// straight back to that field set via the enclosing controller.
+  ///
+  /// Inside a paginated form this turns a review field set into a
+  /// navigable summary: each earlier set shows its answers under its
+  /// name plus an Edit action that returns the user to that set to fill
+  /// in or correct values. Has no effect on fixed reviews.
+  final bool fieldSetEditing;
+
+  /// The label of the per-field-set jump-back action shown when
+  /// [fieldSetEditing] is enabled.
+  final String editLabel;
+
+  /// When non-null, the review renders a [FormSubmitAction] with this
+  /// label after its groups, so the submit button lives inside the
+  /// review body. Pair with `FieldSet.ownsSubmitAction` to suppress the
+  /// shell's own submit on the review set.
+  final String? submitLabel;
+
   const FormReview._({
     super.key,
     required this.fixedValues,
@@ -119,7 +144,10 @@ class FormReview extends StatefulComponent {
     required this.groupBuilder,
     required this.contextLabel,
     required this.sensitiveLabels,
-  }) : controller = null;
+  }) : controller = null,
+       fieldSetEditing = false,
+       editLabel = 'Edit',
+       submitLabel = null;
 
   /// An explicitly supplied controller. When null, the nearest [FormScope]
   /// is used for live reviews.
@@ -338,14 +366,36 @@ class _FormReviewState extends State<FormReview> {
       }
     }
 
-    final groups = component.groupRows?.call(rows) ?? {null: rows};
     final theme = TuiTheme.of(context);
     final heading = component.heading;
     final liveController = fixed == null
         ? (component.controller ?? FormScope.maybeOf(context))
         : null;
     final contextLabel =
-        component.contextLabel ?? liveController?.activeEntryName;
+        component.contextLabel ?? liveController?.activeFieldSetName;
+
+    if (component.fieldSetEditing && fixed == null) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (heading != null)
+            Text(
+              contextLabel == null
+                  ? heading
+                  : '$heading ($contextLabel)',
+              style: TextStyle(
+                color: theme.primary,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ..._editableGroups(context, rows, liveController),
+          if (component.submitLabel case final label?)
+            FormSubmitAction(label: label),
+        ],
+      );
+    }
+
+    final groups = component.groupRows?.call(rows) ?? {null: rows};
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -360,6 +410,80 @@ class _FormReviewState extends State<FormReview> {
             group.key,
             group.value,
           ),
+        if (component.submitLabel case final label?)
+          FormSubmitAction(label: label),
+      ],
+    );
+  }
+
+  /// Groups live rows by their field set index, preserving row order, and
+  /// renders each group with its field set name and a jump-back action.
+  /// Rows whose field has no field set index form an unnamed tail group.
+  List<Component> _editableGroups(
+    BuildContext context,
+    List<FormReviewRow> rows,
+    FormController? controller,
+  ) {
+    final names =
+        FormStructureScope.maybeOf(context)?.describe().fieldSetNames ??
+        const <String>[];
+    final byIndex = <int?, List<FormReviewRow>>{};
+    for (final row in rows) {
+      byIndex.putIfAbsent(row.field?.fieldSetIndex, () => []).add(row);
+    }
+    return [
+      for (final entry in byIndex.entries)
+        _editableGroup(context, entry.key, entry.value, names, controller),
+    ];
+  }
+
+  Component _editableGroup(
+    BuildContext context,
+    int? fieldSetIndex,
+    List<FormReviewRow> rows,
+    List<String> names,
+    FormController? controller,
+  ) {
+    final theme = TuiTheme.of(context);
+    final name = fieldSetIndex != null && fieldSetIndex < names.length
+        ? names[fieldSetIndex]
+        : null;
+    final header = name ?? (fieldSetIndex != null
+        ? 'Field set ${fieldSetIndex + 1}'
+        : null);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (fieldSetIndex != null)
+          Row(
+            children: [
+              if (header != null)
+                Text(
+                  header,
+                  style: TextStyle(
+                    color: theme.secondary,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              const SizedBox(width: 2),
+              FormAction(
+                label: component.editLabel,
+                surface: FormActionSurface.canvas,
+                onActivated: () =>
+                    controller?.setActiveFieldSet(fieldSetIndex, name),
+              ),
+            ],
+          )
+        else if (header != null)
+          Text(
+            header,
+            style: TextStyle(
+              color: theme.secondary,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        for (final row in rows)
+          (component.rowBuilder ?? _defaultRow)(context, row),
       ],
     );
   }

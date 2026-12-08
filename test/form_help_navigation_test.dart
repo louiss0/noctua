@@ -39,18 +39,16 @@ void main() {
     },
   );
 
-  test('paginated help groups fields by page title', () async {
+  test('paginated help groups fields by field set name', () async {
     await testNocterm('paginated form help', (tester) async {
       await tester.pumpComponent(
         PaginatedForm(
           onSubmit: (_) {},
-          pages: const [
-            FormPage(
-              title: 'Identity',
+          fieldSets: const [
+            FieldSet(name: 'Identity',
               children: [TestTextField(label: 'name')],
             ),
-            FormPage(
-              title: 'Contact',
+            FieldSet(name: 'Contact',
               children: [TestTextField(label: 'email')],
             ),
           ],
@@ -68,18 +66,18 @@ void main() {
   });
 
   test(
-    'rotating help lists entries and warns that switching is destructive',
+    'rotating help lists field sets and warns that switching is destructive',
     () async {
       await testNocterm('rotating form help', (tester) async {
         await tester.pumpComponent(
           RotatingForm(
             onSubmit: (_) {},
-            entries: const [
-              RotatingFormEntry(
+            fieldSets: const [
+              FieldSet(
                 name: 'Signup',
                 children: [TestTextField(label: 'email')],
               ),
-              RotatingFormEntry(
+              FieldSet(
                 name: 'Profile',
                 children: [TestTextField(label: 'display')],
               ),
@@ -95,7 +93,7 @@ void main() {
         expect(tester.terminalState.containsText('discards'), isTrue);
         expect(
           tester.terminalState.containsText(
-            'Submit emits only the active entry',
+            'Submit emits only the active field set',
           ),
           isTrue,
         );
@@ -111,13 +109,11 @@ void main() {
         await tester.pumpComponent(
           PaginatedForm(
             onSubmit: (_) {},
-            pages: const [
-              FormPage(
-                title: 'One',
+            fieldSets: const [
+              FieldSet(name: 'One',
                 children: [TestTextField(label: 'first')],
               ),
-              FormPage(
-                title: 'Two',
+              FieldSet(name: 'Two',
                 children: [TestTextField(label: 'second')],
               ),
             ],
@@ -193,12 +189,12 @@ void main() {
       await tester.pumpComponent(
         RotatingForm(
           onSubmit: (_) {},
-          entries: const [
-            RotatingFormEntry(
+          fieldSets: const [
+            FieldSet(
               name: 'One',
               children: [TestTextField(label: 'first')],
             ),
-            RotatingFormEntry(
+            FieldSet(
               name: 'Two',
               children: [TestTextField(label: 'second')],
             ),
@@ -227,13 +223,11 @@ void main() {
         PaginatedForm(
           vimNavigation: true,
           onSubmit: (_) {},
-          pages: const [
-            FormPage(
-              title: 'One',
+          fieldSets: const [
+            FieldSet(name: 'One',
               children: [TestTextField(label: 'first')],
             ),
-            FormPage(
-              title: 'Two',
+            FieldSet(name: 'Two',
               children: [TestTextField(label: 'second')],
             ),
           ],
@@ -445,9 +439,8 @@ void main() {
           PaginatedForm(
             structureTheme: theme,
             onSubmit: (_) {},
-            pages: const [
-              FormPage(
-                title: 'Identity',
+            fieldSets: const [
+              FieldSet(name: 'Identity',
                 children: [TestTextField(label: 'name')],
               ),
             ],
@@ -471,8 +464,8 @@ void main() {
           RotatingForm(
             structureTheme: theme,
             onSubmit: (_) {},
-            entries: const [
-              RotatingFormEntry(
+            fieldSets: const [
+              FieldSet(
                 name: 'Profile',
                 children: [TestTextField(label: 'name')],
               ),
@@ -529,12 +522,12 @@ void main() {
         RotatingForm(
           rotationEnabled: false,
           onSubmit: (_) {},
-          entries: const [
-            RotatingFormEntry(
+          fieldSets: const [
+            FieldSet(
               name: 'One',
               children: [TestTextField(label: 'first')],
             ),
-            RotatingFormEntry(
+            FieldSet(
               name: 'Two',
               children: [TestTextField(label: 'second')],
             ),

@@ -51,10 +51,10 @@ Component buildQuestionnaireForm({
   if (mode == 'paginated') {
     return PaginatedForm(
       onSubmit: onSubmit,
-      pages: [
-        FormPage(title: 'Profile', children: profileFields()),
-        FormPage(title: 'Preferences', children: preferencesFields()),
-        FormPage(title: 'Follow-up', children: followUpFields()),
+      fieldSets: [
+        FieldSet(name: 'Profile', children: profileFields()),
+        FieldSet(name: 'Preferences', children: preferencesFields()),
+        FieldSet(name: 'Follow-up', children: followUpFields()),
       ],
     );
   }

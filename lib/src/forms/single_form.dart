@@ -390,36 +390,41 @@ class _SingleFormState extends State<SingleForm> {
 
   @override
   Component build(BuildContext context) {
-    return FormScope(
-      controller: _controller,
-      child: FormStructureScope(
-        describe: () =>
-            const FormStructureDescription(kind: FormStructureKind.single),
-        navigateStructural: (_) => false,
-        child: FormInteractionShell(
-          controller: _controller,
-          navigationChord: component.navigationChord,
-          vimNavigation: component.vimNavigation,
-          leadingHelpSections: component.leadingHelpSections,
-          trailingHelpSections: component.trailingHelpSections,
-          fieldHelpHints: component.fieldHelpHints,
-          child: Focusable(
-            focused: true,
-            onKeyEvent: _handleRootKey,
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final theme = TuiTheme.of(context);
-                final boundedHeight = constraints.maxHeight.isFinite;
-                final formWidth = component.width.resolve(constraints.maxWidth);
-                return Align(
-                  alignment: Alignment.topCenter,
-                  child: SizedBox(
-                    width: formWidth,
-                    height: boundedHeight ? constraints.maxHeight : null,
-                    child: _buildStructure(theme, boundedHeight),
-                  ),
-                );
-              },
+    return FormSubmitScope(
+      submit: _submit,
+      child: FormScope(
+        controller: _controller,
+        child: FormStructureScope(
+          describe: () =>
+              const FormStructureDescription(kind: FormStructureKind.single),
+          navigateStructural: (_) => false,
+          child: FormInteractionShell(
+            controller: _controller,
+            navigationChord: component.navigationChord,
+            vimNavigation: component.vimNavigation,
+            leadingHelpSections: component.leadingHelpSections,
+            trailingHelpSections: component.trailingHelpSections,
+            fieldHelpHints: component.fieldHelpHints,
+            child: Focusable(
+              focused: true,
+              onKeyEvent: _handleRootKey,
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final theme = TuiTheme.of(context);
+                  final boundedHeight = constraints.maxHeight.isFinite;
+                  final formWidth = component.width.resolve(
+                    constraints.maxWidth,
+                  );
+                  return Align(
+                    alignment: Alignment.topCenter,
+                    child: SizedBox(
+                      width: formWidth,
+                      height: boundedHeight ? constraints.maxHeight : null,
+                      child: _buildStructure(theme, boundedHeight),
+                    ),
+                  );
+                },
+              ),
             ),
           ),
         ),

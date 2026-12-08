@@ -7,16 +7,17 @@ import '../core/form_help_hint.dart';
 import '../core/form_interaction.dart';
 import '../core/form_layout.dart';
 import '../core/form_scope.dart';
+import 'field_set.dart';
 
 /// The horizontal extent of a [PaginatedForm] within the available width.
 typedef PaginatedFormWidth = FormWidth;
 
-/// The fixed arrangement of a [PaginatedForm]'s header, page body, progress
-/// metadata, and pagination actions.
+/// The fixed arrangement of a [PaginatedForm]'s header, field set body,
+/// progress metadata, and pagination actions.
 ///
 /// A structural theme selects layout only; it carries no color palette or
 /// color-theme selection. Colors come from the ambient [TuiThemeData].
-enum PaginatedFormStructureTheme {
+enum PaginatedFormStructureTheme implements FormStructureTheme {
   /// A contained panel: rounded border, header, divided body, and a
   /// right-aligned action row.
   cardShell,
@@ -24,7 +25,8 @@ enum PaginatedFormStructureTheme {
   /// The lowest-emphasis treatment: rules and text on the unpainted canvas.
   minimal,
 
-  /// Page content on the canvas with progress metadata in a side panel.
+  /// Field set content on the canvas with progress metadata in a side
+  /// panel.
   summaryAside,
 
   /// Step nodes above the body with a bottom action toolbar band.
@@ -38,45 +40,42 @@ enum PaginatedFormStructureTheme {
   inverseBands,
 }
 
-/// One fixed page of a [PaginatedForm].
-class FormPage {
-  const FormPage({required this.title, required this.children, this.layout});
+/// One fixed field set of a [PaginatedForm].
+///
+/// Retained for source compatibility; use [FieldSet] directly.
+@Deprecated('Use FieldSet instead')
+class FormPage extends FieldSet {
+  const FormPage({required String title, required super.children, super.layout})
+    : super(name: title);
 
-  /// The visible page title.
-  final String title;
-
-  /// The page body, typically field components in display order.
-  final List<Component> children;
-
-  /// Optional body layout overriding the paginated form-level layout for
-  /// this page. Action alignment in an override is ignored because the
-  /// shell-wide Back/Next/Submit region must not jump as pages change.
-  final FormLayout? layout;
+  /// The visible field set name.
+  String get title => name;
 }
 
-/// A form that presents a fixed sequence of pages one at a time.
+/// A form that presents a fixed sequence of field sets one at a time.
 ///
-/// Every page stays mounted for the form's whole lifetime so component
-/// state survives page changes. Inactive pages are zero-sized and clipped:
-/// invisible, unfocusable, and unreachable during traversal, while their
-/// values remain part of the form's aggregate state. Back moves one page
-/// backward and is unavailable on the first page; Next moves one page
-/// forward; Submit is available on the final page and emits values from
-/// every page, including pages the user never visited. Page changes never
-/// validate, clear, emit, or transform values.
+/// Every field set stays mounted for the form's whole lifetime so
+/// component state survives field set changes. Inactive field sets are
+/// zero-sized and clipped: invisible, unfocusable, and unreachable during
+/// traversal, while their values remain part of the form's aggregate
+/// state. Back moves one field set backward and is unavailable on the
+/// first field set; Next moves one field set forward; Submit is
+/// available on the final field set and emits values from every field
+/// set, including field sets the user never visited. Field set changes
+/// never validate, clear, emit, or transform values.
 ///
 /// ### Basic usage
 ///
 /// ```dart
 /// PaginatedForm(
 ///   onSubmit: (values) => print(values),
-///   pages: const [
-///     FormPage(
-///       title: 'Account',
+///   fieldSets: const [
+///     FieldSet(
+///       name: 'Account',
 ///       children: [TextInput(label: 'username')],
 ///     ),
-///     FormPage(
-///       title: 'Contact',
+///     FieldSet(
+///       name: 'Contact',
 ///       children: [EmailInput(label: 'email')],
 ///     ),
 ///   ],
@@ -94,27 +93,28 @@ class FormPage {
 ///   nextLabel: 'Continue',
 ///   submitLabel: 'Finish setup',
 ///   onSubmit: (values) => print(values),
-///   pages: const [
-///     FormPage(title: 'Step 1', children: [TextInput(label: 'org')]),
-///     FormPage(title: 'Step 2', children: [CheckboxField(label: 'agree')]),
+///   fieldSets: const [
+///     FieldSet(name: 'Step 1', children: [TextInput(label: 'org')]),
+///     FieldSet(name: 'Step 2', children: [CheckboxField(label: 'agree')]),
 ///   ],
 /// );
 /// ```
 ///
 /// ### Layout and horizontal extent (`structureTheme`, `width`)
 ///
-/// [structureTheme] chooses how the header, page body, progress metadata, and
-/// actions are arranged (without setting colors), while [width] controls how
-/// much of the terminal width the centered form occupies:
+/// [structureTheme] chooses how the header, field set body, progress
+/// metadata, and actions are arranged (without setting colors), while
+/// [width] controls how much of the terminal width the centered form
+/// occupies. Each [FieldSet] may override both for its own step:
 ///
 /// ```dart
 /// PaginatedForm(
 ///   structureTheme: PaginatedFormStructureTheme.cardShell,
 ///   width: PaginatedFormWidth.wide,
 ///   onSubmit: (values) => print(values),
-///   pages: const [
-///     FormPage(title: 'Basics', children: [TextInput(label: 'name')]),
-///     FormPage(title: 'Confirm', children: [YesNoField(label: 'deploy')]),
+///   fieldSets: const [
+///     FieldSet(name: 'Basics', children: [TextInput(label: 'name')]),
+///     FieldSet(name: 'Confirm', children: [YesNoField(label: 'deploy')]),
 ///   ],
 /// );
 /// ```
@@ -122,8 +122,8 @@ class FormPage {
 /// ### External coordination (`controller`)
 ///
 /// Pass an externally owned [FormController] via [controller] to inspect the
-/// active page or read live field answers across pages (for example, to render
-/// a review step):
+/// active field set or read live field answers across field sets (for
+/// example, to render a review step):
 ///
 /// ```dart
 /// final controller = FormController();
@@ -131,16 +131,19 @@ class FormPage {
 /// PaginatedForm(
 ///   controller: controller,
 ///   onSubmit: (values) => print(values),
-///   pages: const [
-///     FormPage(title: 'Profile', children: [TextInput(label: 'name')]),
-///     FormPage(title: 'Review', children: [FormNote('Ready to submit.')]),
+///   fieldSets: const [
+///     FieldSet(name: 'Profile', children: [TextInput(label: 'name')]),
+///     FieldSet(name: 'Review', children: [FormNote('Ready to submit.')]),
 ///   ],
 /// );
 /// ```
 class PaginatedForm extends StatefulComponent {
   const PaginatedForm({
     super.key,
-    required this.pages,
+    List<FieldSet>? fieldSets,
+    @Deprecated('Use fieldSets')
+    // ignore: deprecated_member_use
+    List<FormPage>? pages,
     required this.onSubmit,
     this.submitLabel = 'Submit',
     this.backLabel = '< Back',
@@ -154,13 +157,17 @@ class PaginatedForm extends StatefulComponent {
     this.leadingHelpSections = const [],
     this.trailingHelpSections = const [],
     this.fieldHelpHints = const {},
-  });
+  }) : fieldSets = fieldSets ?? pages ?? const [],
+       assert(
+         fieldSets == null || pages == null,
+         'Provide either fieldSets or pages, not both',
+       );
 
-  /// The fixed page sequence in presentation order.
-  final List<FormPage> pages;
+  /// The fixed field set sequence in presentation order.
+  final List<FieldSet> fieldSets;
 
   /// Called with the fixed label-keyed submission map when Submit is
-  /// activated on the final page.
+  /// activated on the final field set.
   final void Function(Map<String, Object?> values) onSubmit;
 
   /// The visible label of the submit action.
@@ -179,8 +186,8 @@ class PaginatedForm extends StatefulComponent {
   /// The horizontal extent of the form within the available width.
   final PaginatedFormWidth width;
 
-  /// The structural arrangement of the form's header, page body, progress
-  /// metadata, and pagination actions.
+  /// The structural arrangement of the form's header, field set body,
+  /// progress metadata, and pagination actions.
   final PaginatedFormStructureTheme structureTheme;
 
   /// Form-level body layout default and shell action alignment.
@@ -209,8 +216,11 @@ class _PaginatedFormState extends State<PaginatedForm> {
   late final FormController _controller =
       component.controller ?? FormController();
 
-  var _pageIndex = 0;
+  var _fieldSetIndex = 0;
   var _elementActive = true;
+  late final List<String> _names;
+
+  FieldSet get _activeSet => component.fieldSets[_fieldSetIndex];
 
   @override
   void activate() {
@@ -227,12 +237,31 @@ class _PaginatedFormState extends State<PaginatedForm> {
   @override
   void initState() {
     super.initState();
+    final fieldSets = component.fieldSets;
+    if (fieldSets.isEmpty) {
+      throw ArgumentError.value(
+        fieldSets,
+        'fieldSets',
+        'PaginatedForm requires at least one field set',
+      );
+    }
+    _names = validateFieldSetNames(fieldSets, 'PaginatedForm');
+    for (final fieldSet in fieldSets) {
+      if (fieldSet.structureTheme is! PaginatedFormStructureTheme?) {
+        throw ArgumentError.value(
+          fieldSet.structureTheme,
+          'structureTheme',
+          'PaginatedForm field set "${fieldSet.name}" uses a structure '
+              'theme outside the PaginatedFormStructureTheme family',
+        );
+      }
+    }
     validateUniqueFormFieldLabels([
-      for (final page in component.pages) ...page.children,
+      for (final fieldSet in fieldSets) ...fieldSet.children,
     ]);
-    _pageIndex = _controller.activePageIndex.clamp(
+    _fieldSetIndex = _controller.activeFieldSetIndex.clamp(
       0,
-      component.pages.length - 1,
+      fieldSets.length - 1,
     );
     _controller.addListener(_handleControllerChange);
   }
@@ -244,40 +273,40 @@ class _PaginatedFormState extends State<PaginatedForm> {
   }
 
   void _handleControllerChange() {
-    final nextPage = _controller.activePageIndex.clamp(
+    final nextSet = _controller.activeFieldSetIndex.clamp(
       0,
-      component.pages.length - 1,
+      component.fieldSets.length - 1,
     );
-    if (nextPage != _pageIndex && mounted && _elementActive) {
-      setState(() => _pageIndex = nextPage);
+    if (nextSet != _fieldSetIndex && mounted && _elementActive) {
+      setState(() => _fieldSetIndex = nextSet);
     }
   }
 
-  bool get _isFirstPage => _pageIndex == 0;
-  bool get _isLastPage => _pageIndex == component.pages.length - 1;
+  bool get _isFirstPage => _fieldSetIndex == 0;
+  bool get _isLastPage => _fieldSetIndex == component.fieldSets.length - 1;
 
   String get _pageHeader =>
-      'Step ${_pageIndex + 1}/${component.pages.length}: '
-      '${component.pages[_pageIndex].title}';
+      'Step ${_fieldSetIndex + 1}/${component.fieldSets.length}: '
+      '${_names[_fieldSetIndex]}';
 
   String get _progressText {
-    final filled = '█' * (_pageIndex + 1);
-    final empty = '░' * (component.pages.length - _pageIndex - 1);
-    return '$filled$empty ${_pageIndex + 1}/${component.pages.length}';
+    final filled = '█' * (_fieldSetIndex + 1);
+    final empty = '░' * (component.fieldSets.length - _fieldSetIndex - 1);
+    return '$filled$empty ${_fieldSetIndex + 1}/${component.fieldSets.length}';
   }
 
   void _goToPage(int index) {
     setState(() {
-      _pageIndex = index.clamp(0, component.pages.length - 1);
+      _fieldSetIndex = index.clamp(0, component.fieldSets.length - 1);
     });
-    _controller.setActivePage(_pageIndex);
+    _controller.setActiveFieldSet(_fieldSetIndex);
   }
 
   bool _navigateStructural(int delta) {
-    final target = _pageIndex + delta;
+    final target = _fieldSetIndex + delta;
     if (target >= 0 &&
-        target < component.pages.length &&
-        target != _pageIndex) {
+        target < component.fieldSets.length &&
+        target != _fieldSetIndex) {
       _goToPage(target);
     }
     return true;
@@ -297,43 +326,47 @@ class _PaginatedFormState extends State<PaginatedForm> {
 
   @override
   Component build(BuildContext context) {
-    return FormScope(
-      controller: _controller,
-      child: FormStructureScope(
-        describe: () => FormStructureDescription(
-          kind: FormStructureKind.paginated,
-          pageTitles: [for (final page in component.pages) page.title],
-          activePageIndex: _pageIndex,
-        ),
-        navigateStructural: _navigateStructural,
-        child: FormInteractionShell(
-          controller: _controller,
-          navigationChord: component.navigationChord,
-          vimNavigation: component.vimNavigation,
-          leadingHelpSections: component.leadingHelpSections,
-          trailingHelpSections: component.trailingHelpSections,
-          fieldHelpHints: component.fieldHelpHints,
-          child: Focusable(
-            focused: true,
-            onKeyEvent: _handleRootKey,
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final theme = TuiTheme.of(context);
-                final boundedHeight = constraints.maxHeight.isFinite;
-                final formWidth = component.width.resolve(constraints.maxWidth);
-                return Align(
-                  alignment: Alignment.topCenter,
-                  child: SizedBox(
-                    width: formWidth,
-                    height: boundedHeight ? constraints.maxHeight : null,
-                    child: _buildStructure(
-                      theme,
+    return FormSubmitScope(
+      submit: _submit,
+      child: FormScope(
+        controller: _controller,
+        child: FormStructureScope(
+          describe: () => FormStructureDescription(
+            kind: FormStructureKind.paginated,
+            fieldSetNames: List.unmodifiable(_names),
+            activeFieldSetIndex: _fieldSetIndex,
+          ),
+          navigateStructural: _navigateStructural,
+          child: FormInteractionShell(
+            controller: _controller,
+            navigationChord: component.navigationChord,
+            vimNavigation: component.vimNavigation,
+            leadingHelpSections: component.leadingHelpSections,
+            trailingHelpSections: component.trailingHelpSections,
+            fieldHelpHints: component.fieldHelpHints,
+            child: Focusable(
+              focused: true,
+              onKeyEvent: _handleRootKey,
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final theme = TuiTheme.of(context);
+                  final boundedHeight = constraints.maxHeight.isFinite;
+                  final width = _activeSet.width ?? component.width;
+                  final formWidth = width.resolve(constraints.maxWidth);
+                  return Align(
+                    alignment: Alignment.topCenter,
+                    child: SizedBox(
                       width: formWidth,
-                      boundedHeight: boundedHeight,
+                      height: boundedHeight ? constraints.maxHeight : null,
+                      child: _buildStructure(
+                        theme,
+                        width: formWidth,
+                        boundedHeight: boundedHeight,
+                      ),
                     ),
-                  ),
-                );
-              },
+                  );
+                },
+              ),
             ),
           ),
         ),
@@ -346,7 +379,8 @@ class _PaginatedFormState extends State<PaginatedForm> {
     required double width,
     required bool boundedHeight,
   }) {
-    return switch (component.structureTheme) {
+    return switch (_activeSet.structureTheme as PaginatedFormStructureTheme? ??
+        component.structureTheme) {
       PaginatedFormStructureTheme.cardShell => _cardShell(theme, boundedHeight),
       PaginatedFormStructureTheme.minimal => _minimal(theme, boundedHeight),
       PaginatedFormStructureTheme.summaryAside => _summaryAside(
@@ -481,8 +515,8 @@ class _PaginatedFormState extends State<PaginatedForm> {
                 ),
                 Text(_progressText, style: TextStyle(color: theme.secondary)),
                 const SizedBox(height: 1),
-                for (var i = 0; i < component.pages.length; i++)
-                  _summaryStep(theme, i, component.pages[i].title),
+                for (var i = 0; i < _names.length; i++)
+                  _summaryStep(theme, i, _names[i]),
                 const SizedBox(height: 1),
               ],
             ),
@@ -503,9 +537,9 @@ class _PaginatedFormState extends State<PaginatedForm> {
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                for (var i = 0; i < component.pages.length; i++) ...[
-                  _stepperNode(theme, i, component.pages[i].title),
-                  if (i < component.pages.length - 1)
+                for (var i = 0; i < _names.length; i++) ...[
+                  _stepperNode(theme, i, _names[i]),
+                  if (i < _names.length - 1)
                     Text(' ─ ', style: TextStyle(color: theme.outline)),
                 ],
               ],
@@ -565,7 +599,7 @@ class _PaginatedFormState extends State<PaginatedForm> {
             style: BoxBorderStyle.double,
           ),
           title: BorderTitle(
-            text: ' STEP ${_pageIndex + 1}/${component.pages.length} ',
+            text: ' STEP ${_fieldSetIndex + 1}/${component.fieldSets.length} ',
             alignment: TitleAlignment.center,
             style: TextStyle(color: theme.primary, fontWeight: FontWeight.bold),
           ),
@@ -653,7 +687,7 @@ class _PaginatedFormState extends State<PaginatedForm> {
     return Expanded(child: content);
   }
 
-  /// Page bodies use the same bounded-column contract as
+  /// Field set bodies use the same bounded-column contract as
   /// [SingleForm]: no internal scrolling, so flex children such as
   /// [Spacer] or [Expanded] lay out exactly as they would in a single
   /// form, and oversized content is the host layout's responsibility.
@@ -665,26 +699,41 @@ class _PaginatedFormState extends State<PaginatedForm> {
   }
 
   Component _pagesColumn(bool boundedHeight) {
-    final pages = component.pages;
+    final fieldSets = component.fieldSets;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        for (var i = 0; i < pages.length; i++)
-          _page(i, pages[i], boundedHeight: boundedHeight),
+        for (var i = 0; i < fieldSets.length; i++)
+          _fieldSet(i, fieldSets[i], boundedHeight: boundedHeight),
       ],
     );
   }
 
-  /// Wraps a page body so the active page receives the body's bounded
-  /// height while inactive pages stay mounted at zero size.
+  /// Wraps a field set body so the active set receives the body's bounded
+  /// height while inactive sets stay mounted at zero size.
   ///
   /// The wrapper types never change between active and inactive states:
   /// [Flexible] and [SizedBox] update their arguments in place, so field
-  /// state survives page changes. Only the flex factor and [SizedBox]
-  /// dimensions vary — a zero flex factor makes the inactive page a
-  /// non-flex child that sizes to its zero [SizedBox].
-  Component _page(int index, FormPage page, {required bool boundedHeight}) {
-    final active = index == _pageIndex;
+  /// state survives field set changes. Only the flex factor and
+  /// [SizedBox] dimensions vary — a zero flex factor makes the inactive
+  /// set a non-flex child that sizes to its zero [SizedBox].
+  ///
+  /// A set's ambient theme override wraps only its own body; inactive
+  /// sets are zero-sized and invisible either way.
+  Component _fieldSet(
+    int index,
+    FieldSet fieldSet, {
+    required bool boundedHeight,
+  }) {
+    final active = index == _fieldSetIndex;
+    Component body = FormBodyLayout(
+      layout: fieldSet.layout ?? component.layout,
+      children: fieldSet.children,
+    );
+    final setTheme = fieldSet.theme;
+    if (setTheme != null) {
+      body = TuiTheme(data: setTheme, child: body);
+    }
     return Flexible(
       flex: boundedHeight && active ? 1 : 0,
       fit: FlexFit.tight,
@@ -692,13 +741,7 @@ class _PaginatedFormState extends State<PaginatedForm> {
         width: active ? null : 0,
         height: active ? null : 0,
         child: ClipRect(
-          child: FormPageScope(
-            index: index,
-            child: FormBodyLayout(
-              layout: page.layout ?? component.layout,
-              children: page.children,
-            ),
-          ),
+          child: FieldSetScope(index: index, child: body),
         ),
       ),
     );
@@ -724,16 +767,16 @@ class _PaginatedFormState extends State<PaginatedForm> {
     );
   }
 
-  Component _summaryStep(TuiThemeData theme, int index, String title) {
-    final active = index == _pageIndex;
-    final complete = index < _pageIndex;
+  Component _summaryStep(TuiThemeData theme, int index, String name) {
+    final active = index == _fieldSetIndex;
+    final complete = index < _fieldSetIndex;
     final marker = active
         ? '●'
         : complete
         ? '✓'
         : '○';
     return Text(
-      '$marker $title',
+      '$marker $name',
       style: TextStyle(
         color: active
             ? theme.primary
@@ -747,9 +790,9 @@ class _PaginatedFormState extends State<PaginatedForm> {
     );
   }
 
-  Component _stepperNode(TuiThemeData theme, int index, String title) {
-    final active = index == _pageIndex;
-    final complete = index < _pageIndex;
+  Component _stepperNode(TuiThemeData theme, int index, String name) {
+    final active = index == _fieldSetIndex;
+    final complete = index < _fieldSetIndex;
     final color = active
         ? theme.primary
         : complete
@@ -762,7 +805,7 @@ class _PaginatedFormState extends State<PaginatedForm> {
       ),
       padding: const EdgeInsets.symmetric(horizontal: 1),
       child: Text(
-        '${index + 1} $title',
+        '${index + 1} $name',
         style: TextStyle(
           color: active ? theme.onPrimary : color,
           backgroundColor: active ? theme.primary : null,
@@ -825,7 +868,7 @@ class _PaginatedFormState extends State<PaginatedForm> {
           focusableWhen: () => !_isFirstPage,
           onActivated: () {
             if (!_isFirstPage) {
-              _goToPage(_pageIndex - 1);
+              _goToPage(_fieldSetIndex - 1);
             }
           },
         ),
@@ -837,8 +880,11 @@ class _PaginatedFormState extends State<PaginatedForm> {
     FormActionSurface surface = FormActionSurface.surface,
   }) {
     if (_isLastPage) {
+      if (_activeSet.ownsSubmitAction) {
+        return const SizedBox.shrink();
+      }
       return FormAction(
-        label: component.submitLabel,
+        label: _activeSet.submitLabel ?? component.submitLabel,
         primary: true,
         surface: surface,
         onActivated: _submit,
@@ -848,7 +894,7 @@ class _PaginatedFormState extends State<PaginatedForm> {
       label: component.nextLabel,
       primary: true,
       surface: surface,
-      onActivated: () => _goToPage(_pageIndex + 1),
+      onActivated: () => _goToPage(_fieldSetIndex + 1),
     );
   }
 }

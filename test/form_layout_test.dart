@@ -103,7 +103,7 @@ void main() {
   );
 
   test('paginated form-level spacing applies and page overrides win', () async {
-    Future<int> gapFor(FormPage secondPage) async {
+    Future<int> gapFor(FieldSet secondSet) async {
       var gap = -1;
       await testNocterm('paginated layout spacing', size: const Size(80, 24), (
         tester,
@@ -112,10 +112,9 @@ void main() {
           PaginatedForm(
             layout: const FormLayout(spacing: null),
             onSubmit: (_) {},
-            pages: [
-              secondPage,
-              const FormPage(
-                title: 'Other',
+            fieldSets: [
+              secondSet,
+              const FieldSet(name: 'Other',
                 children: [TestTextField(label: 'other')],
               ),
             ],
@@ -129,8 +128,7 @@ void main() {
     }
 
     final inherited = await gapFor(
-      const FormPage(
-        title: 'Main',
+      const FieldSet(name: 'Main',
         children: [
           TestTextField(label: 'first'),
           TestTextField(label: 'second'),
@@ -140,8 +138,7 @@ void main() {
     expect(inherited, 2);
 
     final overridden = await gapFor(
-      const FormPage(
-        title: 'Main',
+      const FieldSet(name: 'Main',
         layout: FormLayout(spacing: 2),
         children: [
           TestTextField(label: 'first'),
@@ -162,9 +159,8 @@ void main() {
           PaginatedForm(
             layout: FormLayout(verticalAlignment: alignment),
             onSubmit: (_) {},
-            pages: const [
-              FormPage(
-                title: 'Main',
+            fieldSets: const [
+              FieldSet(name: 'Main',
                 children: [TestTextField(label: 'first')],
               ),
             ],
@@ -191,13 +187,11 @@ void main() {
             structureTheme: PaginatedFormStructureTheme.stepperHeader,
             layout: const FormLayout(actionAlignment: MainAxisAlignment.end),
             onSubmit: (_) {},
-            pages: const [
-              FormPage(
-                title: 'One',
+            fieldSets: const [
+              FieldSet(name: 'One',
                 children: [TestTextField(label: 'first')],
               ),
-              FormPage(
-                title: 'Two',
+              FieldSet(name: 'Two',
                 children: [TestTextField(label: 'second')],
               ),
             ],
@@ -220,8 +214,8 @@ void main() {
         await tester.pumpComponent(
           RotatingForm(
             onSubmit: (_) {},
-            entries: const [
-              RotatingFormEntry(
+            fieldSets: const [
+              FieldSet(
                 name: 'Main',
                 layout: FormLayout(
                   spacing: null,
@@ -258,12 +252,12 @@ void main() {
                 actionAlignment: MainAxisAlignment.start,
               ),
               onSubmit: (_) {},
-              entries: const [
-                RotatingFormEntry(
+              fieldSets: const [
+                FieldSet(
                   name: 'One',
                   children: [TestTextField(label: 'first')],
                 ),
-                RotatingFormEntry(
+                FieldSet(
                   name: 'Two',
                   children: [TestTextField(label: 'second')],
                 ),

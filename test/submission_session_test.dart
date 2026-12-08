@@ -53,8 +53,8 @@ void main() {
             valuesFor: (submission) => submission.values,
             builder: (submit) => RotatingForm(
               onSubmit: submit,
-              entries: const [
-                RotatingFormEntry(
+              fieldSets: const [
+                FieldSet(
                   name: 'Profile',
                   children: [
                     TextInput(label: 'display name'),
