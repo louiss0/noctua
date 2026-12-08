@@ -1,4 +1,4 @@
-# Releasing vesper
+# Releasing noctua
 
 Releases are published to [pub.dev](https://pub.dev) by the
 `.github/workflows/publish.yml` GitHub Actions workflow, which runs when a
@@ -20,10 +20,10 @@ These steps must be done once by a human with the right accounts:
    account that should own the package.
 
 2. **Enable automated publishing on pub.dev.** Go to
-   `pub.dev/packages/vesper/admin`, find **Automated publishing**, and enable
+   `pub.dev/packages/noctua/admin`, find **Automated publishing**, and enable
    publishing from GitHub Actions with:
 
-   - Repository: `louiss0/vesper`
+   - Repository: `louiss0/noctua`
    - Tag pattern: `v{{version}}`
 
 3. *(Recommended)* **Add tag protection rules** on GitHub so only maintainers

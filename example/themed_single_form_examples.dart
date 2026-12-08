@@ -1,8 +1,8 @@
 import 'dart:io';
 
 import 'package:nocterm/nocterm.dart';
-import 'package:vesper/vesper.dart';
-import 'package:vesper/themes.dart' as certified;
+import 'package:noctua/noctua.dart';
+import 'package:noctua/themes.dart' as certified;
 
 import 'submission_session.dart';
 

@@ -1,6 +1,6 @@
 import 'package:nocterm/nocterm.dart';
 import 'package:test/test.dart';
-import 'package:vesper/vesper.dart';
+import 'package:noctua/noctua.dart';
 
 import '../example/submission_session.dart';
 

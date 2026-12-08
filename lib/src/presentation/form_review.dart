@@ -13,7 +13,7 @@ typedef FormReviewValueFormatter = String? Function(
 );
 
 /// Builds one review row. Row construction is public so applications can
-/// replace layout completely without copying Vesper internals.
+/// replace layout completely without copying Noctua internals.
 typedef FormReviewRowBuilder = Component Function(
   BuildContext context,
   FormReviewRow row,
@@ -63,7 +63,7 @@ final class FormReviewRow {
 /// The live default constructor reads the enclosing form's ordered field
 /// views and therefore reflects exactly what a submission snapshot would
 /// contain at that moment. It imposes no navigation workflow: hosts place it
-/// in a page, entry, panel, or custom screen. [FormReview.fixed] reuses the
+/// in a field set, panel, or custom screen. [FormReview.fixed] reuses the
 /// same row presentation for a submission map captured earlier.
 class FormReview extends StatefulComponent {
   const FormReview({
@@ -179,7 +179,7 @@ class FormReview extends StatefulComponent {
   /// Optional group presentation seam.
   final FormReviewGroupBuilder? groupBuilder;
 
-  /// Context text such as the active rotating entry name.
+  /// Context text such as the active field set name.
   final String? contextLabel;
 
   /// Labels treated as sensitive when no live field metadata is available,

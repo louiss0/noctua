@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:nocterm/nocterm.dart';
-import 'package:vesper/vesper.dart';
+import 'package:noctua/noctua.dart';
 
 import 'submission_session.dart';
 
@@ -33,7 +33,7 @@ TuiThemeData? rotatingColorThemeForName(String name) {
 /// Builds the example app for a structural theme, width state, and ambient
 /// color theme.
 ///
-/// The entries demonstrate the per-entry overrides: Preferences rearranges
+/// The field sets demonstrate the per-field-set overrides: Preferences rearranges
 /// the shell to [RotatingFormStructureTheme.inverseBands] at compact width
 /// with its own Submit label, and Security wraps only its own body in a
 /// different ambient [TuiThemeData].

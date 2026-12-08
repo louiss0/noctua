@@ -1,6 +1,6 @@
 import 'package:nocterm/nocterm.dart'
     show KeyboardEvent, LogicalKey, testNocterm;
-import 'package:vesper/vesper.dart';
+import 'package:noctua/noctua.dart';
 import 'package:test/test.dart';
 
 import 'test_fields.dart';
@@ -54,7 +54,7 @@ void main() {
       expect(controller.snapshot().keys.toList(), ['zeta', 'alpha', 'mid']);
     });
 
-    test('actions do not contribute answer entries', () {
+    test('actions do not contribute answer field sets', () {
       final controller = FormController();
       controller.registerField('answer', () => 1);
       controller.registerAction();
@@ -129,7 +129,7 @@ void main() {
       expect(controller.isFocused(three), isTrue);
     });
 
-    test('skips participants on inactive pages', () {
+    test('skips participants on inactive field sets', () {
       final controller = FormController();
       final pageZero = controller.registerField(
         'zero',
@@ -141,33 +141,36 @@ void main() {
 
       expect(controller.isFocused(pageZero), isTrue);
       controller.moveFocus(1);
-      // page-1 field is inactive on page 0, so focus skips to the action.
+      // field-set-1 field is inactive on field set 0, so focus skips to the action.
       expect(controller.isFocused(action), isTrue);
     });
 
-    test('changing the active page focuses the first participant of it', () {
-      final controller = FormController();
-      controller.registerField('zero', () => null, fieldSetIndex: 0);
-      final pageOne = controller.registerField(
-        'one',
-        () => null,
-        fieldSetIndex: 1,
-      );
-      controller.registerAction();
+    test(
+      'changing the active field set focuses the first participant of it',
+      () {
+        final controller = FormController();
+        controller.registerField('zero', () => null, fieldSetIndex: 0);
+        final pageOne = controller.registerField(
+          'one',
+          () => null,
+          fieldSetIndex: 1,
+        );
+        controller.registerAction();
 
-      controller.setActiveFieldSet(1);
-      expect(controller.activeFieldSetIndex, 1);
-      expect(controller.isFocused(pageOne), isTrue);
-    });
+        controller.setActiveFieldSet(1);
+        expect(controller.activeFieldSetIndex, 1);
+        expect(controller.isFocused(pageOne), isTrue);
+      },
+    );
 
-    test('pageless participants are active on every page', () {
+    test('pageless participants are active on every field set', () {
       final controller = FormController();
       controller.registerField('zero', () => null, fieldSetIndex: 0);
       final action = controller.registerAction();
 
       controller.setActiveFieldSet(1);
       controller.moveFocus(1);
-      // No fields exist on page 1, so traversal falls back to the action.
+      // No fields exist on field set 1, so traversal falls back to the action.
       expect(controller.isFocused(action), isTrue);
     });
 
@@ -213,8 +216,10 @@ void main() {
       },
     );
 
-    test('revealField activates the target page and focuses the field in PaginatedForm', () async {
-      await testNocterm('revealField paginated page switch', (tester) async {
+    test('revealField activates the target field set and focuses the field in PaginatedForm', () async {
+      await testNocterm('revealField paginated field set switch', (
+        tester,
+      ) async {
         final controller = FormController();
         await tester.pumpComponent(
           PaginatedForm(
@@ -236,14 +241,14 @@ void main() {
           ),
         );
 
-        // Move to page 2.
+        // Move to field set 2.
         await tester.sendTab(); // username -> email
         await tester.sendTab(); // email -> Next >
-        await tester.sendEnter(); // -> page 2
+        await tester.sendEnter(); // -> field set 2
         await tester.pump();
         expect(tester.terminalState.containsText('Step 2/2: Confirm'), isTrue);
 
-        // Reveal 'email' on page 1.
+        // Reveal 'email' on field set 1.
         expect(controller.revealField('email'), isTrue);
         await tester.pump();
         expect(tester.terminalState.containsText('Step 1/2: Account'), isTrue);
@@ -379,39 +384,33 @@ void main() {
       },
     );
 
-    test(
-      'inactive paginated pages remain introspectable in registration order',
-      () async {
-        await testNocterm('paginated introspection', (tester) async {
-          final controller = FormController();
-          await tester.pumpComponent(
-            PaginatedForm(
-              controller: controller,
-              onSubmit: (_) {},
-              fieldSets: const [
-                FieldSet(
-                  name: 'One',
-                  children: [TestTextField(label: 'first')],
-                ),
-                FieldSet(
-                  name: 'Two',
-                  children: [TestTextField(label: 'second')],
-                ),
-              ],
-            ),
-          );
+    test('inactive paginated field sets remain introspectable in registration order', () async {
+      await testNocterm('paginated introspection', (tester) async {
+        final controller = FormController();
+        await tester.pumpComponent(
+          PaginatedForm(
+            controller: controller,
+            onSubmit: (_) {},
+            fieldSets: const [
+              FieldSet(
+                name: 'One',
+                children: [TestTextField(label: 'first')],
+              ),
+              FieldSet(
+                name: 'Two',
+                children: [TestTextField(label: 'second')],
+              ),
+            ],
+          ),
+        );
 
-          expect(controller.fieldViews.map((view) => view.label), [
-            'first',
-            'second',
-          ]);
-          expect(controller.fieldViews.map((view) => view.fieldSetIndex), [
-            0,
-            1,
-          ]);
-          expect(controller.snapshot().keys, ['first', 'second']);
-        });
-      },
-    );
+        expect(controller.fieldViews.map((view) => view.label), [
+          'first',
+          'second',
+        ]);
+        expect(controller.fieldViews.map((view) => view.fieldSetIndex), [0, 1]);
+        expect(controller.snapshot().keys, ['first', 'second']);
+      });
+    });
   });
 }

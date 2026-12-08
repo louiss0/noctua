@@ -1,5 +1,5 @@
 import 'package:nocterm/nocterm.dart';
-import 'package:vesper/vesper.dart';
+import 'package:noctua/noctua.dart';
 
 import 'submission_session.dart';
 
@@ -7,7 +7,7 @@ import 'submission_session.dart';
 Future<void> main() async {
   await runApp(
     NoctermApp(
-      title: 'Vesper',
+      title: 'Noctua',
       theme: TuiThemeData.dark,
       child: SubmissionWorkflow<Map<String, Object?>, String, String>(
         validatingMessage: 'Checking answers...',

@@ -1,5 +1,5 @@
 import 'package:nocterm/nocterm.dart';
-import 'package:vesper/vesper.dart';
+import 'package:noctua/noctua.dart';
 
 /// Small test-only field fixture: a single-line text field that owns its
 /// answer state, appends typed characters, and preserves exact text.

@@ -1,5 +1,5 @@
 import 'package:nocterm/nocterm.dart';
-import 'package:vesper/vesper.dart';
+import 'package:noctua/noctua.dart';
 import 'package:test/test.dart';
 
 import '../example/questionnaire_example.dart';
@@ -168,7 +168,7 @@ void main() {
       });
     });
 
-    test('inactive pages cannot receive focus', () async {
+    test('inactive field sets cannot receive focus', () async {
       await testNocterm('acceptance inactive focus', (tester) async {
         await tester.pumpComponent(
           PaginatedForm(
@@ -190,7 +190,7 @@ void main() {
         expect(inactiveField.isFocused, isFalse);
 
         // Page one's traversal cycle is only name -> Next -> name. Cycling
-        // repeatedly must never land on the checkbox mounted on page two.
+        // repeatedly must never land on the checkbox mounted on field set two.
         for (var i = 0; i < 6; i++) {
           await tester.sendTab();
           expect(inactiveField.isFocused, isFalse);
@@ -198,52 +198,47 @@ void main() {
       });
     });
 
-    test(
-      'final submission includes every page including unvisited field values',
-      () async {
-        await testNocterm('acceptance full pagination emission', (
-          tester,
-        ) async {
-          Map<String, Object?>? submitted;
-          await tester.pumpComponent(
-            PaginatedForm(
-              onSubmit: (values) => submitted = values,
-              fieldSets: const [
-                FieldSet(
-                  name: 'Identity',
-                  children: [TextInput(label: 'name')],
-                ),
-                FieldSet(
-                  name: 'Contact',
-                  children: [
-                    EmailInput(label: 'email', initialValue: 'unset@example'),
-                    CheckboxField(label: 'newsletter', initialValue: true),
-                  ],
-                ),
-              ],
-            ),
-          );
+    test('final submission includes every field set including unvisited field values', () async {
+      await testNocterm('acceptance full pagination emission', (tester) async {
+        Map<String, Object?>? submitted;
+        await tester.pumpComponent(
+          PaginatedForm(
+            onSubmit: (values) => submitted = values,
+            fieldSets: const [
+              FieldSet(
+                name: 'Identity',
+                children: [TextInput(label: 'name')],
+              ),
+              FieldSet(
+                name: 'Contact',
+                children: [
+                  EmailInput(label: 'email', initialValue: 'unset@example'),
+                  CheckboxField(label: 'newsletter', initialValue: true),
+                ],
+              ),
+            ],
+          ),
+        );
 
-          await tester.enterText('Ada');
-          // name -> Next, activate it. On page two focus starts on email;
-          // leave both page-two fields untouched and move email -> checkbox
-          // -> Back -> Submit.
-          await tester.sendTab();
-          await tester.sendEnter();
-          await tester.sendTab();
-          await tester.sendTab();
-          await tester.sendTab();
-          await tester.sendEnter();
+        await tester.enterText('Ada');
+        // name -> Next, activate it. On field set two focus starts on email;
+        // leave both field-set-two fields untouched and move email -> checkbox
+        // -> Back -> Submit.
+        await tester.sendTab();
+        await tester.sendEnter();
+        await tester.sendTab();
+        await tester.sendTab();
+        await tester.sendTab();
+        await tester.sendEnter();
 
-          expect(submitted, {
-            'name': 'Ada',
-            'email': 'unset@example',
-            'newsletter': true,
-          });
-          expect(submitted!.keys.toList(), ['name', 'email', 'newsletter']);
+        expect(submitted, {
+          'name': 'Ada',
+          'email': 'unset@example',
+          'newsletter': true,
         });
-      },
-    );
+        expect(submitted!.keys.toList(), ['name', 'email', 'newsletter']);
+      });
+    });
 
     test('forms emit without validation', () async {
       await testNocterm('acceptance no validation gate', (tester) async {

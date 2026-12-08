@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:nocterm/nocterm.dart';
 import 'package:test/test.dart';
-import 'package:vesper/vesper.dart';
+import 'package:noctua/noctua.dart';
 
 Future<void> settle(NoctermTester tester) async {
   await Future<void>.delayed(Duration.zero);
@@ -249,7 +249,7 @@ void main() {
   });
 
   test(
-    'a destructive rotating entry switch clears entry-scoped feedback',
+    'a destructive rotating field set switch clears field set-scoped feedback',
     () async {
       await testNocterm('rotating feedback abandonment', (tester) async {
         await tester.pumpComponent(
@@ -264,7 +264,7 @@ void main() {
                 return const ValidationFailure([
                   ValidationIssue(
                     label: 'name',
-                    message: 'entry name required',
+                    message: 'field set name required',
                   ),
                 ]);
               }
@@ -294,7 +294,7 @@ void main() {
         await tester.sendEnter();
         await settle(tester);
         expect(
-          tester.terminalState.containsText('entry name required'),
+          tester.terminalState.containsText('field set name required'),
           isTrue,
         );
 
@@ -304,7 +304,7 @@ void main() {
 
         expect(tester.terminalState.containsText(' Second '), isTrue);
         expect(
-          tester.terminalState.containsText('entry name required'),
+          tester.terminalState.containsText('field set name required'),
           isFalse,
         );
       });

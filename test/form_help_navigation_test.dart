@@ -1,6 +1,6 @@
 import 'package:nocterm/nocterm.dart';
 import 'package:test/test.dart';
-import 'package:vesper/vesper.dart';
+import 'package:noctua/noctua.dart';
 
 import 'test_fields.dart';
 
@@ -188,7 +188,7 @@ void main() {
     },
   );
 
-  test('navigation mode rotates entries with wrapping', () async {
+  test('navigation mode rotates field sets with wrapping', () async {
     await testNocterm('rotating navigation mode', (tester) async {
       await tester.pumpComponent(
         RotatingForm(
@@ -259,7 +259,7 @@ void main() {
   });
 
   test('unhandled escape enters navigation mode only when vim navigation is enabled', () async {
-    await testNocterm('vim escape navigation entry', (tester) async {
+    await testNocterm('vim escape navigation activation', (tester) async {
       await tester.pumpComponent(
         SingleForm(
           vimNavigation: true,
@@ -292,7 +292,7 @@ void main() {
   });
 
   test(
-    'a focused control consumes escape before vim navigation mode entry',
+    'a focused control consumes escape before vim navigation mode activation',
     () async {
       await testNocterm('vim escape control precedence', (tester) async {
         await tester.pumpComponent(

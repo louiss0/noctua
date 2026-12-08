@@ -39,14 +39,14 @@ void main() {
     });
   });
 
-  test('width and page-position state cycle explicitly', () async {
+  test('width and step-position state cycle explicitly', () async {
     await testNocterm('multistep layout state', size: const Size(100, 30), (
       tester,
     ) async {
       await tester.pumpComponent(const MultistepLayoutVisualsPrototype());
 
       expect(tester.terminalState.containsText('wide 80%'), isTrue);
-      expect(tester.terminalState.containsText('page middle'), isTrue);
+      expect(tester.terminalState.containsText('step middle'), isTrue);
 
       await tester.sendKeyEvent(
         const KeyboardEvent(logicalKey: LogicalKey.keyW),
@@ -64,7 +64,7 @@ void main() {
         const KeyboardEvent(logicalKey: LogicalKey.keyP),
       );
       await tester.pump();
-      expect(tester.terminalState.containsText('page last'), isTrue);
+      expect(tester.terminalState.containsText('step last'), isTrue);
       expect(tester.terminalState.containsText('Submit'), isTrue);
     });
   });

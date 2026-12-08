@@ -1,5 +1,5 @@
 import 'package:nocterm/nocterm.dart';
-import 'package:vesper/vesper.dart';
+import 'package:noctua/noctua.dart';
 import 'package:test/test.dart';
 
 void main() {
@@ -30,7 +30,7 @@ void main() {
     test(
       'is blank standalone, types digits, and auto-advances segments',
       () async {
-        await testNocterm('date segmented entry', (tester) async {
+        await testNocterm('date segmented input', (tester) async {
           await tester.pumpComponent(const DateField(label: 'birth date'));
           final state = tester.findState<DateFieldState>();
 

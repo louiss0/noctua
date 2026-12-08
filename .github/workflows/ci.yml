@@ -1,0 +1,62 @@
+# Continuous checks for every push to main and every pull request.
+#
+# Mirrors the verification contract in AGENTS.md: static analysis, the
+# full test suite (which includes the glossary vocabulary check), and a
+# compile of every executable example so broken examples cannot merge.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    name: Analyze, test, compile examples
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dart-lang/setup-dart@v1
+
+      - name: Install dependencies
+        run: dart pub get
+
+      - name: Static analysis
+        run: dart analyze
+
+      - name: Tests
+        run: dart test
+
+      - name: Compile executable examples
+        run: |
+          set -euo pipefail
+          for f in example/*.dart; do
+            grep -lq 'main(' "$f" || continue
+            echo "Compiling $f"
+            dart compile exe "$f" -o "/tmp/$(basename "$f" .dart)"
+          done
+
+  api:
+    name: Public API compatibility
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dart-lang/setup-dart@v1
+
+      - name: Install dependencies
+        run: dart pub get
+
+      - name: Resolve latest published noctua version
+        id: latest
+        run: |
+          VERSION=$(curl -s https://pub.dev/api/packages/noctua | jq -r '.latest.version // empty')
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      # Skips until noctua has a published release to compare against.
+      - name: Diff public API against latest release
+        if: steps.latest.outputs.version != ''
+        run: |
+          dart pub global activate dart_apitool
+          dart-apitool diff --old "pub://noctua/${{ steps.latest.outputs.version }}" --new .

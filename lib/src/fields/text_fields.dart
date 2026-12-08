@@ -95,7 +95,7 @@ abstract class _TextInputBase extends StatefulFormField {
 /// ### Pre-filled seed text (`initialValue`)
 ///
 /// ```dart
-/// const TextInput(label: 'project name', initialValue: 'vesper-cli');
+/// const TextInput(label: 'project name', initialValue: 'noctua-cli');
 /// ```
 ///
 /// ### Empty-field hint (`placeholder`)
@@ -245,7 +245,7 @@ class SearchInput extends _TextInputBase {
 
 /// A semantic single-line email field.
 ///
-/// Vesper is not a validation framework: this component preserves exactly
+/// Noctua is not a validation framework: this component preserves exactly
 /// what was typed and leaves address validation to the consuming application.
 ///
 /// ### Basic usage

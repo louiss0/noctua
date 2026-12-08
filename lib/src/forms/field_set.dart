@@ -16,7 +16,7 @@ abstract interface class FormStructureTheme {}
 /// One named, independently aggregated body of field components and
 /// presentation children, shared by [PaginatedForm] and [RotatingForm].
 ///
-/// [name] identifies the set in page headers, the rotating name strip,
+/// [name] identifies the set in step headers, the rotating name strip,
 /// [RotatingFormSubmission.formName], and [RotatingFormChange.activeName].
 /// Names are trimmed before display and comparison, so surrounding
 /// whitespace is ignored; names must be nonblank and unique within a form.

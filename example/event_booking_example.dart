@@ -1,5 +1,5 @@
 import 'package:nocterm/nocterm.dart';
-import 'package:vesper/vesper.dart';
+import 'package:noctua/noctua.dart';
 
 import 'submission_session.dart';
 
@@ -67,10 +67,7 @@ class _Example extends StatelessComponent {
             name: 'Review',
             ownsSubmitAction: true,
             children: const [
-              FormReview(
-                fieldSetEditing: true,
-                submitLabel: 'Request booking',
-              ),
+              FormReview(fieldSetEditing: true, submitLabel: 'Request booking'),
             ],
           ),
         ],

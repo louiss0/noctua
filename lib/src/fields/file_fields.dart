@@ -52,7 +52,7 @@ final class FilePathValue {
 /// ### Pre-filled path (`initialValue`)
 ///
 /// ```dart
-/// const FilePathInput(label: 'config file', initialValue: 'vesper.yaml');
+/// const FilePathInput(label: 'config file', initialValue: 'noctua.yaml');
 /// ```
 ///
 /// ### Expected entity kind (`selectionKind`)

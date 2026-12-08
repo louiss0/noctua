@@ -1,4 +1,4 @@
-# Vesper v1 specification
+# Noctua v1 specification
 
 ## 1. Goal
 

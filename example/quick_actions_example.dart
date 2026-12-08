@@ -1,5 +1,5 @@
 import 'package:nocterm/nocterm.dart';
-import 'package:vesper/vesper.dart';
+import 'package:noctua/noctua.dart';
 
 import 'submission_session.dart';
 
@@ -21,7 +21,8 @@ class _Example extends StatelessComponent {
   @override
   Component build(BuildContext context) {
     return SubmissionSession<RotatingFormSubmission>(
-      titleFor: (submission) => 'Quick actions: ${submission.formName} submitted',
+      titleFor: (submission) =>
+          'Quick actions: ${submission.formName} submitted',
       valuesFor: (submission) => submission.values,
       builder: (submit) => RotatingForm(
         onSubmit: submit,
@@ -30,18 +31,12 @@ class _Example extends StatelessComponent {
             name: 'New ticket',
             children: [
               TextInput(label: 'title', width: 40),
-              MultilineTextInput(
-                label: 'description',
-                width: 48,
-                maxLines: 3,
-              ),
+              MultilineTextInput(label: 'description', width: 48, maxLines: 3),
             ],
           ),
           FieldSet(
             name: 'Lookup',
-            children: [
-              SearchInput(label: 'ticket id or keyword', width: 40),
-            ],
+            children: [SearchInput(label: 'ticket id or keyword', width: 40)],
           ),
         ],
       ),

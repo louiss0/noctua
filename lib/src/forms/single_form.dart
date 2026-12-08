@@ -36,7 +36,7 @@ enum SingleFormStructureTheme {
 /// A single form is composition plus aggregation: it arranges sibling
 /// field components in deterministic order, provides Tab/Shift+Tab focus
 /// traversal through the visible fields and actions, and emits one fixed
-/// label-keyed map when the user activates Submit. It has no page model
+/// label-keyed map when the user activates Submit. It has no field set model
 /// and no validation gate: the consuming application decides what the
 /// emitted values mean and what happens next.
 ///

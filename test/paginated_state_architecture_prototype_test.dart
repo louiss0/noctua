@@ -28,33 +28,42 @@ void main() {
     registry.unregister(replacement);
   });
 
-  test('paginated architecture renders the form, standalone field, and live map', () async {
-    await testNocterm('architecture render', size: const Size(110, 28), (
-      tester,
-    ) async {
-      await tester.pumpComponent(const PaginatedStateArchitecturePrototype());
+  test(
+    'paginated architecture renders the form, standalone field, and live map',
+    () async {
+      await testNocterm('architecture render', size: const Size(110, 28), (
+        tester,
+      ) async {
+        await tester.pumpComponent(const PaginatedStateArchitecturePrototype());
 
-      expect(
-        tester.terminalState.containsText(
-          'STATE-OWNED PAGINATED FORM PROTOTYPE',
-        ),
-        isTrue,
-      );
-      expect(tester.terminalState.containsText('Step 1/3: Identity'), isTrue);
-      expect(tester.terminalState.containsText('Standalone component'), isTrue);
-      expect(tester.terminalState.containsText('Live form map'), isTrue);
+        expect(
+          tester.terminalState.containsText(
+            'STATE-OWNED PAGINATED FORM PROTOTYPE',
+          ),
+          isTrue,
+        );
+        expect(tester.terminalState.containsText('Step 1/3: Identity'), isTrue);
+        expect(
+          tester.terminalState.containsText('Standalone component'),
+          isTrue,
+        );
+        expect(tester.terminalState.containsText('Live form map'), isTrue);
 
-      // Inactive pages are mounted immediately so their labels already have
-      // entries in the aggregate map, even before the user visits those pages.
-      expect(tester.terminalState.containsText('fullName = ""'), isTrue);
-      expect(tester.terminalState.containsText('email = ""'), isTrue);
-      expect(tester.terminalState.containsText('role = null'), isTrue);
-      expect(tester.terminalState.containsText('notifications = true'), isTrue);
-    });
-  });
+        // Inactive field sets are mounted immediately so their labels already have
+        // field sets in the aggregate map, even before the user visits those field sets.
+        expect(tester.terminalState.containsText('fullName = ""'), isTrue);
+        expect(tester.terminalState.containsText('email = ""'), isTrue);
+        expect(tester.terminalState.containsText('role = null'), isTrue);
+        expect(
+          tester.terminalState.containsText('notifications = true'),
+          isTrue,
+        );
+      });
+    },
+  );
 
   test(
-    'inactive pages preserve component-owned state across pagination',
+    'inactive field sets preserve component-owned state across pagination',
     () async {
       await testNocterm('state retention', size: const Size(110, 28), (
         tester,
@@ -67,7 +76,7 @@ void main() {
         expect(tester.terminalState.containsText('email = ""'), isTrue);
 
         // fullName -> age -> Next. The first Tab proves that focus traversal
-        // skips email because its inactive page cannot receive focus.
+        // skips email because its inactive field set cannot receive focus.
         await tester.sendTab();
         expect(tester.terminalState.containsText('> age'), isTrue);
         await tester.sendTab();
@@ -105,13 +114,13 @@ void main() {
     ) async {
       await tester.pumpComponent(const PaginatedStateArchitecturePrototype());
 
-      // Move from page 1 to page 2.
+      // Move from field set 1 to field set 2.
       await tester.sendTab();
       await tester.sendTab();
       await tester.sendEnter();
       await tester.pump();
 
-      // Toggle marketing on, then move from page 2 to page 3.
+      // Toggle marketing on, then move from field set 2 to field set 3.
       await tester.sendTab();
       await tester.sendKey(LogicalKey.space);
       await tester.sendTab();

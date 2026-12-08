@@ -1,4 +1,4 @@
-# Vesper
+# Noctua
 
 Reusable terminal field components and form composition for [Nocterm](https://pub.dev/packages/nocterm).
 
@@ -8,8 +8,8 @@ Field components own their own editing and answer state. Forms arrange those fie
 
 - Standalone state-owning field components for text, numbers, dates and times, files, colors, choices, and booleans.
 - `SingleForm` for presenting all fields together.
-- `PaginatedForm` for fixed page sequences whose inactive fields retain state without receiving focus.
-- `RotatingForm` for switching among independent named single-form-like bodies through a keyboard- and mouse-navigable name strip; every switch resets the outgoing entry's state.
+- `PaginatedForm` for fixed field-set sequences whose inactive field sets retain state without receiving focus.
+- `RotatingForm` for switching among independent named single-form-like bodies through a keyboard- and mouse-navigable name strip; every switch resets the outgoing field set's state.
 - Deterministic label-keyed submission maps that include every registered field.
 - Presentation helpers such as sections, frames, notes, labels, and help text.
 
@@ -19,7 +19,7 @@ With nocterm's standard stdio backend, `shutdownApp()` exits the Dart process, s
 
 ```dart
 import 'package:nocterm/nocterm.dart';
-import 'package:vesper/vesper.dart';
+import 'package:noctua/noctua.dart';
 
 Future<void> main() async {
   await runApp(
@@ -58,23 +58,23 @@ Future<void> main() async {
 
 Forms remain validation-agnostic: they emit fixed snapshots (`Map<String, Object?>` for `SingleForm` and `PaginatedForm`, or `RotatingFormSubmission` for `RotatingForm`) and never embed validation rules or depend on a validation library.
 
-- **Validation errors** (`ValidationFailure` with `ValidationIssue`s) are returned by your `validate` callback before any side effect runs. Issues that match a field label expose a keyboard- and mouse-reachable focus action (and in `PaginatedForm`, automatically reveal the page containing that field).
+- **Validation errors** (`ValidationFailure` with `ValidationIssue`s) are returned by your `validate` callback before any side effect runs. Issues that match a field label expose a keyboard- and mouse-reachable focus action (and in `PaginatedForm`, automatically reveal the field set containing that field).
 - **Operational errors** (exceptions thrown by `operation` or `validate`) represent workflow/I/O failures rather than invalid answers. When `operation` fails, `SubmissionWorkflow` preserves all form answers and offers a `[ Retry ]` action that reuses the already-validated domain payload.
 
-A paginated form uses the same field components inside fixed pages:
+A paginated form uses the same field components inside named field sets:
 
 ```dart
 PaginatedForm(
   onSubmit: (values) {
     // Handle the complete label-keyed map.
   },
-  pages: const [
-    FormPage(
-      title: 'Profile',
+  fieldSets: const [
+    FieldSet(
+      name: 'Profile',
       children: [TextInput(label: 'name')],
     ),
-    FormPage(
-      title: 'Contact',
+    FieldSet(
+      name: 'Contact',
       children: [EmailInput(label: 'email')],
     ),
   ],
@@ -89,7 +89,7 @@ The structural theme chooses layout; the ambient color theme chooses colors. `Pa
 
 ```dart
 import 'package:nocterm/nocterm.dart';
-import 'package:vesper/themes.dart';
+import 'package:noctua/themes.dart';
 
 await runApp(
   NoctermApp(
@@ -108,7 +108,7 @@ The form examples keep submission output visible inside the terminal UI. Activat
 Run the minimal example:
 
 ```sh
-dart run example/vesper_example.dart
+dart run example/noctua_example.dart
 ```
 
 Run the same developer questionnaire in either form presentation:
@@ -124,7 +124,7 @@ Run the paginated registration example with application-owned Zema validation:
 dart run example/registration_example.dart [cardShell|minimal|summaryAside|stepperHeader|modalFrame|inverseBands] [dark|light|nord|dracula|catppuccinMocha|gruvboxDark]
 ```
 
-Run the rotating form example. Each entry is an independent form: Previous/Next actions, the name strip, or a click on a name switch between them, and switching discards the outgoing entry's state. The example demonstrates per-entry overrides — Preferences rearranges the shell, and Security applies its own ambient color theme to its body only:
+Run the rotating form example. Each field set is an independent form: Previous/Next actions, the name strip, or a click on a name switch between them, and switching discards the outgoing field set's state. The example demonstrates per-field-set overrides — Preferences rearranges the shell, and Security applies its own ambient color theme to its body only:
 
 ```sh
 dart run example/rotating_form_example.dart [minimal|cardShell|modalFrame|inverseBands] [compact|wide|full] [dark|light|nord|dracula|catppuccinMocha|gruvboxDark]

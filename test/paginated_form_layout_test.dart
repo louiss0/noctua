@@ -1,5 +1,5 @@
 import 'package:nocterm/nocterm.dart';
-import 'package:vesper/vesper.dart';
+import 'package:noctua/noctua.dart';
 import 'package:test/test.dart';
 
 import 'test_fields.dart';
@@ -427,7 +427,7 @@ void main() {
               expect(upcoming.style.color, themeData.outline);
               expect(upcoming.style.backgroundColor, themeData.surface);
 
-              // Advance: completed uses success, the new page is active.
+              // Advance: completed uses success, the new field set is active.
               await tester.sendTab();
               await tester.sendEnter();
               final advanced = tester.terminalState;

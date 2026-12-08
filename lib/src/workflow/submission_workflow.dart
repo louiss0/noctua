@@ -23,7 +23,7 @@ typedef SubmissionWorkflowFormBuilder<TSubmission> = Component Function(
 /// Reads the current live equivalent of a previously captured submission.
 ///
 /// Return null when the submission context no longer exists (for example a
-/// rotating entry whose answers were destroyed by a committed switch).
+/// rotating field set whose answers were destroyed by a committed switch).
 typedef SubmissionWorkflowCurrentSubmissionReader<TSubmission> =
     TSubmission? Function(
       FormController formController,
@@ -220,7 +220,7 @@ class SubmissionWorkflow<TSubmission, TValidated, TResult>
   final String Function(Object error, StackTrace stackTrace)? formatError;
 
   /// Optional label identifying the active submission (for example, the
-  /// submitted entry name in a `RotatingForm`).
+  /// submitted field set name in a `RotatingForm`).
   final String Function(TSubmission submission)? submissionLabel;
 
   /// Optional custom status/error presentation rendered alongside the mounted

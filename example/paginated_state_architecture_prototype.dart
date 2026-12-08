@@ -483,7 +483,8 @@ class _PaginatedStateArchitecturePrototypeState
   var _pageIndex = 0;
   var _focus = 'fullName';
   Map<String, Object?>? _submittedSnapshot;
-  var _status = 'Edit fields, move pages, and watch the live label-keyed map.';
+  var _status =
+      'Edit fields, move field sets, and watch the live label-keyed map.';
 
   @override
   void initState() {

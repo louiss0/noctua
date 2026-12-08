@@ -1,6 +1,8 @@
-# Vesper
+# Noctua
 
 Reusable state-owned terminal field components and forms that emit label-keyed submission maps.
+
+**Noctua** is Latin for *owl* — literally "night owl," the genus of typical owls, from *nox* ("night"). The name sits close to Nocterm, the terminal UI library it builds on, and keeps the light-and-dark theme identity that the earlier name Vesper was meant to highlight.
 
 ## Language
 

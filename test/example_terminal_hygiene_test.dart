@@ -37,7 +37,7 @@ void main() {
 
     test('form examples do not shut down directly from submit callbacks', () {
       for (final path in [
-        'example/vesper_example.dart',
+        'example/noctua_example.dart',
         'example/themed_single_form_examples.dart',
         'example/questionnaire_example.dart',
         'example/registration_example.dart',

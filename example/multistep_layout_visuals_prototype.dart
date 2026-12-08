@@ -32,7 +32,7 @@ const _visuals = [
   ),
   LayoutVisualSpec(
     'Step rail',
-    'A fixed vertical step rail sits beside the page body while actions span the bottom.',
+    'A fixed vertical step rail sits beside the step body while actions span the bottom.',
   ),
   LayoutVisualSpec(
     'Summary aside',
@@ -44,7 +44,7 @@ const _visuals = [
   ),
   LayoutVisualSpec(
     'Sectioned ledger',
-    'Grouped bordered sections make the page feel like a structured document.',
+    'Grouped bordered sections make the step feel like a structured document.',
   ),
   LayoutVisualSpec(
     'Modal frame',
@@ -189,7 +189,7 @@ class _MultistepLayoutVisualsPrototypeState
         children: [
           Text(
             'PROTOTYPE ${_visualIndex + 1}/10 ${_visual.name} • $_widthLabel • '
-            'page $_pagePositionLabel • ←/→ visual • W width • P page • Ctrl+Q quit',
+            'step $_pagePositionLabel • ←/→ visual • W width • P step • Ctrl+Q quit',
             style: TextStyle(
               color: theme.secondary,
               fontWeight: FontWeight.bold,

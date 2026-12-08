@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:nocterm/nocterm.dart';
-import 'package:vesper/vesper.dart';
+import 'package:noctua/noctua.dart';
 import 'package:zema/zema.dart';
 
 /// The ambient color themes offered by the example's second CLI argument.
@@ -108,9 +108,8 @@ class _ArrayCollectorExampleState extends State<ArrayCollectorExample> {
 
   /// Distinguishes a fresh element form from an edit form so that remounting
   /// always produces empty or correctly prefilled fields.
-  String get _workflowKey => _editingIndex != null
-      ? 'edit-$_editingIndex'
-      : 'new-$_newEntryRound';
+  String get _workflowKey =>
+      _editingIndex != null ? 'edit-$_editingIndex' : 'new-$_newEntryRound';
 
   CatalogEntry? _entryFor(int index) =>
       index < _entries.length ? _entries[index] : null;
@@ -180,21 +179,19 @@ class _ArrayCollectorExampleState extends State<ArrayCollectorExample> {
                       });
                       return entry;
                     },
-                    statusBuilder:
-                        (context, state, workflow, formController) =>
-                            ValidationSummary(
-                              issues: state.validationIssues,
-                              formController: formController,
-                              title: editing != null
-                                  ? 'Correct element ${editing + 1}:'
-                                  : 'Correct element ${_entries.length + 1}:',
-                            ),
+                    statusBuilder: (context, state, workflow, formController) =>
+                        ValidationSummary(
+                          issues: state.validationIssues,
+                          formController: formController,
+                          title: editing != null
+                              ? 'Correct element ${editing + 1}:'
+                              : 'Correct element ${_entries.length + 1}:',
+                        ),
                     successBuilder: (context, entry, reset) =>
                         _EntrySavedScreen(
                           entry: entry,
                           index: editing ?? _entries.length - 1,
-                          remaining:
-                              component.count - _entries.length,
+                          remaining: component.count - _entries.length,
                           onContinue: () {
                             setState(() {
                               _editingIndex = null;
@@ -206,9 +203,7 @@ class _ArrayCollectorExampleState extends State<ArrayCollectorExample> {
                           },
                         ),
                     builder: (submit, formController, isBusy) {
-                      final seed = editing != null
-                          ? _entryFor(editing)
-                          : null;
+                      final seed = editing != null ? _entryFor(editing) : null;
                       return SingleForm(
                         controller: formController,
                         title: editing != null
@@ -343,8 +338,7 @@ class _PreviewArrayAction extends StatelessComponent {
   void _showPreview(BuildContext context) {
     Navigator.of(context).showDialog<void>(
       width: 64,
-      builder: (context) =>
-          _ArrayPreviewDialog(entries: entries, count: count),
+      builder: (context) => _ArrayPreviewDialog(entries: entries, count: count),
     );
   }
 

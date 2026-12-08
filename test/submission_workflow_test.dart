@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:nocterm/nocterm.dart' show NoctermTester, Text, testNocterm;
 import 'package:test/test.dart';
-import 'package:vesper/vesper.dart';
+import 'package:noctua/noctua.dart';
 
 Future<void> _settleAsync(NoctermTester tester) async {
   await Future<void>.delayed(Duration.zero);
@@ -459,8 +459,10 @@ void main() {
   });
 
   group('PaginatedForm workflow integration', () {
-    test('reveals non-active page for invalid field, preserves other pages, includes unvisited defaults, and succeeds', () async {
-      await testNocterm('paginated workflow cross-page reveal', (tester) async {
+    test('reveals non-active field set for invalid field, preserves other field sets, includes unvisited defaults, and succeeds', () async {
+      await testNocterm('paginated workflow cross-field set reveal', (
+        tester,
+      ) async {
         await tester.pumpComponent(
           SubmissionWorkflow<
             Map<String, Object?>,
@@ -519,17 +521,17 @@ void main() {
         await tester.sendTab(); // username -> email
         await tester.enterText('invalid');
         await tester.sendTab(); // email -> Next >
-        await tester.sendEnter(); // -> page 2 (Plan)
+        await tester.sendEnter(); // -> field set 2 (Plan)
         await tester.pump();
-        // Skip editing page 2 (Plan) so unvisited default 'pro' is tested,
-        // just go to page 3 via keyboard traversal.
+        // Skip editing field set 2 (Plan) so unvisited default 'pro' is tested,
+        // just go to field set 3 via keyboard traversal.
         await tester.sendTab(); // tier -> < Back
         await tester.sendTab(); // < Back -> Next >
-        await tester.sendEnter(); // -> page 3 (Confirm)
+        await tester.sendEnter(); // -> field set 3 (Confirm)
         await tester.pump();
         expect(tester.terminalState.containsText('Step 3/3: Confirm'), isTrue);
 
-        // Submit on page 3.
+        // Submit on field set 3.
         await tester.sendTab(); // agree -> < Back
         await tester.sendTab(); // < Back -> Submit
         await tester.sendEnter();
@@ -550,14 +552,14 @@ void main() {
         expect(tester.terminalState.containsText('Step 1/3: Account'), isTrue);
         expect(tester.terminalState.containsText('ada'), isTrue);
 
-        // Fix email and navigate to page 3 to submit.
+        // Fix email and navigate to field set 3 to submit.
         await tester.enterText('@example.com');
         await tester.sendTab(); // email -> Next >
-        await tester.sendEnter(); // -> page 2
+        await tester.sendEnter(); // -> field set 2
         await tester.pump();
         await tester.sendTab(); // tier -> < Back
         await tester.sendTab(); // < Back -> Next >
-        await tester.sendEnter(); // -> page 3
+        await tester.sendEnter(); // -> field set 3
         await tester.pump();
         await tester.sendTab(); // agree -> < Back
         await tester.sendTab(); // < Back -> Submit
@@ -575,7 +577,7 @@ void main() {
   });
 
   group('RotatingForm workflow integration', () {
-    test('locks rotation while pending, scopes validation and errors to submitted entry, and unlocks on failure', () async {
+    test('locks rotation while pending, scopes validation and errors to submitted field set, and unlocks on failure', () async {
       await testNocterm('rotating workflow lock and scoping', (tester) async {
         final validationCompleter = Completer<ValidationResult<String>>();
         RotatingFormSubmission? seenSubmission;

@@ -1,5 +1,5 @@
 import 'package:nocterm/nocterm.dart';
-import 'package:vesper/vesper.dart';
+import 'package:noctua/noctua.dart';
 import 'package:test/test.dart';
 
 void main() {
@@ -138,7 +138,7 @@ void main() {
     });
 
     test(
-      'decimal stepper emits double, snaps steps, and uses page increments',
+      'decimal stepper emits double, snaps steps, and uses large increments',
       () async {
         await testNocterm('decimal stepper', (tester) async {
           await tester.pumpComponent(
@@ -167,7 +167,7 @@ void main() {
 
   group('ranges', () {
     test(
-      'integer range uses typed values, step/page adjustment, and bounds',
+      'integer range uses typed values, step/large adjustment, and bounds',
       () async {
         await testNocterm('integer range', (tester) async {
           await tester.pumpComponent(

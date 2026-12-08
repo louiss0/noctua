@@ -1,4 +1,4 @@
-/// Vesper: reusable terminal input components and form composition for Nocterm.
+/// Noctua: reusable terminal input components and form composition for Nocterm.
 ///
 /// Field components own their editing and answer state. Forms are
 /// composition plus aggregation: they read live component values by label
@@ -6,7 +6,7 @@
 ///
 /// ```dart
 /// import 'package:nocterm/nocterm.dart';
-/// import 'package:vesper/vesper.dart';
+/// import 'package:noctua/noctua.dart';
 ///
 /// SingleForm(
 ///   onSubmit: (values) => print(values),
