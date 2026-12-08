@@ -3,26 +3,13 @@ import 'package:nocterm/nocterm.dart';
 import '../core/form_action.dart';
 import '../core/form_controller.dart';
 import '../core/form_interaction.dart';
+import '../core/form_help_hint.dart';
 import '../core/form_layout.dart';
 import '../core/form_field.dart';
 import '../core/form_scope.dart';
 
 /// The horizontal extent of a [RotatingForm] within the available width.
-enum RotatingFormWidth {
-  /// 60% of the available width.
-  compact(0.60),
-
-  /// 80% of the available width.
-  wide(0.80),
-
-  /// The full available width.
-  full(1.0);
-
-  const RotatingFormWidth(this.fraction);
-
-  /// The fraction of the available width this state occupies.
-  final double fraction;
-}
+typedef RotatingFormWidth = FormWidth;
 
 /// The fixed arrangement of a [RotatingForm]'s name selector, rotation
 /// actions, and active body.
@@ -217,7 +204,6 @@ class RotatingForm extends StatefulComponent {
     this.width = RotatingFormWidth.full,
     this.rotationEnabled = true,
     this.layout = const FormLayout(),
-    this.helpChord = const FormKeyChord.ctrl(LogicalKey.keyO),
     this.navigationChord = const FormKeyChord.ctrl(LogicalKey.keyX),
     this.vimNavigation = false,
     this.leadingHelpSections = const [],
@@ -267,12 +253,6 @@ class RotatingForm extends StatefulComponent {
 
   /// Rotating-level body layout default and Submit alignment.
   final FormLayout layout;
-
-  /// Help activation chord, or null to disable generated help keyboard access.
-  ///
-  /// The default is Ctrl+O because Nocterm reserves Ctrl+G globally for its
-  /// debug overlay before application components can receive the key.
-  final FormKeyChord? helpChord;
 
   /// Navigation-mode activation chord, or null to disable modal navigation.
   final FormKeyChord? navigationChord;
@@ -528,7 +508,6 @@ class _RotatingFormState extends State<RotatingForm> {
         navigateStructural: _navigateStructural,
         child: FormInteractionShell(
           controller: _controller,
-          helpChord: component.helpChord,
           navigationChord: component.navigationChord,
           vimNavigation: component.vimNavigation,
           leadingHelpSections: component.leadingHelpSections,
@@ -547,9 +526,7 @@ class _RotatingFormState extends State<RotatingForm> {
                 final entry = _activeEntry;
                 final width = entry.width ?? component.width;
                 final boundedHeight = constraints.maxHeight.isFinite;
-                final formWidth = constraints.maxWidth.isFinite
-                    ? (constraints.maxWidth * width.fraction).floorToDouble()
-                    : constraints.maxWidth;
+                final formWidth = width.resolve(constraints.maxWidth);
                 return Align(
                   alignment: Alignment.topCenter,
                   child: SizedBox(
@@ -808,7 +785,9 @@ class _RotatingFormState extends State<RotatingForm> {
   }) {
     final selector = Expanded(child: _selector(theme, surface: surface));
     if (component.entries.length == 1) {
-      return Row(children: [selector]);
+      return Row(
+        children: [selector, const SizedBox(width: 1), const FormHelpHint()],
+      );
     }
     final actions = [
       _previousAction(surface: surface),
@@ -820,12 +799,25 @@ class _RotatingFormState extends State<RotatingForm> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(children: [selector]),
+          Row(
+            children: [
+              selector,
+              const SizedBox(width: 1),
+              const FormHelpHint(),
+            ],
+          ),
           Row(mainAxisAlignment: alignment, children: actions),
         ],
       );
     }
-    return Row(children: [selector, ...actions]);
+    return Row(
+      children: [
+        selector,
+        ...actions,
+        const SizedBox(width: 1),
+        const FormHelpHint(),
+      ],
+    );
   }
 
   /// [modalFrame] controls: the selector on its own row with Previous and
@@ -833,7 +825,15 @@ class _RotatingFormState extends State<RotatingForm> {
   Component _modalControls(TuiThemeData theme) {
     return Column(
       children: [
-        _selector(theme, surface: FormActionSurface.surface),
+        Row(
+          children: [
+            Expanded(
+              child: _selector(theme, surface: FormActionSurface.surface),
+            ),
+            const SizedBox(width: 1),
+            const FormHelpHint(),
+          ],
+        ),
         if (component.entries.length > 1)
           Row(
             mainAxisAlignment:
@@ -860,10 +860,18 @@ class _RotatingFormState extends State<RotatingForm> {
           width: double.infinity,
           color: theme.primary,
           padding: const EdgeInsets.symmetric(horizontal: 2),
-          child: _selector(
-            theme,
-            surface: FormActionSurface.surface,
-            onAccentBand: true,
+          child: Row(
+            children: [
+              Expanded(
+                child: _selector(
+                  theme,
+                  surface: FormActionSurface.surface,
+                  onAccentBand: true,
+                ),
+              ),
+              const SizedBox(width: 1),
+              const FormHelpHint(onAccentBand: true),
+            ],
           ),
         ),
         _bodyArea(entry, boundedHeight),

@@ -4,6 +4,8 @@ import 'package:vesper/vesper.dart';
 
 import 'test_fields.dart';
 
+const f1Key = KeyboardEvent(logicalKey: LogicalKey.f1);
+
 KeyboardEvent ctrl(LogicalKey key) =>
     KeyboardEvent(logicalKey: key, modifiers: const ModifierKeys(ctrl: true));
 
@@ -20,7 +22,7 @@ void main() {
         );
 
         await tester.enterText('Ada');
-        await tester.sendKeyEvent(ctrl(LogicalKey.keyO));
+        await tester.sendKeyEvent(f1Key);
         await tester.pump();
 
         expect(tester.terminalState.containsText('Form help'), isTrue);
@@ -55,7 +57,7 @@ void main() {
         ),
       );
 
-      await tester.sendKeyEvent(ctrl(LogicalKey.keyO));
+      await tester.sendKeyEvent(f1Key);
       await tester.pump();
 
       expect(tester.terminalState.containsText('Identity'), isTrue);
@@ -85,7 +87,7 @@ void main() {
           ),
         );
 
-        await tester.sendKeyEvent(ctrl(LogicalKey.keyO));
+        await tester.sendKeyEvent(f1Key);
         await tester.pump();
 
         expect(tester.terminalState.containsText('Signup'), isTrue);
@@ -128,6 +130,7 @@ void main() {
         await tester.sendKeyEvent(ctrl(LogicalKey.keyX));
         await tester.pump();
         expect(tester.terminalState.containsText('NAV MODE'), isTrue);
+        expect(tester.terminalState.containsText('F1/? help'), isTrue);
 
         await tester.sendKeyEvent(
           const KeyboardEvent(logicalKey: LogicalKey.arrowLeft),
@@ -397,7 +400,7 @@ void main() {
         contains('parent directory'),
       );
 
-      await tester.sendKeyEvent(ctrl(LogicalKey.keyO));
+      await tester.sendKeyEvent(f1Key);
       await tester.pump();
       final state = tester.terminalState;
       expect(state.containsText('text — text'), isTrue);
@@ -410,30 +413,80 @@ void main() {
     }, size: const Size(100, 60));
   });
 
-  test(
-    'disabled help cannot be opened with question mark in navigation mode',
-    () async {
-      await testNocterm('disabled generated help', (tester) async {
+  test('the fixed help key is F1 rather than a configurable chord', () async {
+    await testNocterm('fixed F1 help', (tester) async {
+      await tester.pumpComponent(
+        SingleForm(
+          onSubmit: (_) {},
+          children: const [TestTextField(label: 'name')],
+        ),
+      );
+
+      await tester.sendKeyEvent(ctrl(LogicalKey.keyO));
+      await tester.pump();
+      expect(tester.terminalState.containsText('Form help'), isFalse);
+
+      await tester.sendKeyEvent(f1Key);
+      await tester.pump();
+      expect(tester.terminalState.containsText('Form help'), isTrue);
+      expect(
+        tester.terminalState.containsText('F1 opens or closes help.'),
+        isTrue,
+      );
+    });
+  });
+
+  test('paginated forms show a persistent fixed help affordance', () async {
+    await testNocterm('paginated help affordance', size: const Size(100, 24), (
+      tester,
+    ) async {
+      for (final theme in PaginatedFormStructureTheme.values) {
         await tester.pumpComponent(
-          SingleForm(
-            helpChord: null,
+          PaginatedForm(
+            structureTheme: theme,
             onSubmit: (_) {},
-            children: const [TestTextField(label: 'name')],
+            pages: const [
+              FormPage(
+                title: 'Identity',
+                children: [TestTextField(label: 'name')],
+              ),
+            ],
           ),
         );
-
-        await tester.sendKeyEvent(ctrl(LogicalKey.keyX));
-        await tester.pump();
-        expect(tester.terminalState.containsText('NAV MODE'), isTrue);
-
-        await tester.sendKeyEvent(
-          const KeyboardEvent(logicalKey: LogicalKey.keyQ, character: '?'),
+        expect(
+          tester.terminalState.containsText('F1 help'),
+          isTrue,
+          reason: '$theme should show the fixed help affordance',
         );
-        await tester.pump();
-        expect(tester.terminalState.containsText('Form help'), isFalse);
-      });
-    },
-  );
+      }
+    });
+  });
+
+  test('rotating forms show a persistent fixed help affordance', () async {
+    await testNocterm('rotating help affordance', size: const Size(100, 24), (
+      tester,
+    ) async {
+      for (final theme in RotatingFormStructureTheme.values) {
+        await tester.pumpComponent(
+          RotatingForm(
+            structureTheme: theme,
+            onSubmit: (_) {},
+            entries: const [
+              RotatingFormEntry(
+                name: 'Profile',
+                children: [TestTextField(label: 'name')],
+              ),
+            ],
+          ),
+        );
+        expect(
+          tester.terminalState.containsText('F1 help'),
+          isTrue,
+          reason: '$theme should show the fixed help affordance',
+        );
+      }
+    });
+  });
 
   test('navigation mode ignores printable input but lets application chords bubble', () async {
     await testNocterm('navigation capture scope', (tester) async {
@@ -525,7 +578,7 @@ void main() {
           ),
         );
 
-        await tester.sendKeyEvent(ctrl(LogicalKey.keyO));
+        await tester.sendKeyEvent(f1Key);
         await tester.pump();
         expect(tester.terminalState.containsText('Application rules'), isTrue);
         expect(tester.terminalState.containsText('Must be unique'), isTrue);
@@ -560,7 +613,7 @@ void main() {
             ),
           );
 
-          await tester.sendKeyEvent(ctrl(LogicalKey.keyO));
+          await tester.sendKeyEvent(f1Key);
           await tester.pump();
           expect(tester.terminalState.containsText('Form help'), isTrue);
           expect(tester.terminalState.containsText('Section 29'), isFalse);

@@ -134,8 +134,13 @@ Future<void> main(List<String> args) async {
       child: SubmissionSession<Map<String, Object?>>(
         titleFor: (_) => 'Submitted ${example.themeKey} values',
         valuesFor: (values) => values,
-        builder: (submit) =>
-            SingleForm(onSubmit: submit, children: example.buildFields()),
+        builder: (submit) => SingleForm(
+          title: example.title,
+          width: SingleFormWidth.wide,
+          structureTheme: SingleFormStructureTheme.cardShell,
+          onSubmit: submit,
+          children: example.buildFields(),
+        ),
       ),
     ),
   );

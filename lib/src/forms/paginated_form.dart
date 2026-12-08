@@ -3,26 +3,13 @@ import 'package:nocterm/nocterm.dart';
 import '../core/form_action.dart';
 import '../core/form_controller.dart';
 import '../core/form_field.dart';
+import '../core/form_help_hint.dart';
 import '../core/form_interaction.dart';
 import '../core/form_layout.dart';
 import '../core/form_scope.dart';
 
 /// The horizontal extent of a [PaginatedForm] within the available width.
-enum PaginatedFormWidth {
-  /// 60% of the available width.
-  compact(0.60),
-
-  /// 80% of the available width.
-  wide(0.80),
-
-  /// The full available width.
-  full(1.0);
-
-  const PaginatedFormWidth(this.fraction);
-
-  /// The fraction of the available width this state occupies.
-  final double fraction;
-}
+typedef PaginatedFormWidth = FormWidth;
 
 /// The fixed arrangement of a [PaginatedForm]'s header, page body, progress
 /// metadata, and pagination actions.
@@ -162,7 +149,6 @@ class PaginatedForm extends StatefulComponent {
     this.width = PaginatedFormWidth.full,
     this.structureTheme = PaginatedFormStructureTheme.minimal,
     this.layout = const FormLayout(),
-    this.helpChord = const FormKeyChord.ctrl(LogicalKey.keyO),
     this.navigationChord = const FormKeyChord.ctrl(LogicalKey.keyX),
     this.vimNavigation = false,
     this.leadingHelpSections = const [],
@@ -199,12 +185,6 @@ class PaginatedForm extends StatefulComponent {
 
   /// Form-level body layout default and shell action alignment.
   final FormLayout layout;
-
-  /// Help activation chord, or null to disable generated help keyboard access.
-  ///
-  /// The default is Ctrl+O because Nocterm reserves Ctrl+G globally for its
-  /// debug overlay before application components can receive the key.
-  final FormKeyChord? helpChord;
 
   /// Navigation-mode activation chord, or null to disable modal navigation.
   final FormKeyChord? navigationChord;
@@ -328,7 +308,6 @@ class _PaginatedFormState extends State<PaginatedForm> {
         navigateStructural: _navigateStructural,
         child: FormInteractionShell(
           controller: _controller,
-          helpChord: component.helpChord,
           navigationChord: component.navigationChord,
           vimNavigation: component.vimNavigation,
           leadingHelpSections: component.leadingHelpSections,
@@ -341,10 +320,7 @@ class _PaginatedFormState extends State<PaginatedForm> {
               builder: (context, constraints) {
                 final theme = TuiTheme.of(context);
                 final boundedHeight = constraints.maxHeight.isFinite;
-                final formWidth = constraints.maxWidth.isFinite
-                    ? (constraints.maxWidth * component.width.fraction)
-                          .floorToDouble()
-                    : constraints.maxWidth;
+                final formWidth = component.width.resolve(constraints.maxWidth);
                 return Align(
                   alignment: Alignment.topCenter,
                   child: SizedBox(
@@ -522,13 +498,24 @@ class _PaginatedFormState extends State<PaginatedForm> {
       children: [
         const SizedBox(height: 1),
         Row(
-          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            for (var i = 0; i < component.pages.length; i++) ...[
-              _stepperNode(theme, i, component.pages[i].title),
-              if (i < component.pages.length - 1)
-                Text(' ─ ', style: TextStyle(color: theme.outline)),
-            ],
+            const Spacer(),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (var i = 0; i < component.pages.length; i++) ...[
+                  _stepperNode(theme, i, component.pages[i].title),
+                  if (i < component.pages.length - 1)
+                    Text(' ─ ', style: TextStyle(color: theme.outline)),
+                ],
+              ],
+            ),
+            Expanded(
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: const [FormHelpHint(), SizedBox(width: 2)],
+              ),
+            ),
           ],
         ),
         const SizedBox(height: 1),
@@ -607,15 +594,23 @@ class _PaginatedFormState extends State<PaginatedForm> {
           width: double.infinity,
           color: theme.primary,
           padding: const EdgeInsets.symmetric(horizontal: 2),
-          child: Text(
-            _pageHeader,
-            style: TextStyle(
-              color: theme.onPrimary,
-              backgroundColor: theme.primary,
-              fontWeight: FontWeight.bold,
-            ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  _pageHeader,
+                  style: TextStyle(
+                    color: theme.onPrimary,
+                    backgroundColor: theme.primary,
+                    fontWeight: FontWeight.bold,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              const SizedBox(width: 1),
+              const FormHelpHint(onAccentBand: true),
+            ],
           ),
         ),
         _bodyArea(boundedHeight),
@@ -710,11 +705,22 @@ class _PaginatedFormState extends State<PaginatedForm> {
   }
 
   Component _header(TuiThemeData theme) {
-    return Text(
-      _pageHeader,
-      style: TextStyle(color: theme.secondary, fontWeight: FontWeight.bold),
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            _pageHeader,
+            style: TextStyle(
+              color: theme.secondary,
+              fontWeight: FontWeight.bold,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+        const SizedBox(width: 1),
+        const FormHelpHint(),
+      ],
     );
   }
 

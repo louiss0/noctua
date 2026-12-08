@@ -266,6 +266,30 @@ void main() {
     );
   });
 
+  test(
+    'stepper nodes remain centered beside the persistent help hint',
+    () async {
+      await testNocterm(
+        'centered stepper with help hint',
+        size: const Size(100, 30),
+        (tester) async {
+          await tester.pumpComponent(
+            layoutForm(
+              width: PaginatedFormWidth.full,
+              structureTheme: PaginatedFormStructureTheme.stepperHeader,
+            ),
+          );
+
+          final state = tester.terminalState;
+          final first = state.findText('1 Identity').first;
+          final second = state.findText('2 Contact').first;
+          final center = (first.x + second.x + '2 Contact'.length) / 2;
+          expect(center, closeTo(50, 1));
+        },
+      );
+    },
+  );
+
   test('summary aside progress label uses the secondary role', () async {
     const primary = Color(0x102030);
     const secondary = Color(0x405060);

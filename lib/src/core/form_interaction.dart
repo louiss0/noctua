@@ -53,6 +53,9 @@ final class FormKeyChord {
     if (name.startsWith('key') && name.length == 4) {
       return name.substring(3).toUpperCase();
     }
+    if (RegExp(r'^f\d+$').hasMatch(name)) {
+      return name.toUpperCase();
+    }
     return name;
   }
 }
@@ -130,6 +133,9 @@ class FormStructureScope extends InheritedComponent {
   }
 }
 
+/// The fixed keyboard chord that opens or closes generated form help.
+const FormKeyChord _helpChord = FormKeyChord(LogicalKey.f1);
+
 /// Shared modal help and structural-navigation layer for all form types.
 ///
 /// The shell uses a zero-sized pre-order key capture sibling while editing
@@ -142,7 +148,6 @@ class FormInteractionShell extends StatefulComponent {
     super.key,
     required this.child,
     required this.controller,
-    this.helpChord = const FormKeyChord.ctrl(LogicalKey.keyO),
     this.navigationChord = const FormKeyChord.ctrl(LogicalKey.keyX),
     this.vimNavigation = false,
     this.leadingHelpSections = const [],
@@ -156,12 +161,6 @@ class FormInteractionShell extends StatefulComponent {
   /// The shared controller used for traversal, action activation, and field
   /// introspection.
   final FormController controller;
-
-  /// Help activation/dismissal chord. Null disables keyboard help access.
-  ///
-  /// The default is Ctrl+O because Nocterm reserves Ctrl+G globally for its
-  /// debug overlay before application components can receive the key.
-  final FormKeyChord? helpChord;
 
   /// Navigation-mode activation chord. Null disables modal navigation.
   final FormKeyChord? navigationChord;
@@ -237,7 +236,7 @@ class _FormInteractionShellState extends State<FormInteractionShell> {
   /// Pre-order capture. In ordinary editing mode only explicit activation
   /// chords are consumed; everything else falls through to the form subtree.
   bool _handleCaptureKey(KeyboardEvent event) {
-    if (_matches(component.helpChord, event)) {
+    if (_matches(_helpChord, event)) {
       if (_helpOpen) {
         _closeHelp();
       } else {
@@ -265,7 +264,7 @@ class _FormInteractionShellState extends State<FormInteractionShell> {
       return true;
     }
 
-    if (component.helpChord != null && event.character == '?') {
+    if (event.character == '?') {
       _openHelp();
       return true;
     }
@@ -387,7 +386,6 @@ class _FormInteractionShellState extends State<FormInteractionShell> {
         structureScope?.describe() ??
         const FormStructureDescription(kind: FormStructureKind.single);
     final navigationChord = component.navigationChord;
-    final helpChord = component.helpChord;
 
     yield _sectionText(theme, 'Modes and traversal', [
       'Editing mode is the default; focused controls keep their normal keys.',
@@ -397,7 +395,7 @@ class _FormInteractionShellState extends State<FormInteractionShell> {
         'Vim navigation: h/l move structurally, j/k move focus, i edits.',
       'Tab and Shift+Tab move focus forward and backward.',
       'Enter or Space activates a focused action.',
-      if (helpChord != null) '${helpChord.label} opens or closes help.',
+      '${_helpChord.label} opens or closes help.',
       'Escape or the Close action dismisses help.',
     ]);
 
@@ -514,7 +512,7 @@ class _FormInteractionShellState extends State<FormInteractionShell> {
       color: theme.primary,
       padding: const EdgeInsets.symmetric(horizontal: 1),
       child: Text(
-        'NAV MODE — Esc editing — ? help',
+        'NAV MODE — Esc editing — F1/? help',
         style: TextStyle(
           color: theme.onPrimary,
           backgroundColor: theme.primary,

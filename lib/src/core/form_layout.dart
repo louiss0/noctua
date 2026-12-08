@@ -1,5 +1,30 @@
 import 'package:nocterm/nocterm.dart';
 
+/// The horizontal extent of a form shell within the available width.
+enum FormWidth {
+  /// 60% of the available width.
+  compact(0.60),
+
+  /// 80% of the available width.
+  wide(0.80),
+
+  /// The full available width.
+  full(1.0);
+
+  const FormWidth(this.fraction);
+
+  /// The fraction of the available width this state occupies.
+  final double fraction;
+
+  /// Resolves this width state against [availableWidth].
+  double resolve(double availableWidth) {
+    if (!availableWidth.isFinite) {
+      return availableWidth;
+    }
+    return (availableWidth * fraction).floorToDouble();
+  }
+}
+
 /// Immutable body-and-action layout configuration shared by all form
 /// structures.
 ///
@@ -10,10 +35,10 @@ import 'package:nocterm/nocterm.dart';
 /// region.
 final class FormLayout {
   const FormLayout({
-    this.padding = const EdgeInsets.symmetric(horizontal: 2, vertical: 3),
+    this.padding = const EdgeInsets.symmetric(horizontal: 2, vertical: 1),
     this.horizontalAlignment = CrossAxisAlignment.start,
     this.verticalAlignment = MainAxisAlignment.start,
-    this.spacing = 2,
+    this.spacing = 1,
     this.actionAlignment,
   }) : assert(
          spacing == null || spacing >= 0,

@@ -27,11 +27,32 @@ void main() {
           expect(first.x, 4);
           expect(first.y, 3);
           expect(second.x, 4);
-          expect(second.y - first.y, 4);
+          expect(second.y - first.y, 3);
         },
       );
     },
   );
+
+  test('minimal single form body remains bounded for flex children', () async {
+    await testNocterm('single bounded minimal body', size: const Size(80, 24), (
+      tester,
+    ) async {
+      await tester.pumpComponent(
+        SingleForm(
+          onSubmit: (_) {},
+          children: const [
+            TestTextField(label: 'first'),
+            Spacer(),
+            TestTextField(label: 'second'),
+          ],
+        ),
+      );
+
+      final first = tester.terminalState.findText('first').first;
+      final second = tester.terminalState.findText('second').first;
+      expect(second.y - first.y, greaterThan(10));
+    });
+  });
 
   test('null spacing disables automatic gaps in a single form', () async {
     await testNocterm('single form compact layout', size: const Size(80, 24), (
