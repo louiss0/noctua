@@ -2,8 +2,8 @@
 #
 # One-time setup (documented in docs/releasing.md):
 #   1. Publish the first version manually with `dart pub publish`.
-#   2. Enable automated publishing on pub.dev/packages/vesper/admin with
-#      repository `louiss0/vesper` and tag pattern `v{{version}}`.
+#   2. Enable automated publishing on pub.dev/packages/noctua/admin with
+#      repository `louiss0/noctua` and tag pattern `v{{version}}`.
 #
 # Cutting a release:
 #   1. Bump `version` in pubspec.yaml and move the CHANGELOG.md notes into a
