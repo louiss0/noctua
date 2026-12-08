@@ -3,7 +3,9 @@ import 'package:vesper/vesper.dart';
 
 import 'submission_session.dart';
 
-/// A two-step PaginatedForm survey: Satisfaction → Details.
+/// A three-step PaginatedForm survey: Satisfaction → Details → Review.
+/// The review field set groups answers per field set with Edit
+/// jump-backs and hosts the submit action inside its body.
 Future<void> main() async {
   await runApp(
     const NoctermApp(
@@ -24,7 +26,6 @@ class _Example extends StatelessComponent {
       valuesFor: (values) => values,
       builder: (submit) => PaginatedForm(
         structureTheme: PaginatedFormStructureTheme.summaryAside,
-        submitLabel: 'Submit survey',
         onSubmit: submit,
         fieldSets: [
           FieldSet(
@@ -64,6 +65,13 @@ class _Example extends StatelessComponent {
                 width: 44,
                 maxLines: 3,
               ),
+            ],
+          ),
+          FieldSet(
+            name: 'Review',
+            ownsSubmitAction: true,
+            children: const [
+              FormReview(fieldSetEditing: true, submitLabel: 'Submit survey'),
             ],
           ),
         ],

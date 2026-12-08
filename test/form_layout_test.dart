@@ -102,52 +102,60 @@ void main() {
     },
   );
 
-  test('paginated form-level spacing applies and page overrides win', () async {
-    Future<int> gapFor(FieldSet secondSet) async {
-      var gap = -1;
-      await testNocterm('paginated layout spacing', size: const Size(80, 24), (
-        tester,
-      ) async {
-        await tester.pumpComponent(
-          PaginatedForm(
-            layout: const FormLayout(spacing: null),
-            onSubmit: (_) {},
-            fieldSets: [
-              secondSet,
-              const FieldSet(name: 'Other',
-                children: [TestTextField(label: 'other')],
+  test(
+    'paginated form-level spacing applies and field set overrides win',
+    () async {
+      Future<int> gapFor(FieldSet secondSet) async {
+        var gap = -1;
+        await testNocterm(
+          'paginated layout spacing',
+          size: const Size(80, 24),
+          (tester) async {
+            await tester.pumpComponent(
+              PaginatedForm(
+                layout: const FormLayout(spacing: null),
+                onSubmit: (_) {},
+                fieldSets: [
+                  secondSet,
+                  const FieldSet(
+                    name: 'Other',
+                    children: [TestTextField(label: 'other')],
+                  ),
+                ],
               ),
-            ],
-          ),
+            );
+            final first = tester.terminalState.findText('first').first;
+            final second = tester.terminalState.findText('second').first;
+            gap = second.y - first.y;
+          },
         );
-        final first = tester.terminalState.findText('first').first;
-        final second = tester.terminalState.findText('second').first;
-        gap = second.y - first.y;
-      });
-      return gap;
-    }
+        return gap;
+      }
 
-    final inherited = await gapFor(
-      const FieldSet(name: 'Main',
-        children: [
-          TestTextField(label: 'first'),
-          TestTextField(label: 'second'),
-        ],
-      ),
-    );
-    expect(inherited, 2);
+      final inherited = await gapFor(
+        const FieldSet(
+          name: 'Main',
+          children: [
+            TestTextField(label: 'first'),
+            TestTextField(label: 'second'),
+          ],
+        ),
+      );
+      expect(inherited, 2);
 
-    final overridden = await gapFor(
-      const FieldSet(name: 'Main',
-        layout: FormLayout(spacing: 2),
-        children: [
-          TestTextField(label: 'first'),
-          TestTextField(label: 'second'),
-        ],
-      ),
-    );
-    expect(overridden, 4);
-  });
+      final overridden = await gapFor(
+        const FieldSet(
+          name: 'Main',
+          layout: FormLayout(spacing: 2),
+          children: [
+            TestTextField(label: 'first'),
+            TestTextField(label: 'second'),
+          ],
+        ),
+      );
+      expect(overridden, 4);
+    },
+  );
 
   test('paginated vertical alignment uses bounded body height', () async {
     Future<int> firstY(MainAxisAlignment alignment) async {
@@ -160,7 +168,8 @@ void main() {
             layout: FormLayout(verticalAlignment: alignment),
             onSubmit: (_) {},
             fieldSets: const [
-              FieldSet(name: 'Main',
+              FieldSet(
+                name: 'Main',
                 children: [TestTextField(label: 'first')],
               ),
             ],
@@ -188,10 +197,12 @@ void main() {
             layout: const FormLayout(actionAlignment: MainAxisAlignment.end),
             onSubmit: (_) {},
             fieldSets: const [
-              FieldSet(name: 'One',
+              FieldSet(
+                name: 'One',
                 children: [TestTextField(label: 'first')],
               ),
-              FieldSet(name: 'Two',
+              FieldSet(
+                name: 'Two',
                 children: [TestTextField(label: 'second')],
               ),
             ],
@@ -206,9 +217,9 @@ void main() {
   });
 
   test(
-    'rotating entry layout overrides body spacing and submit alignment',
+    'rotating field set layout overrides body spacing and submit alignment',
     () async {
-      await testNocterm('rotating entry layout', size: const Size(80, 24), (
+      await testNocterm('rotating field set layout', size: const Size(80, 24), (
         tester,
       ) async {
         await tester.pumpComponent(

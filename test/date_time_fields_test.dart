@@ -208,10 +208,12 @@ void main() {
           PaginatedForm(
             onSubmit: (_) {},
             fieldSets: const [
-              FieldSet(name: 'When',
+              FieldSet(
+                name: 'When',
                 children: [DateField(label: 'date')],
               ),
-              FieldSet(name: 'Other',
+              FieldSet(
+                name: 'Other',
                 children: [TimeField(label: 'time')],
               ),
             ],

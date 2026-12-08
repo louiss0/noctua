@@ -3,7 +3,10 @@ import 'package:vesper/vesper.dart';
 
 import 'submission_session.dart';
 
-/// A three-step PaginatedForm onboarding wizard: Welcome → Workspace → Consent.
+/// A four-step PaginatedForm onboarding wizard:
+/// Welcome → Workspace → Consent → Review. The review field set groups
+/// answers per field set with Edit jump-backs and hosts the submit
+/// action inside its body.
 Future<void> main() async {
   await runApp(
     const NoctermApp(
@@ -24,7 +27,6 @@ class _Example extends StatelessComponent {
       valuesFor: (values) => values,
       builder: (submit) => PaginatedForm(
         structureTheme: PaginatedFormStructureTheme.modalFrame,
-        submitLabel: 'Finish setup',
         onSubmit: submit,
         fieldSets: [
           FieldSet(
@@ -53,6 +55,13 @@ class _Example extends StatelessComponent {
             children: const [
               CheckboxField(label: 'accept terms of service'),
               YesNoField(label: 'share anonymous usage data'),
+            ],
+          ),
+          FieldSet(
+            name: 'Review',
+            ownsSubmitAction: true,
+            children: const [
+              FormReview(fieldSetEditing: true, submitLabel: 'Finish setup'),
             ],
           ),
         ],

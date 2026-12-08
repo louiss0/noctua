@@ -148,7 +148,11 @@ void main() {
     test('changing the active page focuses the first participant of it', () {
       final controller = FormController();
       controller.registerField('zero', () => null, fieldSetIndex: 0);
-      final pageOne = controller.registerField('one', () => null, fieldSetIndex: 1);
+      final pageOne = controller.registerField(
+        'one',
+        () => null,
+        fieldSetIndex: 1,
+      );
       controller.registerAction();
 
       controller.setActiveFieldSet(1);
@@ -217,13 +221,15 @@ void main() {
             controller: controller,
             onSubmit: (_) {},
             fieldSets: const [
-              FieldSet(name: 'Account',
+              FieldSet(
+                name: 'Account',
                 children: [
                   TextInput(label: 'username'),
                   EmailInput(label: 'email'),
                 ],
               ),
-              FieldSet(name: 'Confirm',
+              FieldSet(
+                name: 'Confirm',
                 children: [CheckboxField(label: 'agree')],
               ),
             ],
@@ -383,10 +389,12 @@ void main() {
               controller: controller,
               onSubmit: (_) {},
               fieldSets: const [
-                FieldSet(name: 'One',
+                FieldSet(
+                  name: 'One',
                   children: [TestTextField(label: 'first')],
                 ),
-                FieldSet(name: 'Two',
+                FieldSet(
+                  name: 'Two',
                   children: [TestTextField(label: 'second')],
                 ),
               ],
@@ -397,7 +405,10 @@ void main() {
             'first',
             'second',
           ]);
-          expect(controller.fieldViews.map((view) => view.fieldSetIndex), [0, 1]);
+          expect(controller.fieldViews.map((view) => view.fieldSetIndex), [
+            0,
+            1,
+          ]);
           expect(controller.snapshot().keys, ['first', 'second']);
         });
       },

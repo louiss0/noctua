@@ -15,10 +15,12 @@ PaginatedForm layoutForm({
     structureTheme: structureTheme,
     onSubmit: onSubmit ?? (_) {},
     fieldSets: const [
-      FieldSet(name: 'Identity',
+      FieldSet(
+        name: 'Identity',
         children: [TestTextField(label: 'name')],
       ),
-      FieldSet(name: 'Contact',
+      FieldSet(
+        name: 'Contact',
         children: [TestTextField(label: 'email')],
       ),
     ],

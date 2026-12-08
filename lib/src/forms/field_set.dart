@@ -31,8 +31,8 @@ abstract interface class FormStructureTheme {}
 /// [theme], [submitLabel], [structureTheme], [width], and [layout]
 /// optionally override the form-level defaults for this set only. [theme]
 /// wraps just this set's active body — fields, presentation children, and
-/// actions — while the surrounding form shell always uses the outer
-/// ambient theme.
+/// body actions — while the surrounding form shell, including its
+/// navigation and submit chrome, always uses the outer ambient theme.
 ///
 /// The same field set means different things in different containers:
 /// in a paginated form it is one retained-state step reached by
@@ -84,6 +84,42 @@ class FieldSet {
   /// container's shell suppresses its own submit while this set is
   /// active; navigation actions such as Back are unaffected.
   final bool ownsSubmitAction;
+
+  /// Whether [other] carries the same configuration: equal trimmed name,
+  /// identical ambient theme, equal overrides, and identical children.
+  ///
+  /// Children and [theme] compare by identity because components carry no
+  /// value equality, so `const` field sets compare equal while a rebuilt
+  /// set with changed content compares unequal. Containers use this to
+  /// accept equal-but-rebuilt configurations and reject changed ones.
+  bool configurationEquals(FieldSet other) {
+    if (identical(this, other)) {
+      return true;
+    }
+    return name.trim() == other.name.trim() &&
+        identical(theme, other.theme) &&
+        submitLabel == other.submitLabel &&
+        structureTheme == other.structureTheme &&
+        width == other.width &&
+        layout == other.layout &&
+        ownsSubmitAction == other.ownsSubmitAction &&
+        _identicalComponents(children, other.children);
+  }
+
+  static bool _identicalComponents(List<Component> a, List<Component> b) {
+    if (identical(a, b)) {
+      return true;
+    }
+    if (a.length != b.length) {
+      return false;
+    }
+    for (var i = 0; i < a.length; i++) {
+      if (!identical(a[i], b[i])) {
+        return false;
+      }
+    }
+    return true;
+  }
 }
 
 /// Validates that every field set name is nonblank and unique after

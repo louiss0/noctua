@@ -31,7 +31,7 @@ void main() {
   });
 
   test(
-    'paginated review includes values from inactive and unvisited pages',
+    'paginated review includes values from inactive and unvisited field sets',
     () async {
       await testNocterm('paginated form review', (tester) async {
         final controller = FormController();
@@ -260,7 +260,7 @@ void main() {
   );
 
   test(
-    'rotating review is scoped to the active entry and identifies it',
+    'rotating review is scoped to the active field set and identifies it',
     () async {
       await testNocterm('rotating form review', (tester) async {
         await tester.pumpComponent(
@@ -351,45 +351,42 @@ void main() {
     });
   });
 
-  test(
-    'a review hosting the submit action emits the submission map from '
-    'inside the review body',
-    () async {
-      await testNocterm('review-hosted submit', (tester) async {
-        Map<String, Object?>? submitted;
-        await tester.pumpComponent(
-          PaginatedForm(
-            onSubmit: (values) => submitted = values,
-            fieldSets: const [
-              FieldSet(
-                name: 'Identity',
-                children: [TestTextField(label: 'name')],
-              ),
-              FieldSet(
-                name: 'Review',
-                ownsSubmitAction: true,
-                children: [
-                  FormReview(fieldSetEditing: true, submitLabel: 'Finish'),
-                ],
-              ),
-            ],
-          ),
-        );
+  test('a review hosting the submit action emits the submission map from '
+      'inside the review body', () async {
+    await testNocterm('review-hosted submit', (tester) async {
+      Map<String, Object?>? submitted;
+      await tester.pumpComponent(
+        PaginatedForm(
+          onSubmit: (values) => submitted = values,
+          fieldSets: const [
+            FieldSet(
+              name: 'Identity',
+              children: [TestTextField(label: 'name')],
+            ),
+            FieldSet(
+              name: 'Review',
+              ownsSubmitAction: true,
+              children: [
+                FormReview(fieldSetEditing: true, submitLabel: 'Finish'),
+              ],
+            ),
+          ],
+        ),
+      );
 
-        await tester.enterText('Ada');
-        await tester.sendTab();
-        await tester.sendEnter();
-        expect(tester.terminalState.containsText('Step 2/2: Review'), isTrue);
-        expect(tester.terminalState.containsText('Finish'), isTrue);
+      await tester.enterText('Ada');
+      await tester.sendTab();
+      await tester.sendEnter();
+      expect(tester.terminalState.containsText('Step 2/2: Review'), isTrue);
+      expect(tester.terminalState.containsText('Finish'), isTrue);
 
-        // Tab past the Identity group's Edit action to reach the
-        // review's own submit action.
-        await tester.sendTab();
-        await tester.sendEnter();
-        expect(submitted, {'name': 'Ada'});
-      });
-    },
-  );
+      // Tab past the Identity group's Edit action to reach the
+      // review's own submit action.
+      await tester.sendTab();
+      await tester.sendEnter();
+      expect(submitted, {'name': 'Ada'});
+    });
+  });
 }
 
 class _ReviewObject {

@@ -45,10 +45,12 @@ void main() {
         PaginatedForm(
           onSubmit: (_) {},
           fieldSets: const [
-            FieldSet(name: 'Identity',
+            FieldSet(
+              name: 'Identity',
               children: [TestTextField(label: 'name')],
             ),
-            FieldSet(name: 'Contact',
+            FieldSet(
+              name: 'Contact',
               children: [TestTextField(label: 'email')],
             ),
           ],
@@ -110,10 +112,12 @@ void main() {
           PaginatedForm(
             onSubmit: (_) {},
             fieldSets: const [
-              FieldSet(name: 'One',
+              FieldSet(
+                name: 'One',
                 children: [TestTextField(label: 'first')],
               ),
-              FieldSet(name: 'Two',
+              FieldSet(
+                name: 'Two',
                 children: [TestTextField(label: 'second')],
               ),
             ],
@@ -224,10 +228,12 @@ void main() {
           vimNavigation: true,
           onSubmit: (_) {},
           fieldSets: const [
-            FieldSet(name: 'One',
+            FieldSet(
+              name: 'One',
               children: [TestTextField(label: 'first')],
             ),
-            FieldSet(name: 'Two',
+            FieldSet(
+              name: 'Two',
               children: [TestTextField(label: 'second')],
             ),
           ],
@@ -440,7 +446,8 @@ void main() {
             structureTheme: theme,
             onSubmit: (_) {},
             fieldSets: const [
-              FieldSet(name: 'Identity',
+              FieldSet(
+                name: 'Identity',
                 children: [TestTextField(label: 'name')],
               ),
             ],

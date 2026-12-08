@@ -8,13 +8,15 @@ PaginatedForm buildForm(void Function(Map<String, Object?>) onSubmit) {
   return PaginatedForm(
     onSubmit: onSubmit,
     fieldSets: const [
-      FieldSet(name: 'Identity',
+      FieldSet(
+        name: 'Identity',
         children: [
           TestTextField(label: 'name'),
           TestCounterField(label: 'age', initialValue: 18),
         ],
       ),
-      FieldSet(name: 'Contact',
+      FieldSet(
+        name: 'Contact',
         children: [TestTextField(label: 'email')],
       ),
     ],
@@ -42,14 +44,14 @@ void main() {
 
         await tester.enterText('ada@example.com');
 
-        // email -> Back; go back to page one and confirm state survives.
+        // email -> Back; go back to field set one and confirm state survives.
         await tester.sendTab();
         await activateFocusedAction(tester);
         expect(tester.terminalState.containsText('Step 1/2: Identity'), isTrue);
         expect(tester.terminalState.containsText('"Ada"'), isTrue);
         expect(tester.terminalState.containsText('< 19 >'), isTrue);
 
-        // Forward again: the email typed on page two is still there.
+        // Forward again: the email typed on field set two is still there.
         await tester.sendTab();
         await tester.sendTab();
         await activateFocusedAction(tester);
@@ -59,12 +61,12 @@ void main() {
     },
   );
 
-  test('inactive pages cannot receive focus', () async {
+  test('inactive field sets cannot receive focus', () async {
     await testNocterm('inactive focus', (tester) async {
       await tester.pumpComponent(buildForm((_) {}));
 
-      // Focus starts on the first field of page one. Tab order on page one
-      // is name -> age -> Next; the email field on the inactive page is
+      // Focus starts on the first field of field set one. Tab order on field set one
+      // is name -> age -> Next; the email field on the inactive field set is
       // never reachable.
       expect(tester.terminalState.containsText('> name'), isTrue);
       await tester.sendTab();
@@ -79,12 +81,12 @@ void main() {
     });
   });
 
-  test('back is unavailable on the first page', () async {
+  test('back is unavailable on the first field set', () async {
     await testNocterm('back availability', (tester) async {
       await tester.pumpComponent(buildForm((_) {}));
       expect(tester.terminalState.containsText('< Back'), isFalse);
 
-      // Move to page two.
+      // Move to field set two.
       await tester.sendTab();
       await tester.sendTab();
       await activateFocusedAction(tester);
@@ -92,19 +94,19 @@ void main() {
     });
   });
 
-  test('final-page submission includes values from every page', () async {
+  test('final field set submission includes values from every field set', () async {
     await testNocterm('full submission', (tester) async {
       Map<String, Object?>? submitted;
       await tester.pumpComponent(buildForm((values) => submitted = values));
 
-      // Edit only page one, then move forward and submit on page two.
+      // Edit only field set one, then move forward and submit on field set two.
       await tester.enterText('Ada');
       await tester.sendTab();
       await tester.sendArrowUp();
       await tester.sendTab();
       await activateFocusedAction(tester);
 
-      // On page two focus starts on its first field; tab to Submit.
+      // On field set two focus starts on its first field; tab to Submit.
       await tester.sendTab();
       await tester.sendTab();
       await activateFocusedAction(tester);
@@ -115,17 +117,19 @@ void main() {
     });
   });
 
-  test('submission includes values from pages never visited', () async {
-    await testNocterm('unvisited pages', (tester) async {
+  test('submission includes values from field sets never visited', () async {
+    await testNocterm('unvisited field sets', (tester) async {
       Map<String, Object?>? submitted;
       await tester.pumpComponent(
         PaginatedForm(
           onSubmit: (values) => submitted = values,
           fieldSets: const [
-            FieldSet(name: 'Only page one',
+            FieldSet(
+              name: 'Only field set one',
               children: [TestTextField(label: 'first')],
             ),
-            FieldSet(name: 'Never edited',
+            FieldSet(
+              name: 'Never edited',
               children: [
                 TestTextField(label: 'second', initialValue: 'untouched'),
                 TestCounterField(label: 'third', initialValue: 7),
@@ -135,8 +139,8 @@ void main() {
         ),
       );
 
-      // Go straight to page two without editing anything, then submit
-      // without touching the page-two fields.
+      // Go straight to field set two without editing anything, then submit
+      // without touching the field set-two fields.
       await tester.sendTab();
       await activateFocusedAction(tester);
       await tester.sendTab();
@@ -148,7 +152,7 @@ void main() {
     });
   });
 
-  test('page changes do not emit or transform values', () async {
+  test('field set changes do not emit or transform values', () async {
     await testNocterm('no emission on paging', (tester) async {
       var submissions = 0;
       await tester.pumpComponent(buildForm((_) => submissions++));
@@ -162,20 +166,20 @@ void main() {
     });
   });
 
-  test('enter inside a field does not submit or change pages', () async {
+  test('enter inside a field does not submit or change field sets', () async {
     await testNocterm('enter ownership', (tester) async {
       var submissions = 0;
       await tester.pumpComponent(buildForm((_) => submissions++));
 
       // Focus is on the name field. The fixture does not consume Enter, so
-      // it bubbles without activating anything: no page change, no submit.
+      // it bubbles without activating anything: no field set change, no submit.
       await tester.sendEnter();
       expect(tester.terminalState.containsText('Step 1/2: Identity'), isTrue);
       expect(submissions, 0);
     });
   });
 
-  test('page bodies accept presentation and flex children', () async {
+  test('field set bodies accept presentation and flex children', () async {
     final reported = <Object>[];
     final previousHandler = NoctermError.onError;
     NoctermError.onError = (details) => reported.add(details.exception);
@@ -187,7 +191,8 @@ void main() {
           PaginatedForm(
             onSubmit: (_) {},
             fieldSets: const [
-              FieldSet(name: 'Identity',
+              FieldSet(
+                name: 'Identity',
                 children: [
                   FormNote('a helpful note'),
                   TestTextField(label: 'name'),
@@ -195,7 +200,8 @@ void main() {
                   TestTextField(label: 'other'),
                 ],
               ),
-              FieldSet(name: 'Contact',
+              FieldSet(
+                name: 'Contact',
                 children: [TestTextField(label: 'email')],
               ),
             ],

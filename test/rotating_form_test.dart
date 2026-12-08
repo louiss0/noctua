@@ -84,7 +84,7 @@ TuiThemeData sentinelThemeData() => TuiThemeData.dark.copyWith(
   selectionColor: const Color(0x333435),
 );
 
-/// A second sentinel palette for per-entry theme overrides; every role
+/// A second sentinel palette for per-field set theme overrides; every role
 /// differs from [sentinelThemeData] so a leaked ambient color cannot pass.
 TuiThemeData entryThemeData() => TuiThemeData.light.copyWith(
   background: const Color(0xb1b2b3),
@@ -121,7 +121,7 @@ Cell cellAtText(TerminalState state, String text) {
 
 void main() {
   test(
-    'mounts the initial entry and starts focus on its first field',
+    'mounts the initial field set and starts focus on its first field',
     () async {
       await testNocterm('initial mount', (tester) async {
         await tester.pumpComponent(buildRotatingForm((_) {}));
@@ -134,7 +134,7 @@ void main() {
     },
   );
 
-  test('initialIndex selects the mounted entry', () async {
+  test('initialIndex selects the mounted field set', () async {
     await testNocterm('initialIndex', (tester) async {
       await tester.pumpComponent(buildRotatingForm((_) {}, initialIndex: 1));
 
@@ -209,7 +209,7 @@ void main() {
       await settleSwitch(tester);
       expect(tester.terminalState.containsText('> email'), isTrue);
 
-      // Next from the last entry wraps to the first.
+      // Next from the last field set wraps to the first.
       await tester.sendKeyEvent(
         const KeyboardEvent(
           logicalKey: LogicalKey.tab,
@@ -360,7 +360,7 @@ void main() {
       expect(isUnderlined(tester, 'Contact'), isTrue);
 
       // Tab moves focus to Previous form; the highlight must snap back to
-      // the active Account entry.
+      // the active Account field set.
       await tester.sendTab();
       expect(isUnderlined(tester, 'Contact'), isFalse);
 
@@ -401,7 +401,7 @@ void main() {
           ),
         );
 
-        // Walk the highlight to the last entry; the strip must scroll so
+        // Walk the highlight to the last field set; the strip must scroll so
         // the highlighted name stays visible.
         await focusNameStrip(tester);
         for (var i = 0; i < names.length - 1; i++) {
@@ -432,14 +432,14 @@ void main() {
       return error;
     }
 
-    test('requires at least one entry', () async {
+    test('requires at least one field set', () async {
       final error = await mountError(
         RotatingForm(onSubmit: (_) {}, fieldSets: const []),
       );
       expect(error, isA<ArgumentError>());
     });
 
-    test('rejects blank entry names', () async {
+    test('rejects blank field set names', () async {
       final error = await mountError(
         RotatingForm(
           onSubmit: (_) {},
@@ -454,7 +454,7 @@ void main() {
       expect(error, isA<ArgumentError>());
     });
 
-    test('rejects duplicate entry names', () async {
+    test('rejects duplicate field set names', () async {
       final error = await mountError(
         RotatingForm(
           onSubmit: (_) {},
@@ -474,7 +474,7 @@ void main() {
       expect(error.toString(), contains('Account'));
     });
 
-    test('rejects entry names that collide after trimming', () async {
+    test('rejects field set names that collide after trimming', () async {
       final error = await mountError(
         RotatingForm(
           onSubmit: (_) {},
@@ -493,7 +493,7 @@ void main() {
       expect(error, isA<ArgumentError>());
     });
 
-    test('trims entry names for display and submission', () async {
+    test('trims field set names for display and submission', () async {
       RotatingFormSubmission? submission;
       await testNocterm('trimmed names', (tester) async {
         await tester.pumpComponent(
@@ -510,14 +510,14 @@ void main() {
 
         expect(tester.terminalState.containsText('Solo'), isTrue);
 
-        await tester.sendTab(); // field -> Submit (single entry)
+        await tester.sendTab(); // field -> Submit (single field set)
         await tester.sendEnter();
         expect(submission, isNotNull);
         expect(submission!.formName, 'Solo');
       });
     });
 
-    test('treats entry names as case-sensitive', () async {
+    test('treats field set names as case-sensitive', () async {
       await testNocterm('case-sensitive names', (tester) async {
         await tester.pumpComponent(
           RotatingForm(
@@ -561,7 +561,7 @@ void main() {
       }
     });
 
-    test('requires each entry to contain a direct field', () async {
+    test('requires each field set to contain a direct field', () async {
       for (final children in <List<Component>>[
         const [],
         const [Text('just a note')],
@@ -582,7 +582,7 @@ void main() {
       }
     });
 
-    test('rejects duplicate labels within one entry', () async {
+    test('rejects duplicate labels within one field set', () async {
       final error = await mountError(
         RotatingForm(
           onSubmit: (_) {},
@@ -603,7 +603,7 @@ void main() {
 
     test('allows duplicate labels across different fieldSets', () async {
       RotatingFormSubmission? submission;
-      await testNocterm('cross-entry labels', (tester) async {
+      await testNocterm('cross-field set labels', (tester) async {
         await tester.pumpComponent(
           RotatingForm(
             onSubmit: (s) => submission = s,
@@ -673,42 +673,45 @@ void main() {
       });
     });
 
-    test('entry layout is part of the fixed entry configuration', () async {
-      await testNocterm('entry layout fixed', (tester) async {
-        final reported = <Object>[];
-        final previousHandler = NoctermError.onError;
-        NoctermError.onError = (details) => reported.add(details.exception);
-        try {
-          await tester.pumpComponent(
-            _FieldSetsHarness(
-              first: const [
-                FieldSet(
-                  name: 'One',
-                  children: [TestTextField(label: 'a')],
-                ),
-              ],
-              second: const [
-                FieldSet(
-                  name: 'One',
-                  layout: FormLayout(spacing: null),
-                  children: [TestTextField(label: 'a')],
-                ),
-              ],
-            ),
-          );
-          tester.findState<_FieldSetsHarnessState>().swapFieldSets();
-          await tester.pump();
-        } finally {
-          NoctermError.onError = previousHandler;
-        }
-        expect(reported.whereType<StateError>().isNotEmpty, isTrue);
-      });
-    });
+    test(
+      'field set layout is part of the fixed field set configuration',
+      () async {
+        await testNocterm('field set layout fixed', (tester) async {
+          final reported = <Object>[];
+          final previousHandler = NoctermError.onError;
+          NoctermError.onError = (details) => reported.add(details.exception);
+          try {
+            await tester.pumpComponent(
+              _FieldSetsHarness(
+                first: const [
+                  FieldSet(
+                    name: 'One',
+                    children: [TestTextField(label: 'a')],
+                  ),
+                ],
+                second: const [
+                  FieldSet(
+                    name: 'One',
+                    layout: FormLayout(spacing: null),
+                    children: [TestTextField(label: 'a')],
+                  ),
+                ],
+              ),
+            );
+            tester.findState<_FieldSetsHarnessState>().swapFieldSets();
+            await tester.pump();
+          } finally {
+            NoctermError.onError = previousHandler;
+          }
+          expect(reported.whereType<StateError>().isNotEmpty, isTrue);
+        });
+      },
+    );
 
     test(
-      'single entry shows a name label and hides rotation actions',
+      'single field set shows a name label and hides rotation actions',
       () async {
-        await testNocterm('single entry shell', (tester) async {
+        await testNocterm('single field set shell', (tester) async {
           await tester.pumpComponent(
             RotatingForm(
               onSubmit: (_) {},
@@ -729,7 +732,7 @@ void main() {
       },
     );
 
-    test('entry bodies accept presentation and flex children', () async {
+    test('field set bodies accept presentation and flex children', () async {
       final reported = <Object>[];
       final previousHandler = NoctermError.onError;
       NoctermError.onError = (details) => reported.add(details.exception);
@@ -813,7 +816,7 @@ void main() {
         // no-op must neither emit a change nor destroy the edit.
         await tester.enterText('ada');
         await focusNameStrip(tester);
-        await tester.sendEnter(); // highlight is the active Account entry
+        await tester.sendEnter(); // highlight is the active Account field set
         await settleSwitch(tester);
 
         expect(changes.isEmpty, isTrue);
@@ -853,7 +856,7 @@ void main() {
     });
   });
 
-  group('per-entry overrides', () {
+  group('per-field set overrides', () {
     RotatingForm themedEntriesForm({
       void Function(RotatingFormSubmission)? onSubmit,
       void Function(RotatingFormChange)? onFormChanged,
@@ -892,8 +895,8 @@ void main() {
       await settleSwitch(tester);
     }
 
-    test('per-entry submitLabel overrides the rotating default', () async {
-      await testNocterm('entry submit label', (tester) async {
+    test('per-field set submitLabel overrides the rotating default', () async {
+      await testNocterm('field set submit label', (tester) async {
         await tester.pumpComponent(themedEntriesForm());
         expect(tester.terminalState.containsText('[ Submit ]'), isTrue);
 
@@ -928,40 +931,43 @@ void main() {
       },
     );
 
-    test('per-entry theme wraps only the active body, not the shell', () async {
-      final ambient = sentinelThemeData();
-      final entryTheme = entryThemeData();
-      await testNocterm('entry theme scope', size: const Size(100, 30), (
-        tester,
-      ) async {
-        await tester.pumpComponent(
-          TuiTheme(data: ambient, child: themedEntriesForm()),
-        );
+    test(
+      'per-field set theme wraps only the active body, not the shell',
+      () async {
+        final ambient = sentinelThemeData();
+        final entryTheme = entryThemeData();
+        await testNocterm('field set theme scope', size: const Size(100, 30), (
+          tester,
+        ) async {
+          await tester.pumpComponent(
+            TuiTheme(data: ambient, child: themedEntriesForm()),
+          );
 
-        // On the unthemed entry the focused field uses the ambient
-        // primary role.
-        var state = tester.terminalState;
-        expect(cellAtText(state, '""').style.color, ambient.primary);
+          // On the unthemed field set the focused field uses the ambient
+          // primary role.
+          var state = tester.terminalState;
+          expect(cellAtText(state, '""').style.color, ambient.primary);
 
-        await switchToThemed(tester);
-        state = tester.terminalState;
+          await switchToThemed(tester);
+          state = tester.terminalState;
 
-        // The themed entry's focused field uses the entry theme's
-        // primary role.
-        expect(cellAtText(state, '""').style.color, entryTheme.primary);
+          // The themed field set's focused field uses the field set theme's
+          // primary role.
+          expect(cellAtText(state, '""').style.color, entryTheme.primary);
 
-        // The navigation shell still uses the ambient theme. Themed
-        // uses inverseBands, so the active name sits on the accent band
-        // as an ambient.primary/onPrimary chip, and the bottom-band
-        // Previous action pairs ambient onSurface text.
-        final activeName = cellAtText(state, 'Themed');
-        expect(activeName.style.backgroundColor, ambient.onPrimary);
-        expect(activeName.style.color, ambient.primary);
+          // The navigation shell still uses the ambient theme. Themed
+          // uses inverseBands, so the active name sits on the accent band
+          // as an ambient.primary/onPrimary chip, and the bottom-band
+          // Previous action pairs ambient onSurface text.
+          final activeName = cellAtText(state, 'Themed');
+          expect(activeName.style.backgroundColor, ambient.onPrimary);
+          expect(activeName.style.color, ambient.primary);
 
-        final previous = cellAtText(state, '[ Previous form ]');
-        expect(previous.style.color, ambient.onSurface);
-      });
-    });
+          final previous = cellAtText(state, '[ Previous form ]');
+          expect(previous.style.color, ambient.onSurface);
+        });
+      },
+    );
 
     test('fieldSets without a theme inherit the ambient theme', () async {
       final ambient = sentinelThemeData();
@@ -995,7 +1001,7 @@ void main() {
       });
     });
 
-    test('per-entry structureTheme rearranges traversal order', () async {
+    test('per-field set structureTheme rearranges traversal order', () async {
       await testNocterm('inverse bands traversal', (tester) async {
         await tester.pumpComponent(themedEntriesForm());
         await switchToThemed(tester);
@@ -1012,8 +1018,8 @@ void main() {
       });
     });
 
-    test('per-entry width override resizes the shell on switch', () async {
-      await testNocterm('entry width override', (tester) async {
+    test('per-field set width override resizes the shell on switch', () async {
+      await testNocterm('field set width override', (tester) async {
         await tester.pumpComponent(themedEntriesForm());
 
         int nextFormX() =>
@@ -1065,7 +1071,7 @@ void main() {
 
             // Same order as minimal: selector -> Previous -> Next -> fields
             // -> Submit, so three Shift+Tabs from the first field reach the
-            // strip and the strip commits the highlighted entry.
+            // strip and the strip commits the highlighted field set.
             await focusNameStrip(tester);
             await tester.sendArrowRight();
             await tester.sendEnter();
@@ -1371,7 +1377,7 @@ class _RotationLockHarnessState extends State<_RotationLockHarness> {
   }
 }
 
-/// Rebuilds a [RotatingForm] with a swapped entry list so tests can verify
+/// Rebuilds a [RotatingForm] with a swapped field set list so tests can verify
 /// that fieldSets are fixed after mount.
 class _FieldSetsHarness extends StatefulComponent {
   const _FieldSetsHarness({required this.first, required this.second});

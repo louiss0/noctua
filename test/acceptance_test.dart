@@ -138,10 +138,12 @@ void main() {
           PaginatedForm(
             onSubmit: (_) {},
             fieldSets: const [
-              FieldSet(name: 'Identity',
+              FieldSet(
+                name: 'Identity',
                 children: [TextInput(label: 'name')],
               ),
-              FieldSet(name: 'Contact',
+              FieldSet(
+                name: 'Contact',
                 children: [EmailInput(label: 'email')],
               ),
             ],
@@ -172,10 +174,12 @@ void main() {
           PaginatedForm(
             onSubmit: (_) {},
             fieldSets: const [
-              FieldSet(name: 'Identity',
+              FieldSet(
+                name: 'Identity',
                 children: [TextInput(label: 'name')],
               ),
-              FieldSet(name: 'Preferences',
+              FieldSet(
+                name: 'Preferences',
                 children: [CheckboxField(label: 'newsletter')],
               ),
             ],
@@ -205,10 +209,12 @@ void main() {
             PaginatedForm(
               onSubmit: (values) => submitted = values,
               fieldSets: const [
-                FieldSet(name: 'Identity',
+                FieldSet(
+                  name: 'Identity',
                   children: [TextInput(label: 'name')],
                 ),
-                FieldSet(name: 'Contact',
+                FieldSet(
+                  name: 'Contact',
                   children: [
                     EmailInput(label: 'email', initialValue: 'unset@example'),
                     CheckboxField(label: 'newsletter', initialValue: true),

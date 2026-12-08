@@ -3,7 +3,9 @@ import 'package:vesper/vesper.dart';
 
 import 'submission_session.dart';
 
-/// A three-step PaginatedForm event booking: Guests → Dates → Extras.
+/// A four-step PaginatedForm event booking: Guests → Dates → Extras →
+/// Review. The review field set groups answers per field set with Edit
+/// jump-backs and hosts the submit action inside its body.
 Future<void> main() async {
   await runApp(
     const NoctermApp(
@@ -25,7 +27,6 @@ class _Example extends StatelessComponent {
       builder: (submit) => PaginatedForm(
         structureTheme: PaginatedFormStructureTheme.cardShell,
         width: PaginatedFormWidth.wide,
-        submitLabel: 'Request booking',
         onSubmit: submit,
         fieldSets: [
           FieldSet(
@@ -59,6 +60,16 @@ class _Example extends StatelessComponent {
                 label: 'special requests',
                 width: 44,
                 maxLines: 3,
+              ),
+            ],
+          ),
+          FieldSet(
+            name: 'Review',
+            ownsSubmitAction: true,
+            children: const [
+              FormReview(
+                fieldSetEditing: true,
+                submitLabel: 'Request booking',
               ),
             ],
           ),

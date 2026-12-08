@@ -90,7 +90,8 @@ void main() {
           PaginatedForm(
             onSubmit: (_) => submissions++,
             fieldSets: const [
-              FieldSet(name: 'Input',
+              FieldSet(
+                name: 'Input',
                 children: [TextInput(label: 'name')],
               ),
               FieldSet(name: 'Other', children: []),
@@ -115,7 +116,8 @@ void main() {
             PaginatedForm(
               onSubmit: (_) => submissions++,
               fieldSets: const [
-                FieldSet(name: 'Feedback',
+                FieldSet(
+                  name: 'Feedback',
                   children: [
                     MultilineTextInput(
                       label: 'feedback',

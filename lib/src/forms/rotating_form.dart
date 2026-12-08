@@ -190,6 +190,10 @@ class RotatingForm extends StatefulComponent {
   /// names, overrides, or children throw.
   final List<FieldSet> fieldSets;
 
+  /// The fixed field set sequence; retained for source compatibility.
+  @Deprecated('Use fieldSets instead')
+  List<FieldSet> get entries => fieldSets;
+
   /// Called with a [RotatingFormSubmission] when Submit is activated in
   /// the active form.
   final void Function(RotatingFormSubmission submission) onSubmit;
@@ -293,40 +297,7 @@ class _RotatingFormState extends State<RotatingForm> {
       return false;
     }
     for (var i = 0; i < a.length; i++) {
-      if (!_sameFieldSet(a[i], b[i])) {
-        return false;
-      }
-    }
-    return true;
-  }
-
-  /// Field sets compare by configuration: equal-but-rebuilt instances
-  /// are accepted, while any changed name, override, or child component
-  /// is rejected. Children compare by identity because components carry
-  /// no value equality.
-  static bool _sameFieldSet(FieldSet a, FieldSet b) {
-    if (identical(a, b)) {
-      return true;
-    }
-    return a.name.trim() == b.name.trim() &&
-        identical(a.theme, b.theme) &&
-        a.submitLabel == b.submitLabel &&
-        a.structureTheme == b.structureTheme &&
-        a.width == b.width &&
-        a.layout == b.layout &&
-        a.ownsSubmitAction == b.ownsSubmitAction &&
-        _sameChildren(a.children, b.children);
-  }
-
-  static bool _sameChildren(List<Component> a, List<Component> b) {
-    if (identical(a, b)) {
-      return true;
-    }
-    if (a.length != b.length) {
-      return false;
-    }
-    for (var i = 0; i < a.length; i++) {
-      if (!identical(a[i], b[i])) {
+      if (!a[i].configurationEquals(b[i])) {
         return false;
       }
     }

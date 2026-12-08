@@ -166,6 +166,10 @@ class PaginatedForm extends StatefulComponent {
   /// The fixed field set sequence in presentation order.
   final List<FieldSet> fieldSets;
 
+  /// The fixed field set sequence; retained for source compatibility.
+  @Deprecated('Use fieldSets instead')
+  List<FieldSet> get pages => fieldSets;
+
   /// Called with the fixed label-keyed submission map when Submit is
   /// activated on the final field set.
   final void Function(Map<String, Object?> values) onSubmit;
