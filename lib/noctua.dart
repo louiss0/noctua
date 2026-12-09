@@ -18,6 +18,13 @@
 /// ```
 library;
 
+export 'src/ascii/ascii_control_border_arrangement.dart';
+export 'src/ascii/ascii_frame_glyphs.dart';
+export 'src/ascii/ascii_presets.dart';
+export 'src/ascii/ascii_skin.dart';
+export 'src/ascii/ascii_theme_profile.dart';
+export 'src/ascii/ascii_theme_scope.dart';
+export 'src/ascii/ascii_treatments.dart';
 export 'src/core/form_controller.dart';
 export 'src/core/form_interaction.dart';
 export 'src/core/form_layout.dart';
