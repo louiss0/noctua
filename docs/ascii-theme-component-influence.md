@@ -1,6 +1,6 @@
 # ASCII theme component influence
 
-This page records how the ASCII theme concepts can influence Noctua's field components. It is a design reference, not a committed production API.
+This page records how the ASCII theme concepts can influence Noctua's field components. It is a design reference, not committed production API documentation. For the user-facing production model and concrete support matrix, see [`ascii-themes.md`](ascii-themes.md).
 
 The central rule is that **a theme is not required to influence every component**. Some themes are universal ASCII skins, some are workflow or form-shell arrangements, and some should affect only one component family. Treating every theme as globally applicable makes the catalog look more redundant than it really is.
 

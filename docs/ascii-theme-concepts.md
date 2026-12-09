@@ -1,6 +1,6 @@
 # ASCII theme concepts
 
-This page records 50 possible strict-ASCII visual themes for Noctua form components. It is a concept catalog, not a committed production API.
+This page records 50 possible strict-ASCII visual themes for Noctua form components. It is a concept catalog and design reference, not committed production API documentation. For the user-facing production model, composition contract, and support matrix, see [`ascii-themes.md`](ascii-themes.md).
 
 ## Current direction
 

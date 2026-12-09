@@ -47,8 +47,23 @@ A field where any number of options can be selected. Its answer preserves the or
 The fixed arrangement of a form shell's chrome — header, controls, body region, and action placement. A structural theme carries no color palette or color-theme selection.
 
 **ASCII skin**:
-A printable-ASCII glyph and border treatment for controls and form chrome. It specifies characters used for frames, dividers, control markers, progress, sliders, and review chrome. An ASCII skin carries no color palette and does not by itself rearrange a structural theme; component-specific presentation changes are separate adaptations.
+Immutable printable-ASCII glyph and control-border data for controls and form chrome. It specifies characters used for frames, dividers, control markers, progress, sliders, masks, tree branches, swatch markers, validation markers, action delimiters, and review chrome. An ASCII skin carries no color palette and does not by itself rearrange a structural theme; component-specific presentation changes are separate adaptations.
 _Avoid_: glyph theme
+
+**ASCII component treatment**:
+A selective visual adaptation of a strong-fit field-component anatomy, such as numeric gauge chrome, segmented civil-value cells, picker tree rows, palette cells, or credential framing. A component treatment never owns field state, answer types, focus order, key behavior, validation, or submission semantics; weak or unsupported fits use neutral ASCII fallback.
+
+**ASCII shell treatment**:
+A selective visual adaptation of surrounding form or workflow chrome, such as paginated progress, navigation readouts, review document treatment, validation summaries, submission status, or existing-title branding. A shell treatment never converts one form container into another or changes structural target semantics.
+
+**ASCII theme profile**:
+The immutable composition of exactly one ASCII skin, zero or more ASCII component treatments, and zero or one ASCII shell treatment. Profiles are colorless visual configuration; duplicate component treatments and treatments with overlapping anatomy ownership are rejected.
+
+**ASCII theme scope**:
+The inherited composition boundary that exposes one ASCII theme profile to descendant field components, form shells, review surfaces, validation feedback, and workflow chrome. The nearest scope wins for its subtree. When no scope exists, rendering remains in Unicode compatibility mode.
+
+**Neutral ASCII fallback**:
+The ordinary strict-ASCII chrome used when a selective component or shell treatment has no honest fit for a component, orientation, form type, structural surface, or available width. The fallback comes from the profile's ASCII skin — Classic Plus by default, or the explicitly composed ordinary skin — rather than forcing a misleading metaphor.
 
 **Width state**:
 The horizontal extent chosen for a form shell: compact, wide, or full, meaning 60%, 80%, or 100% of the available screen width.
