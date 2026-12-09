@@ -1,5 +1,6 @@
 import 'package:nocterm/nocterm.dart';
 
+import '../ascii/ascii_chrome.dart';
 import 'form_controller.dart';
 
 /// A keyboard chord used to activate a form interaction mode.
@@ -414,7 +415,7 @@ class _FormInteractionShellState extends State<FormInteractionShell> {
           'Switching field sets discards the outgoing field set state.',
           'Submit emits only the active field set as a RotatingFormSubmission.',
           for (var i = 0; i < structure.fieldSetNames.length; i++)
-            '${i == structure.activeFieldSetIndex ? '>' : ' '} ${structure.fieldSetNames[i]}',
+            '${i == structure.activeFieldSetIndex ? AsciiChrome.focusMarker(context) : ' '} ${structure.fieldSetNames[i]}',
         ]);
     }
 
@@ -441,9 +442,14 @@ class _FormInteractionShellState extends State<FormInteractionShell> {
       yield '  (no mounted fields)';
       return;
     }
+    final separator = AsciiChrome.generatedText(
+      context,
+      compatibility: ' — ',
+      ascii: ' - ',
+    );
     for (final view in views) {
       final description = view.description;
-      yield '  ${view.label} — ${view.controlKind}${description == null ? '' : ' — $description'}';
+      yield '  ${view.label}$separator${view.controlKind}${description == null ? '' : '$separator$description'}';
       for (final help in view.keyHelp) {
         yield '    ${help.key}: ${help.description}';
       }
@@ -489,7 +495,7 @@ class _FormInteractionShellState extends State<FormInteractionShell> {
           GestureDetector(
             onTap: _closeHelp,
             child: Text(
-              '[ Close ]',
+              AsciiChrome.actionLabel(context, 'Close'),
               style: TextStyle(
                 color: theme.onPrimary,
                 backgroundColor: theme.primary,
@@ -504,11 +510,16 @@ class _FormInteractionShellState extends State<FormInteractionShell> {
 
   Component _modeIndicator(BuildContext context) {
     final theme = TuiTheme.of(context);
+    final separator = AsciiChrome.generatedText(
+      context,
+      compatibility: ' — ',
+      ascii: ' - ',
+    );
     return Container(
       color: theme.primary,
       padding: const EdgeInsets.symmetric(horizontal: 1),
       child: Text(
-        'NAV MODE — Esc editing — F1/? help',
+        'NAV MODE${separator}Esc editing${separator}F1/? help',
         style: TextStyle(
           color: theme.onPrimary,
           backgroundColor: theme.primary,

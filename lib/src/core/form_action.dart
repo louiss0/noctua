@@ -1,5 +1,6 @@
 import 'package:nocterm/nocterm.dart';
 
+import '../ascii/ascii_chrome.dart';
 import 'form_controller.dart';
 import 'form_scope.dart';
 
@@ -258,7 +259,7 @@ class _FormActionState extends State<FormAction> {
         return false;
       },
       child: Text(
-        '[ ${component.label} ]',
+        AsciiChrome.actionLabel(context, component.label),
         style: TextStyle(
           color: focused
               ? (component.primary ? theme.onPrimary : theme.primary)

@@ -8,6 +8,7 @@ library;
 
 import 'package:nocterm/nocterm.dart';
 
+import '../ascii/ascii_chrome.dart';
 import '../core/field_shell.dart';
 import '../core/form_controller.dart';
 import '../core/form_field.dart';
@@ -58,6 +59,7 @@ abstract class _TextInputBase extends StatefulFormField {
     this.maxLines,
     this.obscureText = false,
     this.obscuringCharacter = '•',
+    this.usesDefaultObscuringCharacter = true,
   }) : assert(maxLines == null || maxLines > 0),
        assert(width > 0);
 
@@ -78,6 +80,10 @@ abstract class _TextInputBase extends StatefulFormField {
 
   /// The display mask used when [obscureText] is true.
   final String obscuringCharacter;
+
+  /// Whether [obscuringCharacter] came from the library default rather than
+  /// an explicit host choice. ASCII theming may replace only the default.
+  final bool usesDefaultObscuringCharacter;
 }
 
 /// A standalone single-line text field.
@@ -441,8 +447,13 @@ class PasswordInput extends _TextInputBase {
     super.initialValue,
     super.placeholder,
     super.width,
-    super.obscuringCharacter,
-  }) : super(maxLines: 1, obscureText: true);
+    String? obscuringCharacter,
+  }) : super(
+         maxLines: 1,
+         obscureText: true,
+         obscuringCharacter: obscuringCharacter ?? '•',
+         usesDefaultObscuringCharacter: obscuringCharacter == null,
+       );
 
   @override
   State createState() => TextInputState<PasswordInput>();
@@ -601,13 +612,29 @@ class TextInputState<T extends StatefulFormField> extends FormFieldState<T> {
     final theme = TuiTheme.of(context);
     final focused = isFocused;
     final input = _input;
+    final ascii = AsciiChrome.maybeOf(context);
+    final fillColor = focused ? theme.selectionColor : theme.surface;
+
+    // In compatibility mode Nocterm owns the decorated input container and
+    // its exact Unicode output. In ASCII mode the border is removed from the
+    // real TextField and reapplied by Noctua's frame renderer around it. The
+    // editor width is reduced by the same two border cells and two padding
+    // cells as the compatibility decoration, so horizontal scrolling, cursor
+    // positioning, selection, mouse coordinates, and key behavior keep their
+    // existing contract.
+    final innerEditorWidth = input.width > 4 ? input.width - 4 : 1.0;
+    final editorWidth = ascii == null ? input.width : innerEditorWidth;
+    final effectiveObscuringCharacter =
+        input.usesDefaultObscuringCharacter && ascii != null
+        ? ascii.skin.passwordMask
+        : input.obscuringCharacter;
     final editor = TextField(
       controller: _controller,
       focused: focused,
       obscureText: input.obscureText,
-      obscuringCharacter: input.obscuringCharacter,
+      obscuringCharacter: effectiveObscuringCharacter,
       maxLines: input.maxLines,
-      width: input.width,
+      width: editorWidth,
       placeholder: input.placeholder,
       placeholderStyle: TextStyle(color: theme.outline),
       style: TextStyle(color: theme.onSurface),
@@ -616,24 +643,40 @@ class TextInputState<T extends StatefulFormField> extends FormFieldState<T> {
       onChanged: _handleTextChanged,
       onKeyEvent: _handleEditorKey,
       onPaste: input.maxLines == 1 ? _rejectPasteContainingNewline : null,
-      decoration: InputDecoration(
-        border: BoxBorder.all(
-          color: theme.outlineVariant,
-          style: BoxBorderStyle.rounded,
-        ),
-        focusedBorder: BoxBorder.all(
-          color: theme.primary,
-          style: BoxBorderStyle.bold,
-        ),
-        fillColor: focused ? theme.selectionColor : theme.surface,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 1),
-      ),
+      decoration: ascii == null
+          ? InputDecoration(
+              border: BoxBorder.all(
+                color: theme.outlineVariant,
+                style: BoxBorderStyle.rounded,
+              ),
+              focusedBorder: BoxBorder.all(
+                color: theme.primary,
+                style: BoxBorderStyle.bold,
+              ),
+              fillColor: fillColor,
+              contentPadding: const EdgeInsets.symmetric(horizontal: 1),
+            )
+          : const InputDecoration(contentPadding: EdgeInsets.zero),
     );
+
+    final framedEditor = ascii == null
+        ? editor
+        : ascii.controlFrame(
+            focused: focused,
+            width: input.width,
+            padding: const EdgeInsets.symmetric(horizontal: 1),
+            backgroundColor: fillColor,
+            child: SizedBox(
+              width: innerEditorWidth,
+              height: (input.maxLines ?? 1).toDouble(),
+              child: editor,
+            ),
+          );
 
     return FieldShell(
       label: component.label,
       focused: focused,
-      child: _buildBody(context, editor, focused),
+      child: _buildBody(context, framedEditor, focused),
     );
   }
 

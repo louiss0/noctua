@@ -1,5 +1,7 @@
 import 'package:nocterm/nocterm.dart';
 
+import '../ascii/ascii_chrome.dart';
+
 /// Shared label-plus-body chrome for field components.
 ///
 /// Renders the field's label so the map key is visible to the user, marks
@@ -36,11 +38,12 @@ class FieldShell extends StatelessComponent {
   @override
   Component build(BuildContext context) {
     final theme = TuiTheme.of(context);
+    final focusMarker = AsciiChrome.focusMarker(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          '${focused ? '>' : ' '} $label',
+          '${focused ? focusMarker : ' '} $label',
           style: TextStyle(
             color: focused ? theme.primary : theme.onBackground,
             fontWeight: focused ? FontWeight.bold : FontWeight.normal,
