@@ -44,6 +44,9 @@ void main() {
         'example/paginated_structure_theme_example.dart',
         'example/rotating_form_example.dart',
         'example/rotating_workflows_example.dart',
+        'example/ascii_form_example.dart',
+        'example/ascii_component_treatments_example.dart',
+        'example/ascii_workflow_example.dart',
       ]) {
         expect(
           File(path).readAsStringSync().contains('shutdownApp'),
