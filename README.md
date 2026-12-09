@@ -101,6 +101,22 @@ await runApp(
 
 There is no runtime theme registry; choose a constant directly. See [docs/ambient-color-themes.md](docs/ambient-color-themes.md) for the certified and compatibility theme list, provenance, and audit command. Each structural theme follows a documented semantic color-role mapping; see [docs/paginated_form_color_roles.md](docs/paginated_form_color_roles.md).
 
+### ASCII theming
+
+Strict ASCII rendering is opt-in through `AsciiThemeScope`; without a scope, the existing Unicode compatibility rendering is unchanged. ASCII profiles choose glyphs and selective component/shell treatments only — colors still come from the ambient color theme, structural themes still choose arrangement, and user-supplied text is never rewritten:
+
+```dart
+AsciiThemeScope(
+  profile: AsciiThemePresets.classicPlus,
+  child: SingleForm(
+    onSubmit: handleSubmit,
+    children: const [TextInput(label: 'name')],
+  ),
+)
+```
+
+See [docs/ascii-themes.md](docs/ascii-themes.md) for composition, nested scopes, neutral fallback, interaction invariants, and the concrete support matrix. The [examples](#examples) below provide runnable forms to wrap in a scope.
+
 ## Examples
 
 The form examples keep submission output visible inside the terminal UI. Activate the result screen's Exit action when you are finished; they do not write directly to the terminal while the renderer is active.
