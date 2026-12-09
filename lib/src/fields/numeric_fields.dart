@@ -738,8 +738,9 @@ class IntegerRangeFieldState extends FormFieldState<IntegerRangeField> {
             component.maximum.toDouble(),
             _value.toDouble(),
             component.trackWidth,
-            includeKnob: ascii.profile.componentTreatments.contains(
-              AsciiComponentTreatment.gaugeCluster,
+            includeKnob: _gaugeClusterOwns(
+              ascii,
+              AsciiComponentAnatomy.numericRangeControl,
             ),
           );
     return FieldShell(
@@ -924,8 +925,9 @@ class DecimalRangeFieldState extends FormFieldState<DecimalRangeField> {
             component.maximum,
             _value,
             component.trackWidth,
-            includeKnob: ascii.profile.componentTreatments.contains(
-              AsciiComponentTreatment.gaugeCluster,
+            includeKnob: _gaugeClusterOwns(
+              ascii,
+              AsciiComponentAnatomy.numericRangeControl,
             ),
           );
     return FieldShell(
@@ -1079,6 +1081,15 @@ String _formatDouble(double value) {
   return rounded.toString();
 }
 
+bool _gaugeClusterOwns(AsciiChrome ascii, AsciiComponentAnatomy anatomy) {
+  for (final treatment in ascii.profile.componentTreatments) {
+    if (treatment.ownedAnatomies.contains(anatomy)) {
+      return treatment == AsciiComponentTreatment.gaugeCluster;
+    }
+  }
+  return false;
+}
+
 String _asciiStepperText(
   AsciiChrome ascii, {
   required String valueText,
@@ -1087,12 +1098,22 @@ String _asciiStepperText(
   required num? maximum,
 }) {
   final skin = ascii.skin;
-  final gaugeCluster = ascii.profile.componentTreatments.contains(
-    AsciiComponentTreatment.gaugeCluster,
+  final gaugeCluster = _gaugeClusterOwns(
+    ascii,
+    AsciiComponentAnatomy.numericStepperControl,
   );
-  final gauge = gaugeCluster && minimum != null && maximum != null
-      ? '${_skinnedTrack(skin, minimum.toDouble(), maximum.toDouble(), value.toDouble(), 10, includeKnob: false)} '
-      : '';
+  var gauge = '';
+  if (gaugeCluster && minimum != null && maximum != null) {
+    final track = _skinnedTrack(
+      skin,
+      minimum.toDouble(),
+      maximum.toDouble(),
+      value.toDouble(),
+      10,
+      includeKnob: false,
+    );
+    gauge = '$track ';
+  }
   return '${skin.stepperDecrement} $gauge$valueText '
       '${skin.stepperIncrement}';
 }
