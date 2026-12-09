@@ -15,6 +15,8 @@ library;
 
 import 'package:nocterm/nocterm.dart';
 
+import '../ascii/ascii_chrome.dart';
+import '../ascii/ascii_treatments.dart';
 import '../core/field_shell.dart';
 import '../core/form_controller.dart';
 import '../core/form_field.dart';
@@ -577,35 +579,169 @@ class SegmentedCivilFieldState<T, C extends SegmentedCivilField<T>>
   @override
   Component build(BuildContext context) {
     final theme = TuiTheme.of(context);
+    final ascii = AsciiChrome.maybeOf(context);
+
+    if (ascii == null) {
+      return FieldShell(
+        label: component.label,
+        focused: isFocused,
+        child: Focusable(
+          focused: isFocused,
+          onKeyEvent: _handleKey,
+          child: Row(
+            children: [
+              for (var i = 0; i < _segments.length; i++) ...[
+                if (i > 0)
+                  Text(
+                    _specs[i].separatorBefore,
+                    style: TextStyle(color: theme.outline),
+                  ),
+                Text(
+                  _segments[i].padRight(_specs[i].width, '_'),
+                  style: _segmentStyle(theme, i),
+                ),
+              ],
+            ],
+          ),
+        ),
+      );
+    }
+
+    final segmentLedger = ascii.profile.componentTreatments.contains(
+      AsciiComponentTreatment.segmentLedger,
+    );
+    final segmentedValue = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (var i = 0; i < _segments.length; i++) ...[
+          if (i > 0)
+            Text(
+              _specs[i].separatorBefore,
+              style: TextStyle(color: theme.outline),
+            ),
+          Text(
+            '${_segmentStartDelimiter(ascii, segmentLedger, i)}'
+            '${_segments[i].padRight(_specs[i].width, '_')}'
+            '${_segmentEndDelimiter(ascii, segmentLedger, i)}',
+            style: _segmentStyle(theme, i),
+          ),
+        ],
+      ],
+    );
+
+    final control = ascii.controlFrame(
+      focused: isFocused,
+      padding: const EdgeInsets.symmetric(horizontal: 1),
+      child: segmentedValue,
+    );
+    final calendarStrip =
+        ascii.profile.componentTreatments.contains(
+          AsciiComponentTreatment.calendarStrip,
+        ) &&
+        (component is DateField ||
+            component is MonthField ||
+            component is WeekField);
+
     return FieldShell(
       label: component.label,
       focused: isFocused,
       child: Focusable(
         focused: isFocused,
         onKeyEvent: _handleKey,
-        child: Row(
-          children: [
-            for (var i = 0; i < _segments.length; i++) ...[
-              if (i > 0)
-                Text(
-                  _specs[i].separatorBefore,
-                  style: TextStyle(color: theme.outline),
-                ),
-              Text(
-                _segments[i].padRight(_specs[i].width, '_'),
-                style: TextStyle(
-                  color: isFocused && _activeSegmentIndex == i
-                      ? theme.primary
-                      : theme.onSurface,
-                  fontWeight: isFocused && _activeSegmentIndex == i
-                      ? FontWeight.bold
-                      : FontWeight.normal,
-                ),
-              ),
-            ],
-          ],
-        ),
+        child: calendarStrip
+            ? Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ..._calendarStripComponents(theme),
+                  const SizedBox(height: 1),
+                  control,
+                ],
+              )
+            : control,
       ),
+    );
+  }
+
+  List<Component> _calendarStripComponents(TuiThemeData theme) {
+    final style = TextStyle(color: theme.outline);
+    return [
+      Text('|M |T |W |T |F |S |S |', style: style),
+      for (final row in _calendarRows(answer.value))
+        Text(_calendarRow(row), style: style),
+    ];
+  }
+
+  static List<List<int?>> _calendarRows(Object? value) {
+    if (value is Week) {
+      return [_weekDays(_isoWeekMonday(value))];
+    }
+    if (value is Date) {
+      final date = DateTime.utc(value.year, value.month, value.day);
+      final monday = date.subtract(Duration(days: date.weekday - 1));
+      return [_weekDays(monday)];
+    }
+    if (value is Month) {
+      return _monthRows(value);
+    }
+    return [List<int?>.filled(7, null)];
+  }
+
+  static List<int?> _weekDays(DateTime monday) {
+    return [for (var i = 0; i < 7; i++) monday.add(Duration(days: i)).day];
+  }
+
+  static List<List<int?>> _monthRows(Month month) {
+    final dayCount = Date.daysInMonth(month.year, month.month);
+    final first = DateTime.utc(month.year, month.month, 1);
+    final cells = <int?>[
+      ...List<int?>.filled(first.weekday - 1, null),
+      for (var day = 1; day <= dayCount; day++) day,
+    ];
+    while (cells.length % 7 != 0) {
+      cells.add(null);
+    }
+    return [
+      for (var start = 0; start < cells.length; start += 7)
+        cells.sublist(start, start + 7),
+    ];
+  }
+
+  static DateTime _isoWeekMonday(Week week) {
+    final januaryFourth = DateTime.utc(week.year, 1, 4);
+    final firstMonday = januaryFourth.subtract(
+      Duration(days: januaryFourth.weekday - 1),
+    );
+    return firstMonday.add(Duration(days: (week.week - 1) * 7));
+  }
+
+  static String _calendarRow(List<int?> days) {
+    return '|${days.map((day) => day == null ? '  ' : day.toString().padLeft(2, ' ')).join('|')}|';
+  }
+
+  String _segmentStartDelimiter(
+    AsciiChrome ascii,
+    bool segmentLedger,
+    int index,
+  ) {
+    if (!segmentLedger) return ascii.skin.rangeStart;
+    return isFocused && _activeSegmentIndex == index ? '<' : '[';
+  }
+
+  String _segmentEndDelimiter(
+    AsciiChrome ascii,
+    bool segmentLedger,
+    int index,
+  ) {
+    if (!segmentLedger) return ascii.skin.rangeEnd;
+    return isFocused && _activeSegmentIndex == index ? '>' : ']';
+  }
+
+  TextStyle _segmentStyle(TuiThemeData theme, int index) {
+    final active = isFocused && _activeSegmentIndex == index;
+    return TextStyle(
+      color: active ? theme.primary : theme.onSurface,
+      fontWeight: active ? FontWeight.bold : FontWeight.normal,
     );
   }
 }
