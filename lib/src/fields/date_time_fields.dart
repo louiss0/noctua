@@ -613,19 +613,8 @@ class SegmentedCivilFieldState<T, C extends SegmentedCivilField<T>>
     final segmentedValue = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        for (var i = 0; i < _segments.length; i++) ...[
-          if (i > 0)
-            Text(
-              _specs[i].separatorBefore,
-              style: TextStyle(color: theme.outline),
-            ),
-          Text(
-            '${_segmentStartDelimiter(ascii, segmentLedger, i)}'
-            '${_segments[i].padRight(_specs[i].width, '_')}'
-            '${_segmentEndDelimiter(ascii, segmentLedger, i)}',
-            style: _segmentStyle(theme, i),
-          ),
-        ],
+        for (var i = 0; i < _segments.length; i++)
+          ..._asciiSegmentElements(ascii, segmentLedger, theme, i),
       ],
     );
 
@@ -663,12 +652,48 @@ class SegmentedCivilFieldState<T, C extends SegmentedCivilField<T>>
     );
   }
 
+  List<Component> _asciiSegmentElements(
+    AsciiChrome ascii,
+    bool segmentLedger,
+    TuiThemeData theme,
+    int index,
+  ) {
+    final separator = _specs[index].separatorBefore;
+    // In an ISO week value the hyphen separates the year and week cells,
+    // while the W designator belongs to the week-number cell itself.
+    final hasWeekDesignator = separator.endsWith('W');
+    final visibleSeparator = hasWeekDesignator
+        ? separator.substring(0, separator.length - 1)
+        : separator;
+    final segmentPrefix = hasWeekDesignator ? 'W' : '';
+    return [
+      if (index > 0 && visibleSeparator.isNotEmpty)
+        Text(visibleSeparator, style: TextStyle(color: theme.outline)),
+      Text(
+        '${_segmentStartDelimiter(ascii, segmentLedger, index)}'
+        '$segmentPrefix'
+        '${_segments[index].padRight(_specs[index].width, '_')}'
+        '${_segmentEndDelimiter(ascii, segmentLedger, index)}',
+        style: _segmentStyle(theme, index),
+      ),
+    ];
+  }
+
   List<Component> _calendarStripComponents(TuiThemeData theme) {
     final style = TextStyle(color: theme.outline);
+    final rows = _calendarRows(answer.value);
+    // Keep single-digit week strips compact, but widen every cell together
+    // when a week or month honestly contains two-digit day numbers.
+    var cellWidth = 1;
+    for (final row in rows) {
+      for (final day in row) {
+        final width = day?.toString().length ?? 1;
+        if (width > cellWidth) cellWidth = width;
+      }
+    }
     return [
-      Text('|M |T |W |T |F |S |S |', style: style),
-      for (final row in _calendarRows(answer.value))
-        Text(_calendarRow(row), style: style),
+      Text(_calendarHeader(cellWidth), style: style),
+      for (final row in rows) Text(_calendarRow(row, cellWidth), style: style),
     ];
   }
 
@@ -715,8 +740,22 @@ class SegmentedCivilFieldState<T, C extends SegmentedCivilField<T>>
     return firstMonday.add(Duration(days: (week.week - 1) * 7));
   }
 
-  static String _calendarRow(List<int?> days) {
-    return '|${days.map((day) => day == null ? '  ' : day.toString().padLeft(2, ' ')).join('|')}|';
+  static String _calendarHeader(int cellWidth) {
+    const weekdays = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+    final cells = weekdays
+        .map((weekday) => weekday.padRight(cellWidth))
+        .join('|');
+    return '|$cells|';
+  }
+
+  static String _calendarRow(List<int?> days, int cellWidth) {
+    final cells = days
+        .map(
+          (day) =>
+              day == null ? ' ' * cellWidth : day.toString().padLeft(cellWidth),
+        )
+        .join('|');
+    return '|$cells|';
   }
 
   String _segmentStartDelimiter(

@@ -192,7 +192,7 @@ void main() {
         final output = tester.terminalState.getText();
         expect(output, contains('[2026]-[06]-[01]'));
         expect(output, contains('[2026]-[12]'));
-        expect(output, contains('[2026]-W[48]'));
+        expect(output, contains('[2026]-[W48]'));
         expect(output, contains('[09]:[30]'));
         expect(output, contains('[2026]-[06]-[01]T[09]:[30]'));
       });
@@ -213,9 +213,30 @@ void main() {
         );
 
         final output = tester.terminalState.getText();
+        expect(output, contains('|M|T|W|T|F|S|S|'));
+        expect(output, contains('|1|2|3|4|5|6|7|'));
+        expect(output, contains('[2026]-[W23]'));
+      });
+    });
+
+    test('widens cross-month ISO week cells without inventing dates', () async {
+      await testNocterm('ascii calendar strip cross-month week', (
+        tester,
+      ) async {
+        await tester.pumpComponent(
+          AsciiThemeScope(
+            profile: AsciiThemePresets.calendarStrip,
+            child: WeekField(
+              label: 'boundary week',
+              initialValue: Week(2020, 53),
+            ),
+          ),
+        );
+
+        final output = tester.terminalState.getText();
         expect(output, contains('|M |T |W |T |F |S |S |'));
-        expect(output, contains('| 1| 2| 3| 4| 5| 6| 7|'));
-        expect(output, contains('[2026]-W[23]'));
+        expect(output, contains('|28|29|30|31| 1| 2| 3|'));
+        expect(output, contains('[2020]-[W53]'));
       });
     });
 
@@ -232,8 +253,8 @@ void main() {
         );
 
         final output = tester.terminalState.getText();
-        expect(output, contains('|M |T |W |T |F |S |S |'));
-        expect(output, contains('| 1| 2| 3| 4| 5| 6| 7|'));
+        expect(output, contains('|M|T|W|T|F|S|S|'));
+        expect(output, contains('|1|2|3|4|5|6|7|'));
         expect(output, contains('[2026]-[06]-[03]'));
       });
     });
@@ -268,15 +289,15 @@ void main() {
         );
 
         final blankOutput = tester.terminalState.getText();
-        expect(blankOutput, contains('|M |T |W |T |F |S |S |'));
-        expect(blankOutput, contains('|  |  |  |  |  |  |  |'));
-        expect(blankOutput, isNot(contains('| 1| 2|')));
+        expect(blankOutput, contains('|M|T|W|T|F|S|S|'));
+        expect(blankOutput, contains('| | | | | | | |'));
+        expect(blankOutput, isNot(contains('|1|2|')));
 
         await tester.enterText('202153');
         final impossibleOutput = tester.terminalState.getText();
-        expect(impossibleOutput, contains('[2021]-W[53]'));
-        expect(impossibleOutput, contains('|  |  |  |  |  |  |  |'));
-        expect(impossibleOutput, isNot(contains('| 1| 2|')));
+        expect(impossibleOutput, contains('[2021]-[W53]'));
+        expect(impossibleOutput, contains('| | | | | | | |'));
+        expect(impossibleOutput, isNot(contains('|1|2|')));
       });
     });
 
@@ -293,6 +314,7 @@ void main() {
 
           final output = tester.terminalState.getText();
           expect(output, contains('[09]:[30]'));
+          expect(output, isNot(contains('|M|T|W|T|F|S|S|')));
           expect(output, isNot(contains('|M |T |W |T |F |S |S |')));
         });
 
@@ -311,6 +333,7 @@ void main() {
 
           final output = tester.terminalState.getText();
           expect(output, contains('[2026]-[06]-[01]T[09]:[30]'));
+          expect(output, isNot(contains('|M|T|W|T|F|S|S|')));
           expect(output, isNot(contains('|M |T |W |T |F |S |S |')));
         });
       },
@@ -341,8 +364,8 @@ void main() {
           await tester.sendArrowRight();
 
           final output = tester.terminalState.getText();
-          expect(output, contains('|M |T |W |T |F |S |S |'));
-          expect(output, contains('| 1| 2| 3| 4| 5| 6| 7|'));
+          expect(output, contains('|M|T|W|T|F|S|S|'));
+          expect(output, contains('|1|2|3|4|5|6|7|'));
           expect(output, contains('[2026]-<06>-[03]'));
           expect(output, contains('/==================\\'));
         });
