@@ -11,6 +11,9 @@ import 'dart:math' as math;
 
 import 'package:nocterm/nocterm.dart';
 
+import '../ascii/ascii_chrome.dart';
+import '../ascii/ascii_skin.dart';
+import '../ascii/ascii_treatments.dart';
 import '../core/field_shell.dart';
 import '../core/form_controller.dart';
 import '../core/form_field.dart';
@@ -216,22 +219,26 @@ class NumericTextFieldState extends FormFieldState<NumericTextField> {
   @override
   Component build(BuildContext context) {
     final theme = TuiTheme.of(context);
-    return FieldShell(
-      label: component.label,
+    final ascii = AsciiChrome.maybeOf(context);
+    final editor = TextField(
+      controller: _controller,
       focused: isFocused,
-      child: TextField(
-        controller: _controller,
-        focused: isFocused,
-        width: component.width,
-        placeholder: component.placeholder,
-        placeholderStyle: TextStyle(color: theme.outline),
-        style: TextStyle(color: theme.onSurface),
-        cursorColor: theme.primary,
-        selectionColor: theme.selectionColor,
-        onKeyEvent: _interceptKey,
-        onChanged: (_) => setState(() {}),
-      ),
+      width: component.width,
+      placeholder: component.placeholder,
+      placeholderStyle: TextStyle(color: theme.outline),
+      style: TextStyle(color: theme.onSurface),
+      cursorColor: theme.primary,
+      selectionColor: theme.selectionColor,
+      onKeyEvent: _interceptKey,
+      onChanged: (_) => setState(() {}),
     );
+    final body = ascii == null
+        ? editor
+        : ascii.controlFrame(
+            focused: isFocused,
+            child: SizedBox(width: component.width, child: editor),
+          );
+    return FieldShell(label: component.label, focused: isFocused, child: body);
   }
 }
 
@@ -381,17 +388,24 @@ class IntegerStepperFieldState extends FormFieldState<IntegerStepperField> {
   @override
   Component build(BuildContext context) {
     final theme = TuiTheme.of(context);
+    final ascii = AsciiChrome.maybeOf(context);
+    final valueText = '$_value';
+    final text = ascii == null
+        ? '< $valueText >'
+        : _asciiStepperText(
+            ascii,
+            valueText: valueText,
+            value: _value,
+            minimum: component.minimum,
+            maximum: component.maximum,
+          );
     return FieldShell(
       label: component.label,
       focused: isFocused,
       child: Focusable(
         focused: isFocused,
         onKeyEvent: _handleKey,
-        child: _focusedNumericText(
-          '< $_value >',
-          focused: isFocused,
-          theme: theme,
-        ),
+        child: _focusedNumericText(text, focused: isFocused, theme: theme),
       ),
     );
   }
@@ -538,17 +552,23 @@ class DecimalStepperFieldState extends FormFieldState<DecimalStepperField> {
   @override
   Component build(BuildContext context) {
     final theme = TuiTheme.of(context);
+    final ascii = AsciiChrome.maybeOf(context);
+    final text = ascii == null
+        ? '< $displayText >'
+        : _asciiStepperText(
+            ascii,
+            valueText: displayText,
+            value: _value,
+            minimum: component.minimum,
+            maximum: component.maximum,
+          );
     return FieldShell(
       label: component.label,
       focused: isFocused,
       child: Focusable(
         focused: isFocused,
         onKeyEvent: _handleKey,
-        child: _focusedNumericText(
-          '< $displayText >',
-          focused: isFocused,
-          theme: theme,
-        ),
+        child: _focusedNumericText(text, focused: isFocused, theme: theme),
       ),
     );
   }
@@ -704,12 +724,25 @@ class IntegerRangeFieldState extends FormFieldState<IntegerRangeField> {
   @override
   Component build(BuildContext context) {
     final theme = TuiTheme.of(context);
-    final track = _track(
-      component.minimum.toDouble(),
-      component.maximum.toDouble(),
-      _value.toDouble(),
-      component.trackWidth,
-    );
+    final ascii = AsciiChrome.maybeOf(context);
+    final track = ascii == null
+        ? _track(
+            component.minimum.toDouble(),
+            component.maximum.toDouble(),
+            _value.toDouble(),
+            component.trackWidth,
+          )
+        : _skinnedTrack(
+            ascii.skin,
+            component.minimum.toDouble(),
+            component.maximum.toDouble(),
+            _value.toDouble(),
+            component.trackWidth,
+            includeKnob: _gaugeClusterOwns(
+              ascii,
+              AsciiComponentAnatomy.numericRangeControl,
+            ),
+          );
     return FieldShell(
       label: component.label,
       focused: isFocused,
@@ -878,12 +911,25 @@ class DecimalRangeFieldState extends FormFieldState<DecimalRangeField> {
   @override
   Component build(BuildContext context) {
     final theme = TuiTheme.of(context);
-    final track = _track(
-      component.minimum,
-      component.maximum,
-      _value,
-      component.trackWidth,
-    );
+    final ascii = AsciiChrome.maybeOf(context);
+    final track = ascii == null
+        ? _track(
+            component.minimum,
+            component.maximum,
+            _value,
+            component.trackWidth,
+          )
+        : _skinnedTrack(
+            ascii.skin,
+            component.minimum,
+            component.maximum,
+            _value,
+            component.trackWidth,
+            includeKnob: _gaugeClusterOwns(
+              ascii,
+              AsciiComponentAnatomy.numericRangeControl,
+            ),
+          );
     return FieldShell(
       label: component.label,
       focused: isFocused,
@@ -1033,6 +1079,71 @@ int _decimalPlaces(double value) {
 String _formatDouble(double value) {
   final rounded = _roundForStep(value, 0.000000000001);
   return rounded.toString();
+}
+
+bool _gaugeClusterOwns(AsciiChrome ascii, AsciiComponentAnatomy anatomy) {
+  for (final treatment in ascii.profile.componentTreatments) {
+    if (treatment.ownedAnatomies.contains(anatomy)) {
+      return treatment == AsciiComponentTreatment.gaugeCluster;
+    }
+  }
+  return false;
+}
+
+String _asciiStepperText(
+  AsciiChrome ascii, {
+  required String valueText,
+  required num value,
+  required num? minimum,
+  required num? maximum,
+}) {
+  final skin = ascii.skin;
+  final gaugeCluster = _gaugeClusterOwns(
+    ascii,
+    AsciiComponentAnatomy.numericStepperControl,
+  );
+  var gauge = '';
+  if (gaugeCluster && minimum != null && maximum != null) {
+    final track = _skinnedTrack(
+      skin,
+      minimum.toDouble(),
+      maximum.toDouble(),
+      value.toDouble(),
+      10,
+      includeKnob: false,
+    );
+    gauge = '$track ';
+  }
+  return '${skin.stepperDecrement} $gauge$valueText '
+      '${skin.stepperIncrement}';
+}
+
+String _skinnedTrack(
+  AsciiSkin skin,
+  double minimum,
+  double maximum,
+  double value,
+  int cells, {
+  required bool includeKnob,
+}) {
+  final span = maximum - minimum;
+  final ratio = span == 0
+      ? 0.0
+      : ((value - minimum) / span).clamp(0.0, 1.0).toDouble();
+
+  if (includeKnob) {
+    final position = (ratio * (cells - 1)).round().clamp(0, cells - 1).toInt();
+    final body = List.generate(cells, (index) {
+      if (index == position) return skin.rangeKnob;
+      return index < position ? skin.rangeFill : skin.rangeEmpty;
+    }).join();
+    return '${skin.rangeStart}$body${skin.rangeEnd}';
+  }
+
+  final filledCells = (ratio * cells).round().clamp(0, cells).toInt();
+  final body =
+      skin.rangeFill * filledCells + skin.rangeEmpty * (cells - filledCells);
+  return '${skin.rangeStart}$body${skin.rangeEnd}';
 }
 
 String _track(double minimum, double maximum, double value, int cells) {
