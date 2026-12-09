@@ -1,5 +1,8 @@
 import 'package:nocterm/nocterm.dart';
 
+import '../ascii/ascii_chrome.dart';
+import '../ascii/ascii_control_border_arrangement.dart';
+import '../ascii/ascii_treatments.dart';
 import '../core/field_shell.dart';
 import '../core/form_controller.dart';
 import '../core/form_field.dart';
@@ -444,27 +447,34 @@ class ColorTextInputState extends FormFieldState<ColorTextInput> {
   Component build(BuildContext context) {
     final theme = TuiTheme.of(context);
     final parsed = parsedValue;
-    return FieldShell(
-      label: component.label,
+    final ascii = AsciiChrome.maybeOf(context);
+    final missingValue = AsciiChrome.generatedText(
+      context,
+      compatibility: '—',
+      ascii: '-',
+    );
+
+    // Compatibility mode leaves Nocterm's decorated TextField untouched. In
+    // ASCII mode the same editor is placed inside Noctua's frame renderer;
+    // reducing the editor width by the compatibility border and padding cells
+    // preserves scrolling, cursor, selection, and mouse-coordinate behavior.
+    final innerEditorWidth = component.width > 4 ? component.width - 4 : 1.0;
+    final editor = TextField(
+      controller: _controller,
       focused: isFocused,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          TextField(
-            controller: _controller,
-            focused: isFocused,
-            width: component.width,
-            placeholder: '#663399 or rebeccapurple',
-            placeholderStyle: TextStyle(color: theme.outline),
-            style: TextStyle(color: theme.onSurface),
-            cursorColor: theme.primary,
-            selectionColor: theme.selectionColor,
-            onKeyEvent: _handleEditorKey,
-            onChanged: (_) {
-              setState(() {});
-              component.onChanged?.call(text);
-            },
-            decoration: InputDecoration(
+      width: ascii == null ? component.width : innerEditorWidth,
+      placeholder: '#663399 or rebeccapurple',
+      placeholderStyle: TextStyle(color: theme.outline),
+      style: TextStyle(color: theme.onSurface),
+      cursorColor: theme.primary,
+      selectionColor: theme.selectionColor,
+      onKeyEvent: _handleEditorKey,
+      onChanged: (_) {
+        setState(() {});
+        component.onChanged?.call(text);
+      },
+      decoration: ascii == null
+          ? InputDecoration(
               border: BoxBorder.all(color: theme.outlineVariant),
               focusedBorder: BoxBorder.all(
                 color: theme.primary,
@@ -472,19 +482,55 @@ class ColorTextInputState extends FormFieldState<ColorTextInput> {
               ),
               fillColor: theme.surface,
               contentPadding: const EdgeInsets.symmetric(horizontal: 1),
-            ),
-          ),
+            )
+          : const InputDecoration(contentPadding: EdgeInsets.zero),
+    );
+    final framedEditor = ascii == null
+        ? editor
+        : ascii.controlFrame(
+            focused: isFocused,
+            width: component.width,
+            padding: const EdgeInsets.symmetric(horizontal: 1),
+            backgroundColor: theme.surface,
+            child: SizedBox(width: innerEditorWidth, height: 1, child: editor),
+          );
+
+    final colorPreview = Text(
+      '    ',
+      style: TextStyle(
+        backgroundColor: parsed == null ? theme.error : _terminalColor(parsed),
+      ),
+    );
+    final useSwatchboardPreview =
+        ascii != null &&
+        _ownsAsciiAnatomy(ascii, AsciiComponentAnatomy.colorTextSwatchPreview);
+    final previewSwatch = useSwatchboardPreview
+        ? Row(
+            children: [
+              Text(
+                ascii.skin.rangeStart,
+                style: TextStyle(color: theme.outlineVariant),
+              ),
+              colorPreview,
+              Text(
+                ascii.skin.rangeEnd,
+                style: TextStyle(color: theme.outlineVariant),
+              ),
+            ],
+          )
+        : colorPreview;
+
+    return FieldShell(
+      label: component.label,
+      focused: isFocused,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          framedEditor,
           Row(
             children: [
               Text('preview ', style: TextStyle(color: theme.onBackground)),
-              Text(
-                '    ',
-                style: TextStyle(
-                  backgroundColor: parsed == null
-                      ? theme.error
-                      : _terminalColor(parsed),
-                ),
-              ),
+              previewSwatch,
               Text(
                 ' ${parsed?.toHex() ?? 'invalid color'}',
                 style: TextStyle(
@@ -494,8 +540,8 @@ class ColorTextInputState extends FormFieldState<ColorTextInput> {
             ],
           ),
           Text(
-            ' rgb=${parsed == null ? '—' : '${parsed.red},${parsed.green},${parsed.blue}'}'
-            ' alpha=${parsed == null ? '—' : parsed.alpha?.toString() ?? 'none'}',
+            ' rgb=${parsed == null ? missingValue : '${parsed.red},${parsed.green},${parsed.blue}'}'
+            ' alpha=${parsed == null ? missingValue : parsed.alpha?.toString() ?? 'none'}',
             style: TextStyle(
               color: parsed == null ? theme.error : theme.onBackground,
             ),
@@ -505,6 +551,24 @@ class ColorTextInputState extends FormFieldState<ColorTextInput> {
     );
   }
 }
+
+bool _ownsAsciiAnatomy(AsciiChrome ascii, AsciiComponentAnatomy anatomy) {
+  return ascii.profile.componentTreatments.any(
+    (treatment) => treatment.ownedAnatomies.contains(anatomy),
+  );
+}
+
+double _asciiFrameHorizontalInset(AsciiControlBorderArrangement arrangement) {
+  return switch (arrangement) {
+    AsciiControlBorderArrangement.fullBox => 2.0,
+    AsciiControlBorderArrangement.leftRail => 1.0,
+    AsciiControlBorderArrangement.rightRail => 1.0,
+    AsciiControlBorderArrangement.pairedSideRails => 2.0,
+    AsciiControlBorderArrangement.underlineOnly => 0.0,
+  };
+}
+
+double _positiveWidth(double width) => width < 1 ? 1.0 : width;
 
 Color _terminalColor(RgbColor color) =>
     Color.fromARGB(color.alpha ?? 255, color.red, color.green, color.blue);
@@ -698,12 +762,55 @@ class ColorPaletteInputState extends FormFieldState<ColorPaletteInput> {
     return false;
   }
 
-  Component _swatchCell(BuildContext context, int index, TuiThemeData theme) {
+  Component _swatchCell(
+    BuildContext context,
+    int index,
+    TuiThemeData theme, {
+    AsciiChrome? ascii,
+    bool swatchboard = false,
+    double? width,
+  }) {
     final swatch = component.swatches[index];
     final highlighted = isFocused && index == _highlightedIndex;
     final selected = swatch.color == _selected;
+    final cellWidth = width ?? component.width / component.columns;
+    final marker = ascii == null
+        ? (highlighted
+              ? '>'
+              : selected
+              ? '•'
+              : ' ')
+        : highlighted
+        ? (selected
+              ? '${ascii.skin.focusMarker}${ascii.skin.selectedSwatchMarker}'
+              : ascii.skin.focusMarker)
+        : selected
+        ? ascii.skin.selectedSwatchMarker
+        : ' ';
+    final swatchColor = ascii == null
+        ? Text('■', style: TextStyle(color: _terminalColor(swatch.color)))
+        : Text(
+            '  ',
+            style: TextStyle(
+              color: _terminalColor(swatch.color),
+              backgroundColor: _terminalColor(swatch.color),
+            ),
+          );
+
+    if (swatchboard && ascii != null) {
+      return _swatchboardCell(
+        swatch: swatch,
+        width: cellWidth,
+        marker: marker,
+        swatchColor: swatchColor,
+        highlighted: highlighted,
+        ascii: ascii,
+        theme: theme,
+      );
+    }
+
     return Container(
-      width: component.width / component.columns,
+      width: cellWidth,
       padding: const EdgeInsets.symmetric(horizontal: 1),
       decoration: BoxDecoration(
         color: highlighted ? theme.selectionColor : null,
@@ -713,15 +820,8 @@ class ColorPaletteInputState extends FormFieldState<ColorPaletteInput> {
         children: [
           Row(
             children: [
-              Text(
-                highlighted
-                    ? '>'
-                    : selected
-                    ? '•'
-                    : ' ',
-                style: TextStyle(color: theme.primary),
-              ),
-              Text('■', style: TextStyle(color: _terminalColor(swatch.color))),
+              Text(marker, style: TextStyle(color: theme.primary)),
+              swatchColor,
               Expanded(
                 child: Text(
                   ' ${swatch.name}',
@@ -743,13 +843,173 @@ class ColorPaletteInputState extends FormFieldState<ColorPaletteInput> {
     );
   }
 
+  Component _swatchboardCell({
+    required ColorSwatch swatch,
+    required double width,
+    required String marker,
+    required Component swatchColor,
+    required bool highlighted,
+    required AsciiChrome ascii,
+    required TuiThemeData theme,
+  }) {
+    // Swatchboard uses the skin's bracket-like range delimiters as a compact
+    // two-row cell frame. The fill itself remains the user-selected color;
+    // ASCII data supplies only the frame and marker glyphs.
+    final paddedMarker = marker.length >= 2 ? marker : marker.padRight(2);
+    final frameColor = highlighted ? theme.primary : theme.outlineVariant;
+    return SizedBox(
+      width: width,
+      child: Container(
+        decoration: BoxDecoration(
+          color: highlighted ? theme.selectionColor : null,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Text(
+                  ascii.skin.rangeStart,
+                  style: TextStyle(color: frameColor),
+                ),
+                Text(paddedMarker, style: TextStyle(color: theme.primary)),
+                swatchColor,
+                Expanded(
+                  child: Text(
+                    ' ${swatch.name}',
+                    style: TextStyle(color: theme.onSurface),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                Text(ascii.skin.rangeEnd, style: TextStyle(color: frameColor)),
+              ],
+            ),
+            Row(
+              children: [
+                Text(
+                  ascii.skin.rangeStart,
+                  style: TextStyle(color: frameColor),
+                ),
+                Expanded(
+                  child: Text(
+                    ' ${swatch.hex}',
+                    style: TextStyle(color: theme.outline),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                Text(ascii.skin.rangeEnd, style: TextStyle(color: frameColor)),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Component build(BuildContext context) {
     final theme = TuiTheme.of(context);
     final selected = _selected;
+    final ascii = AsciiChrome.maybeOf(context);
+    final missingValue = AsciiChrome.generatedText(
+      context,
+      compatibility: '—',
+      ascii: '-',
+    );
     final rows =
         (component.swatches.length + component.columns - 1) ~/
         component.columns;
+
+    Component paletteGrid;
+    if (ascii == null) {
+      // Unicode compatibility mode intentionally keeps the original Nocterm
+      // border component and exact cell arrangement unchanged.
+      paletteGrid = Container(
+        width: component.width,
+        decoration: BoxDecoration(
+          color: theme.surface,
+          border: BoxBorder.all(
+            color: isFocused ? theme.primary : theme.outlineVariant,
+            style: isFocused ? BoxBorderStyle.bold : BoxBorderStyle.rounded,
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (var row = 0; row < rows; row++)
+              Row(
+                children: [
+                  for (var column = 0; column < component.columns; column++)
+                    if (row * component.columns + column <
+                        component.swatches.length)
+                      _swatchCell(
+                        context,
+                        row * component.columns + column,
+                        theme,
+                      ),
+                ],
+              ),
+          ],
+        ),
+      );
+    } else {
+      final useSwatchboard = _ownsAsciiAnatomy(
+        ascii,
+        AsciiComponentAnatomy.colorPaletteGrid,
+      );
+      final interiorWidth = _positiveWidth(
+        component.width -
+            _asciiFrameHorizontalInset(ascii.skin.controlBorderArrangement),
+      );
+      final gutterCount = component.columns > 0 ? component.columns - 1 : 0;
+      final cellWidth = _positiveWidth(
+        (interiorWidth - gutterCount) / component.columns,
+      );
+      final gridChildren = <Component>[];
+      for (var row = 0; row < rows; row++) {
+        final rowChildren = <Component>[];
+        for (var column = 0; column < component.columns; column++) {
+          final index = row * component.columns + column;
+          if (index >= component.swatches.length) continue;
+          rowChildren.add(
+            _swatchCell(
+              context,
+              index,
+              theme,
+              ascii: ascii,
+              swatchboard: useSwatchboard,
+              width: cellWidth,
+            ),
+          );
+          if (column < component.columns - 1) {
+            rowChildren.add(
+              useSwatchboard
+                  ? const SizedBox(width: 1)
+                  : ascii.verticalRule(height: 2, color: theme.outline),
+            );
+          }
+        }
+        gridChildren.add(Row(children: rowChildren));
+        if (!useSwatchboard && row < rows - 1) {
+          gridChildren.add(
+            ascii.horizontalRule(width: interiorWidth, color: theme.outline),
+          );
+        }
+      }
+
+      paletteGrid = ascii.controlFrame(
+        focused: isFocused,
+        width: component.width,
+        backgroundColor: theme.surface,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: gridChildren,
+        ),
+      );
+    }
+
     return FieldShell(
       label: component.label,
       focused: isFocused,
@@ -759,40 +1019,7 @@ class ColorPaletteInputState extends FormFieldState<ColorPaletteInput> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              width: component.width,
-              decoration: BoxDecoration(
-                color: theme.surface,
-                border: BoxBorder.all(
-                  color: isFocused ? theme.primary : theme.outlineVariant,
-                  style: isFocused
-                      ? BoxBorderStyle.bold
-                      : BoxBorderStyle.rounded,
-                ),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  for (var row = 0; row < rows; row++)
-                    Row(
-                      children: [
-                        for (
-                          var column = 0;
-                          column < component.columns;
-                          column++
-                        )
-                          if (row * component.columns + column <
-                              component.swatches.length)
-                            _swatchCell(
-                              context,
-                              row * component.columns + column,
-                              theme,
-                            ),
-                      ],
-                    ),
-                ],
-              ),
-            ),
+            paletteGrid,
             Row(
               children: [
                 Text('selected ', style: TextStyle(color: theme.onBackground)),
@@ -811,8 +1038,8 @@ class ColorPaletteInputState extends FormFieldState<ColorPaletteInput> {
               ],
             ),
             Text(
-              ' rgb=${selected == null ? '—' : '${selected.red},${selected.green},${selected.blue}'}'
-              ' alpha=${selected == null ? '—' : selected.alpha?.toString() ?? 'none'}',
+              ' rgb=${selected == null ? missingValue : '${selected.red},${selected.green},${selected.blue}'}'
+              ' alpha=${selected == null ? missingValue : selected.alpha?.toString() ?? 'none'}',
               style: TextStyle(color: theme.onBackground),
             ),
           ],
