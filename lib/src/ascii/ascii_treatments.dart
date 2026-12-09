@@ -32,6 +32,13 @@ enum AsciiComponentAnatomy {
   /// State readout for standalone checkbox and switch controls.
   standaloneBooleanState,
 
+  /// Checklist-style state rows inside grouped boolean or multi-select input.
+  ///
+  /// This surface is deliberately separate from
+  /// [multiSelectOptionArrangement]: Checkbox Matrix may own the arrangement
+  /// while Cockpit Checklist owns the state-row treatment.
+  groupedBooleanStateRows,
+
   /// Delimiters, separators, and active-segment treatment of segmented civil
   /// date/time values.
   segmentedCivilValue,
@@ -118,8 +125,8 @@ enum AsciiComponentTreatment {
   /// and suitable grouped multi-select rows.
   cockpitChecklist({
     AsciiComponentAnatomy.standaloneBooleanState,
+    AsciiComponentAnatomy.groupedBooleanStateRows,
     AsciiComponentAnatomy.yesNoControl,
-    AsciiComponentAnatomy.multiSelectOptionArrangement,
   }),
 
   /// Calendar context treatment surrounding date-oriented input.

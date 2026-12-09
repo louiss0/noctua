@@ -467,26 +467,6 @@ void main() {
           ),
         ),
       );
-
-      expect(
-        () => AsciiThemeProfile(
-          componentTreatments: [
-            AsciiComponentTreatment.checkboxMatrix,
-            AsciiComponentTreatment.cockpitChecklist,
-          ],
-        ),
-        throwsA(
-          isA<ArgumentError>().having(
-            (error) => error.message.toString(),
-            'message',
-            allOf(
-              contains('checkboxMatrix'),
-              contains('cockpitChecklist'),
-              contains('multiSelectOptionArrangement'),
-            ),
-          ),
-        ),
-      );
     });
 
     test('allows disjoint surface ownership combinations', () {
@@ -502,6 +482,34 @@ void main() {
       expect(profile.componentTreatments, hasLength(3));
       expect(profile.shellTreatment, AsciiShellTreatment.reviewSpine);
     });
+
+    test(
+      'allows Checkbox Matrix and Cockpit Checklist on disjoint surfaces',
+      () {
+        final matrixOwnership =
+            AsciiComponentTreatment.checkboxMatrix.ownedAnatomies;
+        final checklistOwnership =
+            AsciiComponentTreatment.cockpitChecklist.ownedAnatomies;
+
+        expect(matrixOwnership.intersection(checklistOwnership), isEmpty);
+        expect(
+          checklistOwnership,
+          contains(AsciiComponentAnatomy.groupedBooleanStateRows),
+        );
+
+        final profile = AsciiThemeProfile(
+          componentTreatments: [
+            AsciiComponentTreatment.checkboxMatrix,
+            AsciiComponentTreatment.cockpitChecklist,
+          ],
+        );
+
+        expect(profile.componentTreatments, [
+          AsciiComponentTreatment.checkboxMatrix,
+          AsciiComponentTreatment.cockpitChecklist,
+        ]);
+      },
+    );
 
     test('has value-like equality including treatment order', () {
       final first = AsciiThemeProfile(
