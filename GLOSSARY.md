@@ -46,6 +46,10 @@ A field where any number of options can be selected. Its answer preserves the or
 **Structural theme**:
 The fixed arrangement of a form shell's chrome — header, controls, body region, and action placement. A structural theme carries no color palette or color-theme selection.
 
+**ASCII skin**:
+A printable-ASCII glyph and border treatment for controls and form chrome. It specifies characters used for frames, dividers, control markers, progress, sliders, and review chrome. An ASCII skin carries no color palette and does not by itself rearrange a structural theme; component-specific presentation changes are separate adaptations.
+_Avoid_: glyph theme
+
 **Width state**:
 The horizontal extent chosen for a form shell: compact, wide, or full, meaning 60%, 80%, or 100% of the available screen width.
 
