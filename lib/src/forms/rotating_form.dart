@@ -1,5 +1,9 @@
 import 'package:nocterm/nocterm.dart';
 
+import '../ascii/ascii_chrome.dart';
+import '../ascii/ascii_skin.dart';
+import '../ascii/ascii_theme_profile.dart';
+import '../ascii/ascii_treatments.dart';
 import '../core/form_action.dart';
 import '../core/form_controller.dart';
 import '../core/form_interaction.dart';
@@ -637,6 +641,14 @@ class _RotatingFormState extends State<RotatingForm> {
     FieldSet fieldSet,
     bool boundedHeight,
   ) {
+    final chrome = AsciiChrome.maybeOf(context);
+    Component outlineRule() {
+      if (chrome == null) {
+        return Divider(color: theme.outline);
+      }
+      return chrome.horizontalRule(color: theme.outline);
+    }
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 2),
       child: Column(
@@ -644,9 +656,9 @@ class _RotatingFormState extends State<RotatingForm> {
         children: [
           const SizedBox(height: 1),
           _controlsRow(theme, surface: FormActionSurface.canvas),
-          Divider(color: theme.outline),
+          outlineRule(),
           _bodyArea(fieldSet, boundedHeight),
-          Divider(color: theme.outline),
+          outlineRule(),
         ],
       ),
     );
@@ -657,30 +669,60 @@ class _RotatingFormState extends State<RotatingForm> {
     FieldSet fieldSet,
     bool boundedHeight,
   ) {
+    final chrome = AsciiChrome.maybeOf(context);
+    final innerRule = chrome == null
+        ? Divider(color: theme.outlineVariant)
+        : chrome.horizontalRule(color: theme.outlineVariant);
+    final content = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 1),
+        _controlsRow(theme, surface: FormActionSurface.surface),
+        const SizedBox(height: 1),
+        innerRule,
+        _bodyArea(fieldSet, boundedHeight),
+        const SizedBox(height: 1),
+      ],
+    );
+    const innerPadding = EdgeInsets.symmetric(horizontal: 2);
     return Padding(
       padding: const EdgeInsets.all(1),
-      child: Container(
-        decoration: BoxDecoration(
-          color: theme.surface,
-          border: BoxBorder.all(
-            color: theme.outline,
-            style: BoxBorderStyle.rounded,
-          ),
-        ),
-        padding: const EdgeInsets.symmetric(horizontal: 2),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const SizedBox(height: 1),
-            _controlsRow(theme, surface: FormActionSurface.surface),
-            const SizedBox(height: 1),
-            Divider(color: theme.outlineVariant),
-            _bodyArea(fieldSet, boundedHeight),
-            const SizedBox(height: 1),
-          ],
-        ),
-      ),
+      child: chrome == null
+          ? Container(
+              decoration: BoxDecoration(
+                color: theme.surface,
+                border: BoxBorder.all(
+                  color: theme.outline,
+                  style: BoxBorderStyle.rounded,
+                ),
+              ),
+              padding: innerPadding,
+              child: content,
+            )
+          : chrome.shellFrame(
+              color: theme.outline,
+              backgroundColor: theme.surface,
+              padding: innerPadding,
+              child: content,
+            ),
     );
+  }
+
+  /// The modal frame title in ASCII mode. The active field-set name is
+  /// user-supplied and never rewritten; selective shell treatments may only
+  /// surround it with Noctua-owned chrome on this existing title surface.
+  ///
+  /// Rotating forms carry no positional or completion metadata, so Mission
+  /// Control can brand the module heading but must not add counters, and
+  /// treatments without an honest rotating title surface fall back to the
+  /// plain name.
+  String _asciiModalTitle(AsciiThemeProfile profile) {
+    final name = _names[_activeIndex];
+    return switch (profile.shellTreatment) {
+      AsciiShellTreatment.missionControl => '$name MODULE',
+      AsciiShellTreatment.nightOwl => '(o o) $name',
+      _ => name,
+    };
   }
 
   Component _modalFrame(
@@ -688,34 +730,59 @@ class _RotatingFormState extends State<RotatingForm> {
     FieldSet fieldSet,
     bool boundedHeight,
   ) {
+    final chrome = AsciiChrome.maybeOf(context);
+    final titleStyle = TextStyle(
+      color: theme.primary,
+      fontWeight: FontWeight.bold,
+    );
+    Component innerRule() {
+      if (chrome == null) {
+        return Divider(color: theme.outlineVariant, style: DividerStyle.double);
+      }
+      return chrome.horizontalRule(color: theme.outlineVariant);
+    }
+
+    final content = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 1),
+        _modalControls(theme),
+        innerRule(),
+        _bodyArea(fieldSet, boundedHeight),
+        innerRule(),
+        const SizedBox(height: 1),
+      ],
+    );
+    const innerPadding = EdgeInsets.symmetric(horizontal: 3);
     return Padding(
       padding: const EdgeInsets.all(1),
-      child: Container(
-        decoration: BoxDecoration(
-          color: theme.surface,
-          border: BoxBorder.all(
-            color: theme.primary,
-            style: BoxBorderStyle.double,
-          ),
-          title: BorderTitle(
-            text: ' ${_names[_activeIndex]} ',
-            alignment: TitleAlignment.center,
-            style: TextStyle(color: theme.primary, fontWeight: FontWeight.bold),
-          ),
-        ),
-        padding: const EdgeInsets.symmetric(horizontal: 3),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const SizedBox(height: 1),
-            _modalControls(theme),
-            Divider(color: theme.outlineVariant, style: DividerStyle.double),
-            _bodyArea(fieldSet, boundedHeight),
-            Divider(color: theme.outlineVariant, style: DividerStyle.double),
-            const SizedBox(height: 1),
-          ],
-        ),
-      ),
+      child: chrome == null
+          ? Container(
+              decoration: BoxDecoration(
+                color: theme.surface,
+                border: BoxBorder.all(
+                  color: theme.primary,
+                  style: BoxBorderStyle.double,
+                ),
+                title: BorderTitle(
+                  text: ' ${_names[_activeIndex]} ',
+                  alignment: TitleAlignment.center,
+                  style: titleStyle,
+                ),
+              ),
+              padding: innerPadding,
+              child: content,
+            )
+          : chrome.shellFrame(
+              emphasized: true,
+              color: theme.primary,
+              backgroundColor: theme.surface,
+              padding: innerPadding,
+              title: _asciiModalTitle(chrome.profile),
+              titleAlignment: TitleAlignment.center,
+              titleStyle: titleStyle,
+              child: content,
+            ),
     );
   }
 
@@ -897,6 +964,11 @@ class _NameStripState extends State<_NameStrip> {
   final _scrollController = ScrollController();
   late int _highlight = component.activeIndex;
 
+  /// The combined width of the active skin's action delimiters, cached
+  /// during build so scroll math outside the build phase stays correct.
+  /// Zero in compatibility mode, where names render unbracketed.
+  var _activeDelimiterWidth = 0;
+
   // `mounted` stays true while the element is inactive (deactivated but
   // not yet unmounted); controller notifications can arrive in that
   // window during a form switch, so setState must be gated on the
@@ -1024,17 +1096,29 @@ class _NameStripState extends State<_NameStrip> {
     });
   }
 
+  /// The terminal-cell width of one strip item. In compatibility mode each
+  /// name renders as `' name '`; in ASCII mode the active item additionally
+  /// carries the skin's action delimiters, so its extent grows by exactly
+  /// their combined width.
+  double _itemExtent(int index) {
+    var extent = component.names[index].length + 2.0;
+    if (index == component.activeIndex) {
+      extent += _activeDelimiterWidth;
+    }
+    return extent;
+  }
+
   /// Scrolls the strip just enough to keep the highlighted name visible.
   /// Item offsets are computed from the deterministic strip layout: each
-  /// name renders as `' name '` plus a one-cell separator.
+  /// item renders as [_itemExtent] plus a one-cell separator.
   void _ensureHighlightVisible() {
     var offset = 0.0;
     for (var i = 0; i < _highlight; i++) {
-      offset += component.names[i].length + 3;
+      offset += _itemExtent(i) + 1;
     }
     _scrollController.ensureVisible(
       itemOffset: offset,
-      itemExtent: component.names[_highlight].length + 2,
+      itemExtent: _itemExtent(_highlight),
     );
   }
 
@@ -1050,6 +1134,7 @@ class _NameStripState extends State<_NameStrip> {
     int index,
     int highlight,
     bool stripFocused,
+    AsciiSkin? skin,
   ) {
     final isActive = index == component.activeIndex;
     final isHighlightTarget = stripFocused && index == highlight;
@@ -1070,10 +1155,17 @@ class _NameStripState extends State<_NameStrip> {
       background = null;
       weight = FontWeight.normal;
     }
+    // In ASCII mode the active item additionally carries the skin's action
+    // delimiters, so the active form remains identifiable without relying
+    // on color alone. The user-supplied name itself is never rewritten.
+    final name = component.names[index];
+    final text = skin != null && isActive
+        ? '${skin.actionPrefix} $name ${skin.actionSuffix}'
+        : ' $name ';
     return GestureDetector(
       onTap: component.enabled ? () => component.onCommit(index) : null,
       child: Text(
-        ' ${component.names[index]} ',
+        text,
         style: TextStyle(
           color: foreground,
           backgroundColor: background,
@@ -1088,6 +1180,10 @@ class _NameStripState extends State<_NameStrip> {
   @override
   Component build(BuildContext context) {
     final theme = TuiTheme.of(context);
+    final skin = AsciiChrome.skinOf(context);
+    _activeDelimiterWidth = skin == null
+        ? 0
+        : skin.actionPrefix.length + skin.actionSuffix.length;
     final focused = _isFocused;
     final highlight = focused ? _highlight : component.activeIndex;
     return Focusable(
@@ -1099,7 +1195,7 @@ class _NameStripState extends State<_NameStrip> {
         child: Row(
           children: [
             for (var i = 0; i < component.names.length; i++) ...[
-              _nameItem(theme, i, highlight, focused),
+              _nameItem(theme, i, highlight, focused, skin),
               const SizedBox(width: 1),
             ],
           ],
