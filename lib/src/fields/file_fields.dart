@@ -494,7 +494,7 @@ String _pathEquivalenceKey(String path) {
 ///
 /// The browser retains the complete sorted listing internally but exposes a
 /// bounded visible window. Highlight movement is over the complete listing,
-/// so entries beyond the first window remain keyboard-reachable without
+/// so directory entries beyond the first window remain keyboard-reachable without
 /// rendering an unbounded directory.
 final class _FileBrowser {
   _FileBrowser({
@@ -831,7 +831,7 @@ class FilePickerInput extends StatefulFormField {
   /// Called when the selection changes.
   final ValueChanged<FilePathValue?>? onChanged;
 
-  /// Maximum entries shown for one directory.
+  /// Maximum directory entries shown for one directory.
   final int maxEntries;
 
   /// The visible picker width in terminal cells.
@@ -1093,7 +1093,7 @@ class MultiFilePickerInput extends StatefulFormField {
   /// Called when the ordered selection changes.
   final ValueChanged<List<FilePathValue>>? onChanged;
 
-  /// Maximum entries shown for one directory.
+  /// Maximum directory entries shown for one directory.
   final int maxEntries;
 
   /// The visible picker width in terminal cells.

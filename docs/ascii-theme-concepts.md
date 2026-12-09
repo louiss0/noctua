@@ -10,9 +10,9 @@ The preferred implementation candidates are the three least redundant groups:
 - **Workflow, navigation, and progress** themes (31-40), because they primarily improve form shells rather than pretending every field needs the same motif;
 - **Component-forward themes** (41-50), because they have clear narrow component fits.
 
-Themes 11-30 remain in the catalog as reference ideas, but they are deprioritized because many overlap the preferred groups. Their salvageable ideas are recorded in `docs/ascii-theme-component-influence.md` rather than treated as another batch of near-identical skins.
+Themes 11-30 remain in the catalog as reference ideas, but they are deprioritized because many overlap the preferred groups.
 
-A theme is not expected to influence every component correctly. Component compatibility, weak fits, and component-specific exceptions are documented in [`ascii-theme-component-influence.md`](ascii-theme-component-influence.md).
+A theme is not expected to influence every component correctly. Weak fits and component-specific exceptions should use neutral fallback rather than forcing a misleading motif.
 
 ## Design model
 
@@ -121,5 +121,3 @@ Noctua compounds that limitation by hard-coding particular border styles and mar
 4. Implement component-forward themes only for their strong-fit components and use neutral fallback chrome elsewhere.
 5. Keep ambient color independent from ASCII glyph and border choices.
 6. Preserve interaction contracts: theming must not change focus order, key ownership, answer types, or submission behavior.
-
-The detailed component-influence matrix and redundancy notes live in [`ascii-theme-component-influence.md`](ascii-theme-component-influence.md).

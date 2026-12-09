@@ -5,7 +5,7 @@ import 'submission_session.dart';
 
 /// A rotating form switching between unrelated mini-workflows.
 ///
-/// The entries are deliberately not steps of one process: Deploy, Incident,
+/// The field sets are deliberately not steps of one process: Deploy, Incident,
 /// and Retro are independent workflows a terminal user jumps between, and
 /// switching discards the outgoing workflow's answers. Each field set also
 /// overrides a different part of the shell — structure theme, width, Submit

@@ -17,6 +17,7 @@ This repo uses single-context domain docs. Before exploring domain code, see `do
 Use these commands before reporting code changes complete:
 
 ```powershell
+dart format --output=none --set-exit-if-changed .
 dart analyze
 dart test
 ```

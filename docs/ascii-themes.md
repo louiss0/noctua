@@ -2,7 +2,7 @@
 
 ASCII theming is Noctua's opt-in strict-ASCII visual system. It replaces Noctua-owned Unicode box drawing, markers, progress glyphs, masks, dividers, and default punctuation with printable ASCII while preserving the existing interaction and data contracts.
 
-This page is the user-facing production guide. The older [`ascii-theme-concepts.md`](ascii-theme-concepts.md) catalog and [`ascii-theme-component-influence.md`](ascii-theme-component-influence.md) matrix remain design/reference material; when they differ from this page, this page describes the committed public model.
+This page is the user-facing production guide. The older [`ascii-theme-concepts.md`](ascii-theme-concepts.md) catalog remains design/reference material; when it differs from this page, this page describes the committed public model.
 
 ## Quick start
 
@@ -246,7 +246,6 @@ The same ASCII profile can be used with a dark or light ambient color theme. Con
 
 ## Design references
 
-- [`ascii-theme-component-influence.md`](ascii-theme-component-influence.md) — the design inventory from which the support matrix above was derived.
 - [`ascii-theme-concepts.md`](ascii-theme-concepts.md) — the original 50-concept design catalog. It is reference material, not the production API contract.
 - [`ambient-color-themes.md`](ambient-color-themes.md) — the independent ambient color theme catalog.
 - [`adr/0003-ascii-theme-separation.md`](adr/0003-ascii-theme-separation.md) — the architectural decision record for the layered model.

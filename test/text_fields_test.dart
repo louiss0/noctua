@@ -83,32 +83,35 @@ void main() {
   });
 
   group('Enter behavior', () {
-    test('single-line plain Enter does not submit or change pages', () async {
-      await testNocterm('single-line enter ownership', (tester) async {
-        var submissions = 0;
-        await tester.pumpComponent(
-          PaginatedForm(
-            onSubmit: (_) => submissions++,
-            fieldSets: const [
-              FieldSet(
-                name: 'Input',
-                children: [TextInput(label: 'name')],
-              ),
-              FieldSet(name: 'Other', children: []),
-            ],
-          ),
-        );
+    test(
+      'single-line plain Enter does not submit or change field sets',
+      () async {
+        await testNocterm('single-line enter ownership', (tester) async {
+          var submissions = 0;
+          await tester.pumpComponent(
+            PaginatedForm(
+              onSubmit: (_) => submissions++,
+              fieldSets: const [
+                FieldSet(
+                  name: 'Input',
+                  children: [TextInput(label: 'name')],
+                ),
+                FieldSet(name: 'Other', children: []),
+              ],
+            ),
+          );
 
-        await tester.sendEnter();
+          await tester.sendEnter();
 
-        expect(tester.terminalState.containsText('Step 1/2: Input'), isTrue);
-        expect(submissions, 0);
-        expect(tester.findState<TextInputState>().text, '');
-      });
-    });
+          expect(tester.terminalState.containsText('Step 1/2: Input'), isTrue);
+          expect(submissions, 0);
+          expect(tester.findState<TextInputState>().text, '');
+        });
+      },
+    );
 
     test(
-      'multiline plain Enter inserts a newline without changing pages',
+      'multiline plain Enter inserts a newline without changing field sets',
       () async {
         await testNocterm('multiline enter ownership', (tester) async {
           var submissions = 0;

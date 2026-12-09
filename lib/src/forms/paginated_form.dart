@@ -975,7 +975,7 @@ class _PaginatedFormState extends State<PaginatedForm> {
   /// [Spacer] or [Expanded] lay out exactly as they would in a single
   /// form, and oversized content is the host layout's responsibility.
   ///
-  /// When the Step Rail shell treatment is active the pages column gains a
+  /// When the Step Rail shell treatment is active the field-set column gains a
   /// vertical progress rail on its leading edge. The rail is visual chrome
   /// only: it does not register fields, capture keys, or change the
   /// bounded-column contract of the body it sits beside.

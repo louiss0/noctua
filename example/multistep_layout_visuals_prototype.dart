@@ -534,7 +534,7 @@ class _MultistepLayoutVisualsPrototypeState
         children: [
           const SizedBox(height: 1),
           _titleRow(theme, 'Registration ledger'),
-          Text('Grouped entries • fixed sequence', style: _muted(theme)),
+          Text('Grouped field sets • fixed sequence', style: _muted(theme)),
           const SizedBox(height: 1),
           Expanded(child: sections),
           const SizedBox(height: 1),

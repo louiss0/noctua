@@ -142,7 +142,7 @@ class TextInput extends _TextInputBase {
 
 /// A standalone multiline text field.
 ///
-/// Plain Enter inserts a newline rather than submitting, changing pages, or
+/// Plain Enter inserts a newline rather than submitting, changing field sets, or
 /// activating a form action. Embedded newlines are preserved exactly in the
 /// answer.
 ///
@@ -477,7 +477,7 @@ class PasswordInput extends _TextInputBase {
 ///
 /// ### Inline hints (`suggestions`)
 ///
-/// Provide [TextSuggestion] entries to display prefix-matched hints while
+/// Provide [TextSuggestion] instances to display prefix-matched hints while
 /// focused:
 ///
 /// ```dart

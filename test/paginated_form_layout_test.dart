@@ -392,57 +392,54 @@ void main() {
       }
     });
 
-    test(
-      'summary aside steps follow shared progress semantics on a surface panel',
-      () async {
-        for (final themeData in sentinelThemes) {
-          await testNocterm(
-            'summary aside progress colors ${themeData.brightness.name}',
-            size: const Size(100, 30),
-            (tester) async {
-              await pumpThemedLayoutForm(
-                tester,
-                themeData,
-                PaginatedFormStructureTheme.summaryAside,
-              );
-              final state = tester.terminalState;
+    test('summary aside steps follow shared progress semantics on a surface panel', () async {
+      for (final themeData in sentinelThemes) {
+        await testNocterm(
+          'summary aside progress colors ${themeData.brightness.name}',
+          size: const Size(100, 30),
+          (tester) async {
+            await pumpThemedLayoutForm(
+              tester,
+              themeData,
+              PaginatedFormStructureTheme.summaryAside,
+            );
+            final state = tester.terminalState;
 
-              final corner = cellAtText(state, '╭');
-              expect(corner.style.color, themeData.outlineVariant);
-              expect(corner.style.backgroundColor, themeData.surface);
+            final corner = cellAtText(state, '╭');
+            expect(corner.style.color, themeData.outlineVariant);
+            expect(corner.style.backgroundColor, themeData.surface);
 
-              final label = cellAtText(state, 'PROGRESS');
-              expect(label.style.color, themeData.secondary);
-              expect(label.style.backgroundColor, themeData.surface);
+            final label = cellAtText(state, 'PROGRESS');
+            expect(label.style.color, themeData.secondary);
+            expect(label.style.backgroundColor, themeData.surface);
 
-              final progress = cellAtText(state, '█░ 1/2');
-              expect(progress.style.color, themeData.secondary);
-              expect(progress.style.backgroundColor, themeData.surface);
+            final progress = cellAtText(state, '█░ 1/2');
+            expect(progress.style.color, themeData.secondary);
+            expect(progress.style.backgroundColor, themeData.surface);
 
-              // Page one: active step uses primary, upcoming uses outline.
-              final active = cellAtText(state, '● Identity');
-              expect(active.style.color, themeData.primary);
-              expect(active.style.backgroundColor, themeData.surface);
-              final upcoming = cellAtText(state, '○ Contact');
-              expect(upcoming.style.color, themeData.outline);
-              expect(upcoming.style.backgroundColor, themeData.surface);
+            // First field set: active step uses primary, upcoming uses outline.
+            final active = cellAtText(state, '● Identity');
+            expect(active.style.color, themeData.primary);
+            expect(active.style.backgroundColor, themeData.surface);
+            final upcoming = cellAtText(state, '○ Contact');
+            expect(upcoming.style.color, themeData.outline);
+            expect(upcoming.style.backgroundColor, themeData.surface);
 
-              // Advance: completed uses success, the new field set is active.
-              await tester.sendTab();
-              await tester.sendEnter();
-              final advanced = tester.terminalState;
+            // Advance: completed uses success, the new field set is active.
+            await tester.sendTab();
+            await tester.sendEnter();
+            final advanced = tester.terminalState;
 
-              final completed = cellAtText(advanced, '✓ Identity');
-              expect(completed.style.color, themeData.success);
-              expect(completed.style.backgroundColor, themeData.surface);
-              final nowActive = cellAtText(advanced, '● Contact');
-              expect(nowActive.style.color, themeData.primary);
-              expect(nowActive.style.backgroundColor, themeData.surface);
-            },
-          );
-        }
-      },
-    );
+            final completed = cellAtText(advanced, '✓ Identity');
+            expect(completed.style.color, themeData.success);
+            expect(completed.style.backgroundColor, themeData.surface);
+            final nowActive = cellAtText(advanced, '● Contact');
+            expect(nowActive.style.color, themeData.primary);
+            expect(nowActive.style.backgroundColor, themeData.surface);
+          },
+        );
+      }
+    });
 
     test('stepper header pairs primary/onPrimary on the active node and follows progress semantics', () async {
       for (final themeData in sentinelThemes) {

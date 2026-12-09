@@ -104,61 +104,58 @@ void main() {
     },
   );
 
-  test(
-    'navigation mode moves pages without wrapping and preserves editing mode',
-    () async {
-      await testNocterm('paginated navigation mode', (tester) async {
-        await tester.pumpComponent(
-          PaginatedForm(
-            onSubmit: (_) {},
-            fieldSets: const [
-              FieldSet(
-                name: 'One',
-                children: [TestTextField(label: 'first')],
-              ),
-              FieldSet(
-                name: 'Two',
-                children: [TestTextField(label: 'second')],
-              ),
-            ],
-          ),
-        );
+  test('navigation mode moves field sets without wrapping and preserves editing mode', () async {
+    await testNocterm('paginated navigation mode', (tester) async {
+      await tester.pumpComponent(
+        PaginatedForm(
+          onSubmit: (_) {},
+          fieldSets: const [
+            FieldSet(
+              name: 'One',
+              children: [TestTextField(label: 'first')],
+            ),
+            FieldSet(
+              name: 'Two',
+              children: [TestTextField(label: 'second')],
+            ),
+          ],
+        ),
+      );
 
-        await tester.enterText('h');
-        expect(tester.terminalState.containsText('"h"'), isTrue);
+      await tester.enterText('h');
+      expect(tester.terminalState.containsText('"h"'), isTrue);
 
-        await tester.sendKeyEvent(ctrl(LogicalKey.keyX));
-        await tester.pump();
-        expect(tester.terminalState.containsText('NAV MODE'), isTrue);
-        expect(tester.terminalState.containsText('F1/? help'), isTrue);
+      await tester.sendKeyEvent(ctrl(LogicalKey.keyX));
+      await tester.pump();
+      expect(tester.terminalState.containsText('NAV MODE'), isTrue);
+      expect(tester.terminalState.containsText('F1/? help'), isTrue);
 
-        await tester.sendKeyEvent(
-          const KeyboardEvent(logicalKey: LogicalKey.arrowLeft),
-        );
-        await tester.pump();
-        expect(tester.terminalState.containsText('Step 1/2: One'), isTrue);
+      await tester.sendKeyEvent(
+        const KeyboardEvent(logicalKey: LogicalKey.arrowLeft),
+      );
+      await tester.pump();
+      expect(tester.terminalState.containsText('Step 1/2: One'), isTrue);
 
-        await tester.sendKeyEvent(
-          const KeyboardEvent(logicalKey: LogicalKey.arrowRight),
-        );
-        await tester.pump();
-        expect(tester.terminalState.containsText('Step 2/2: Two'), isTrue);
+      await tester.sendKeyEvent(
+        const KeyboardEvent(logicalKey: LogicalKey.arrowRight),
+      );
+      await tester.pump();
+      expect(tester.terminalState.containsText('Step 2/2: Two'), isTrue);
 
-        await tester.sendKeyEvent(
-          const KeyboardEvent(logicalKey: LogicalKey.arrowRight),
-        );
-        await tester.pump();
-        expect(tester.terminalState.containsText('Step 2/2: Two'), isTrue);
+      await tester.sendKeyEvent(
+        const KeyboardEvent(logicalKey: LogicalKey.arrowRight),
+      );
+      await tester.pump();
+      expect(tester.terminalState.containsText('Step 2/2: Two'), isTrue);
 
-        await tester.sendKeyEvent(
-          const KeyboardEvent(logicalKey: LogicalKey.escape),
-        );
-        await tester.pump();
-        expect(tester.terminalState.containsText('NAV MODE'), isFalse);
-        expect(tester.terminalState.containsText('Step 2/2: Two'), isTrue);
-      });
-    },
-  );
+      await tester.sendKeyEvent(
+        const KeyboardEvent(logicalKey: LogicalKey.escape),
+      );
+      await tester.pump();
+      expect(tester.terminalState.containsText('NAV MODE'), isFalse);
+      expect(tester.terminalState.containsText('Step 2/2: Two'), isTrue);
+    });
+  });
 
   test(
     'tab traversal continues to move focus while navigation mode is active',

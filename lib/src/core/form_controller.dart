@@ -364,7 +364,7 @@ class FormController implements Listenable {
 
   /// Materializes the fixed label-keyed submission map at this moment.
   ///
-  /// Entries appear in deterministic registration order and include every
+  /// Values appear in deterministic registration order and include every
   /// registered field, including fields on inactive field sets. Mutable
   /// collection values are defensively copied and the returned map is
   /// unmodifiable, so later edits cannot mutate the emission.

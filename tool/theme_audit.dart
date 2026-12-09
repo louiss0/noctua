@@ -2,25 +2,33 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
-void main(List<String> args) {
-  if (args.length != 1) {
-    stderr.writeln('Usage: dart run tool/theme_audit.dart <themes.json>');
-    exitCode = 64;
-    return;
-  }
+class ThemeAuditResult {
+  const ThemeAuditResult({
+    required this.exitCode,
+    this.stdout = '',
+    this.stderr = '',
+  });
 
+  final int exitCode;
+  final String stdout;
+  final String stderr;
+}
+
+ThemeAuditResult auditThemeFile(String path) {
   Object? decoded;
   try {
-    decoded = jsonDecode(File(args[0]).readAsStringSync());
+    decoded = jsonDecode(File(path).readAsStringSync());
   } on FormatException {
-    stderr.writeln('theme audit input is not valid JSON');
-    exitCode = 1;
-    return;
+    return const ThemeAuditResult(
+      exitCode: 1,
+      stderr: 'theme audit input is not valid JSON',
+    );
   }
   if (decoded is! Map || decoded['themes'] is! List) {
-    stderr.writeln("theme audit input must contain a top-level 'themes' list");
-    exitCode = 1;
-    return;
+    return const ThemeAuditResult(
+      exitCode: 1,
+      stderr: "theme audit input must contain a top-level 'themes' list",
+    );
   }
   final themes = decoded['themes'] as List<Object?>;
   final failures = <String>[];
@@ -153,18 +161,36 @@ void main(List<String> args) {
   }
 
   if (failures.isNotEmpty) {
-    stderr.writeln('theme audit failed:');
+    final message = StringBuffer('theme audit failed:');
     for (final failure in failures) {
-      stderr.writeln('- $failure');
+      message.write('\n- $failure');
     }
-    exitCode = 1;
-    return;
+    return ThemeAuditResult(exitCode: 1, stderr: message.toString());
   }
 
   final count = themes.length;
-  stdout.writeln(
-    '$count certified ambient color theme${count == 1 ? '' : 's'} passed',
+  return ThemeAuditResult(
+    exitCode: 0,
+    stdout:
+        '$count certified ambient color theme${count == 1 ? '' : 's'} passed',
   );
+}
+
+void main(List<String> args) {
+  if (args.length != 1) {
+    stderr.writeln('Usage: dart run tool/theme_audit.dart <themes.json>');
+    exitCode = 64;
+    return;
+  }
+
+  final result = auditThemeFile(args[0]);
+  if (result.stderr.isNotEmpty) {
+    stderr.writeln(result.stderr);
+  }
+  if (result.stdout.isNotEmpty) {
+    stdout.writeln(result.stdout);
+  }
+  exitCode = result.exitCode;
 }
 
 const requiredThemeFields = [

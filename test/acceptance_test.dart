@@ -189,7 +189,7 @@ void main() {
         final inactiveField = tester.findState<CheckboxFieldState>();
         expect(inactiveField.isFocused, isFalse);
 
-        // Page one's traversal cycle is only name -> Next -> name. Cycling
+        // The first field set's traversal cycle is only name -> Next -> name. Cycling
         // repeatedly must never land on the checkbox mounted on field set two.
         for (var i = 0; i < 6; i++) {
           await tester.sendTab();

@@ -777,7 +777,7 @@ void main() {
             AsciiThemePresets.classicPlus,
           );
 
-          // Page one has a single field, so one tab reaches the Next action.
+          // The first field set has a single field, so one tab reaches the Next action.
           await tester.sendTab();
           await tester.sendEnter();
           // Shell Submit is suppressed; the body-owned action is visible.

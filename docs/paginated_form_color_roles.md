@@ -26,7 +26,7 @@ Where a structural theme shows progress metadata — a step list or the `█░ 
 - **Completed** step: `success`.
 - **Upcoming or inactive** step: `outline` or another subdued semantic role.
 
-`secondary` is used as subdued accent foreground for structural metadata such as the page header and progress text; it is not a progress-state role.
+`secondary` is used as subdued accent foreground for structural metadata such as the field-set header and progress text; it is not a progress-state role.
 
 ## Pagination actions
 
@@ -44,30 +44,30 @@ Back, Next, and Submit are `FormAction` components. Focused rendering is fixed: 
 Reads as a raised, contained panel.
 
 - Whole form: `surface` fill with a rounded `outline` principal border.
-- Page header (`Step n/m: title`): `secondary` bold foreground on `surface`.
+- Field-set header (`Step n/m: title`): `secondary` bold foreground on `surface`.
 - Separator above the actions: `outlineVariant` divider.
-- Page body and actions: on `surface`; actions use the default `FormActionSurface.surface`.
+- Field-set body and actions: on `surface`; actions use the default `FormActionSurface.surface`.
 - `primary` appears only in the focused action state.
 
 ### minimal
 
 The lowest-color treatment; no structural fill anywhere.
 
-- Page header: `secondary` bold foreground on the canvas.
+- Field-set header: `secondary` bold foreground on the canvas.
 - Two horizontal rules above and below the body: `outline`.
-- Page body: on the canvas.
+- Field-set body: on the canvas.
 - Actions: on the canvas with `FormActionSurface.canvas` (`onBackground` unfocused).
 
 ### summaryAside
 
-Page content stays on the ordinary canvas; progress metadata moves to a side panel.
+Field-set content stays on the ordinary canvas; progress metadata moves to a side panel.
 
-- Page header: `secondary` bold foreground on the canvas.
-- Page content: on the canvas.
+- Field-set header: `secondary` bold foreground on the canvas.
+- Field-set content: on the canvas.
 - Aside: `surface` fill with a rounded `outlineVariant` border (18 or 24 columns depending on form width).
 - Inside the aside, on `surface`: the `PROGRESS` label uses `secondary` bold foreground, the `█░ n/m` progress text uses `secondary`, and the step list follows the shared progress semantics — the whole active `'● title'` run uses `primary` foreground (bold), completed steps use `success`, upcoming steps use `outline`.
 - Separator and actions: on the canvas; actions use `FormActionSurface.canvas`.
-- The active step is deliberately a quiet foreground marker rather than a filled node: the aside is metadata that must not overwhelm the page fields.
+- The active step is deliberately a quiet foreground marker rather than a filled node: the aside is metadata that must not overwhelm the field-set fields.
 
 ### stepperHeader
 
@@ -75,9 +75,9 @@ Step position is the dominant visual element.
 
 - Step nodes centered above the body, joined by `outline` connectors: the active node is a filled `primary`/`onPrimary` pair (bold); completed nodes use `success` foreground on a `surface` node fill; upcoming nodes use `outline` foreground on a `surface` node fill. Node borders take the same semantic color as the node state.
 - Divider under the node row: `outline`.
-- Page body: on the canvas.
+- Field-set body: on the canvas.
 - Bottom toolbar: full-width `surface` band containing the Back action, a centered `secondary` progress text, and the Next/Submit action; actions use the default `FormActionSurface.surface`.
-- This structure renders no separate `Step n/m: title` header line; page titles appear inside the node labels.
+- This structure renders no separate `Step n/m: title` header line; field-set titles appear inside the node labels.
 
 ### modalFrame
 
@@ -85,16 +85,16 @@ Reads as a deliberate dialog or task frame.
 
 - Whole form: `surface` fill with a `primary` double border.
 - Frame title (` STEP n/m `, centered on the border): `primary` bold foreground — an accent, not a fill.
-- Page header: `secondary` bold foreground on `surface`.
+- Field-set header: `secondary` bold foreground on `surface`.
 - Two internal separators: `outlineVariant` dividers with double style.
-- Page body and centered actions: on `surface`; actions use the default `FormActionSurface.surface`.
+- Field-set body and centered actions: on `surface`; actions use the default `FormActionSurface.surface`.
 
 ### inverseBands
 
 The strongest inversion: filled bands above and below a canvas body.
 
-- Top band: full-width `primary` fill; the page header uses the paired `onPrimary` foreground (with explicit `primary` background) in bold.
-- Page body: on the canvas.
+- Top band: full-width `primary` fill; the field-set header uses the paired `onPrimary` foreground (with explicit `primary` background) in bold.
+- Field-set body: on the canvas.
 - Bottom band: full-width `surface` fill containing the Back action, an `outline` progress text, and the Next/Submit action; actions use the default `FormActionSurface.surface`.
 
 ## Roles the structural chrome does not use

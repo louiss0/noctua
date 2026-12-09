@@ -3,6 +3,8 @@ import 'dart:io';
 
 import 'package:test/test.dart';
 
+import '../tool/theme_audit.dart' as theme_audit;
+
 Map<String, Object?> validCertifiedTheme() {
   return {
     'name': 'testlight',
@@ -46,7 +48,11 @@ Future<File> writeAuditFile(
   return file;
 }
 
-Future<ProcessResult> runThemeAudit(File file) {
+theme_audit.ThemeAuditResult runThemeAudit(File file) {
+  return theme_audit.auditThemeFile(file.path);
+}
+
+Future<ProcessResult> runThemeAuditProcess(File file) {
   return Process.run(Platform.resolvedExecutable, [
     'run',
     'tool/theme_audit.dart',
@@ -55,7 +61,7 @@ Future<ProcessResult> runThemeAudit(File file) {
 }
 
 void main() {
-  group('theme audit CLI', () {
+  group('theme audit', () {
     late Directory tempDirectory;
 
     setUp(() async {
@@ -74,7 +80,7 @@ void main() {
       );
       await file.writeAsString(jsonEncode({'themes': {}}));
 
-      final result = await runThemeAudit(file);
+      final result = runThemeAudit(file);
 
       expect(result.exitCode, 1);
       expect(result.stderr, contains('themes'));
@@ -87,7 +93,7 @@ void main() {
           validCertifiedTheme(),
         ]);
 
-        final result = await runThemeAudit(file);
+        final result = await runThemeAuditProcess(file);
 
         expect(
           result.exitCode,
@@ -104,7 +110,7 @@ void main() {
     test(
       'canonical certified ambient color theme audit data passes quality gates',
       () async {
-        final result = await runThemeAudit(File('tool/certified_themes.json'));
+        final result = runThemeAudit(File('tool/certified_themes.json'));
 
         expect(
           result.exitCode,
@@ -122,7 +128,7 @@ void main() {
       final theme = copyTheme(validCertifiedTheme())..remove('sourceUrl');
       final file = await writeAuditFile(tempDirectory, [theme]);
 
-      final result = await runThemeAudit(file);
+      final result = runThemeAudit(file);
 
       expect(result.exitCode, 1);
       expect(result.stderr, contains('testlight'));
@@ -134,7 +140,7 @@ void main() {
       theme['name'] = 'test-light';
       final file = await writeAuditFile(tempDirectory, [theme]);
 
-      final result = await runThemeAudit(file);
+      final result = runThemeAudit(file);
 
       expect(result.exitCode, 1);
       expect(result.stderr, contains('test-light'));
@@ -150,7 +156,7 @@ void main() {
         duplicate,
       ]);
 
-      final result = await runThemeAudit(file);
+      final result = runThemeAudit(file);
 
       expect(result.exitCode, 1);
       expect(result.stderr, contains('testlightcopy'));
@@ -163,7 +169,7 @@ void main() {
         validCertifiedTheme(),
       ]);
 
-      final result = await runThemeAudit(file);
+      final result = runThemeAudit(file);
 
       expect(result.exitCode, 1);
       expect(result.stderr, contains('testlight'));
@@ -175,7 +181,7 @@ void main() {
       theme['sourceUrl'] = 'not-a-url';
       final file = await writeAuditFile(tempDirectory, [theme]);
 
-      final result = await runThemeAudit(file);
+      final result = runThemeAudit(file);
 
       expect(result.exitCode, 1);
       expect(result.stderr, contains('testlight'));
@@ -188,7 +194,7 @@ void main() {
       theme['brightness'] = 'auto';
       final file = await writeAuditFile(tempDirectory, [theme]);
 
-      final result = await runThemeAudit(file);
+      final result = runThemeAudit(file);
 
       expect(result.exitCode, 1);
       expect(result.stderr, contains('testlight'));
@@ -203,7 +209,7 @@ void main() {
         theme['brightness'] = 'dark';
         final file = await writeAuditFile(tempDirectory, [theme]);
 
-        final result = await runThemeAudit(file);
+        final result = runThemeAudit(file);
 
         expect(result.exitCode, 1);
         expect(result.stderr, contains('testlight'));
@@ -218,7 +224,7 @@ void main() {
         final theme = copyTheme(validCertifiedTheme())..remove('colors');
         final file = await writeAuditFile(tempDirectory, [theme]);
 
-        final result = await runThemeAudit(file);
+        final result = runThemeAudit(file);
 
         expect(result.exitCode, 1);
         expect(result.stderr, contains('testlight'));
@@ -231,7 +237,7 @@ void main() {
       (theme['colors'] as Map<String, Object?>).remove('warning');
       final file = await writeAuditFile(tempDirectory, [theme]);
 
-      final result = await runThemeAudit(file);
+      final result = runThemeAudit(file);
 
       expect(result.exitCode, 1);
       expect(result.stderr, contains('testlight'));
@@ -243,7 +249,7 @@ void main() {
       theme['license'] = 'GPL-3.0-or-later';
       final file = await writeAuditFile(tempDirectory, [theme]);
 
-      final result = await runThemeAudit(file);
+      final result = runThemeAudit(file);
 
       expect(result.exitCode, 1);
       expect(result.stderr, contains('testlight'));
@@ -257,7 +263,7 @@ void main() {
         (theme['colors'] as Map<String, Object?>)['secondary'] = '#9a9a9a';
         final file = await writeAuditFile(tempDirectory, [theme]);
 
-        final result = await runThemeAudit(file);
+        final result = runThemeAudit(file);
 
         expect(result.exitCode, 1);
         expect(result.stderr, contains('testlight'));
@@ -271,7 +277,7 @@ void main() {
       (theme['colors'] as Map<String, Object?>)['onBackground'] = '#cccccc';
       final file = await writeAuditFile(tempDirectory, [theme]);
 
-      final result = await runThemeAudit(file);
+      final result = runThemeAudit(file);
 
       expect(result.exitCode, 1);
       expect(result.stderr, contains('testlight'));
@@ -284,7 +290,7 @@ void main() {
       (theme['colors'] as Map<String, Object?>)['primary'] = 'blue';
       final file = await writeAuditFile(tempDirectory, [theme]);
 
-      final result = await runThemeAudit(file);
+      final result = runThemeAudit(file);
 
       expect(result.exitCode, 1);
       expect(result.stderr, contains('testlight'));
@@ -299,7 +305,7 @@ void main() {
       colors['outline'] = '#585858';
       final file = await writeAuditFile(tempDirectory, [theme]);
 
-      final result = await runThemeAudit(file);
+      final result = runThemeAudit(file);
 
       expect(result.exitCode, 1);
       expect(result.stderr, contains('testlight'));
@@ -316,7 +322,7 @@ void main() {
         colors['success'] = '#146414';
         final file = await writeAuditFile(tempDirectory, [theme]);
 
-        final result = await runThemeAudit(file);
+        final result = runThemeAudit(file);
 
         expect(result.exitCode, 1);
         expect(result.stderr, contains('testlight'));
