@@ -9,6 +9,8 @@ library;
 import 'package:nocterm/nocterm.dart';
 
 import '../ascii/ascii_chrome.dart';
+import '../ascii/ascii_control_border_arrangement.dart';
+import '../ascii/ascii_treatments.dart';
 import '../core/field_shell.dart';
 import '../core/form_controller.dart';
 import '../core/form_field.dart';
@@ -659,18 +661,38 @@ class TextInputState<T extends StatefulFormField> extends FormFieldState<T> {
           : const InputDecoration(contentPadding: EdgeInsets.zero),
     );
 
+    final frameChild = SizedBox(
+      width: innerEditorWidth,
+      height: (input.maxLines ?? 1).toDouble(),
+      child: editor,
+    );
+    final useVaultDoor =
+        ascii != null &&
+        input is PasswordInput &&
+        ascii.profile.componentTreatments.contains(
+          AsciiComponentTreatment.vaultDoor,
+        );
+    // Vault Door is credential chrome rather than ordinary input chrome, so
+    // it uses the skin's heavier shell-frame role. The emphasis is constant:
+    // a vault frame does not become lightweight when focus leaves, while the
+    // label marker, fill, cursor, and frame color still communicate focus.
     final framedEditor = ascii == null
         ? editor
+        : useVaultDoor
+        ? ascii.shellFrame(
+            emphasized: true,
+            width: input.width,
+            padding: const EdgeInsets.symmetric(horizontal: 1),
+            color: focused ? theme.primary : theme.outlineVariant,
+            backgroundColor: fillColor,
+            child: frameChild,
+          )
         : ascii.controlFrame(
             focused: focused,
             width: input.width,
             padding: const EdgeInsets.symmetric(horizontal: 1),
             backgroundColor: fillColor,
-            child: SizedBox(
-              width: innerEditorWidth,
-              height: (input.maxLines ?? 1).toDouble(),
-              child: editor,
-            ),
+            child: frameChild,
           );
 
     return FieldShell(
@@ -693,21 +715,55 @@ class TextInputState<T extends StatefulFormField> extends FormFieldState<T> {
     }
 
     final theme = TuiTheme.of(context);
+    final ascii = AsciiChrome.maybeOf(context);
     final highlight = _suggestionIndex < matches.length ? _suggestionIndex : -1;
+    final marker = ascii?.skin.focusMarker ?? '>';
+    final rows = [
+      for (var i = 0; i < matches.length; i++)
+        Text(
+          '${i == highlight ? marker : ' '} ${matches[i].label}',
+          style: TextStyle(
+            color: i == highlight ? theme.primary : theme.outline,
+            backgroundColor: i == highlight ? theme.selectionColor : null,
+            fontWeight: i == highlight ? FontWeight.bold : FontWeight.normal,
+          ),
+        ),
+    ];
+
+    final useSuggestionDock =
+        ascii != null &&
+        ascii.profile.componentTreatments.contains(
+          AsciiComponentTreatment.suggestionDock,
+        );
+    if (!useSuggestionDock) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [editor, ...rows],
+      );
+    }
+
+    final contentWidth = input.width > 4 ? input.width - 4 : 1.0;
+    // A docked drawer must remain visually attached even for skins whose
+    // ordinary controls use rails or underline-only frames. The drawer owns
+    // only chrome; suggestion labels and filtering/answer keys are unchanged.
+    final drawer = ascii.controlFrame(
+      width: input.width,
+      arrangement: AsciiControlBorderArrangement.fullBox,
+      padding: const EdgeInsets.symmetric(horizontal: 1),
+      title: 'suggestions',
+      titleStyle: TextStyle(color: theme.outline),
+      backgroundColor: theme.surface,
+      child: SizedBox(
+        width: contentWidth,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: rows,
+        ),
+      ),
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        editor,
-        for (var i = 0; i < matches.length; i++)
-          Text(
-            '${i == highlight ? '>' : ' '} ${matches[i].label}',
-            style: TextStyle(
-              color: i == highlight ? theme.primary : theme.outline,
-              backgroundColor: i == highlight ? theme.selectionColor : null,
-              fontWeight: i == highlight ? FontWeight.bold : FontWeight.normal,
-            ),
-          ),
-      ],
+      children: [editor, drawer],
     );
   }
 
