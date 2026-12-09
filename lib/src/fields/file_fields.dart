@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:nocterm/nocterm.dart';
 
+import '../ascii/ascii_chrome.dart';
+import '../ascii/ascii_treatments.dart';
 import '../core/field_shell.dart';
 import '../core/form_controller.dart';
 import '../core/form_field.dart';
@@ -35,6 +37,12 @@ final class FilePathValue {
 
   @override
   String toString() => path;
+}
+
+bool _ownsAsciiAnatomy(AsciiChrome chrome, AsciiComponentAnatomy anatomy) {
+  return chrome.profile.componentTreatments.any(
+    (treatment) => treatment.ownedAnatomies.contains(anatomy),
+  );
 }
 
 /// A standalone state-owning typed file path input.
@@ -162,33 +170,64 @@ class FilePathInputState extends FormFieldState<FilePathInput> {
   @override
   Component build(BuildContext context) {
     final theme = TuiTheme.of(context);
+    final ascii = AsciiChrome.maybeOf(context);
+    final pathExplorer =
+        ascii != null &&
+        _ownsAsciiAnatomy(ascii, AsciiComponentAnatomy.typedPathAffordance);
+
+    // Keep the editable cell geometry used by the compatibility decoration:
+    // two frame cells plus two padding cells. Moving the frame outside the real
+    // TextField in ASCII mode is visual-only and leaves keyboard, selection,
+    // mouse hit testing, scrolling, and callback ownership with that TextField.
+    final innerEditorWidth = component.width > 4 ? component.width - 4 : 1.0;
+    final editor = TextField(
+      controller: _controller,
+      focused: isFocused,
+      width: ascii == null ? component.width : innerEditorWidth,
+      placeholder: 'path',
+      placeholderStyle: TextStyle(color: theme.outline),
+      style: TextStyle(color: theme.onSurface),
+      cursorColor: theme.primary,
+      selectionColor: theme.selectionColor,
+      onKeyEvent: _handleEditorKey,
+      onChanged: (_) {
+        setState(() {});
+        component.onChanged?.call(value);
+      },
+      decoration: ascii == null
+          ? InputDecoration(
+              border: BoxBorder.all(color: theme.outlineVariant),
+              focusedBorder: BoxBorder.all(
+                color: theme.primary,
+                style: BoxBorderStyle.bold,
+              ),
+              fillColor: theme.surface,
+              contentPadding: const EdgeInsets.symmetric(horizontal: 1),
+            )
+          : const InputDecoration(contentPadding: EdgeInsets.zero),
+    );
+
+    final framedEditor = ascii == null
+        ? editor
+        : ascii.controlFrame(
+            focused: isFocused,
+            width: component.width,
+            padding: const EdgeInsets.symmetric(horizontal: 1),
+            backgroundColor: theme.surface,
+            title: !pathExplorer
+                ? null
+                : switch (component.selectionKind) {
+                    FileSelectionKind.file => 'file path',
+                    FileSelectionKind.directory => 'directory path',
+                    FileSelectionKind.any => 'path',
+                  },
+            child: SizedBox(width: innerEditorWidth, height: 1, child: editor),
+          );
+
     return FieldShell(
       label: component.label,
       focused: isFocused,
-      child: TextField(
-        controller: _controller,
-        focused: isFocused,
-        width: component.width,
-        placeholder: 'path',
-        placeholderStyle: TextStyle(color: theme.outline),
-        style: TextStyle(color: theme.onSurface),
-        cursorColor: theme.primary,
-        selectionColor: theme.selectionColor,
-        onKeyEvent: _handleEditorKey,
-        onChanged: (_) {
-          setState(() {});
-          component.onChanged?.call(value);
-        },
-        decoration: InputDecoration(
-          border: BoxBorder.all(color: theme.outlineVariant),
-          focusedBorder: BoxBorder.all(
-            color: theme.primary,
-            style: BoxBorderStyle.bold,
-          ),
-          fillColor: theme.surface,
-          contentPadding: const EdgeInsets.symmetric(horizontal: 1),
-        ),
-      ),
+      child: framedEditor,
     );
   }
 }
@@ -341,27 +380,40 @@ class MultiFilePathInputState extends FormFieldState<MultiFilePathInput> {
     return false;
   }
 
+  String _typedPathListPrefix(
+    AsciiChrome? ascii,
+    bool pathExplorer,
+    int index,
+  ) {
+    final skin = ascii?.skin;
+    if (!pathExplorer || skin == null) return '';
+    final branch = index == _paths.length - 1
+        ? skin.treeLastBranch
+        : skin.treeBranch;
+    return '$branch ';
+  }
+
   @override
   Component build(BuildContext context) {
     final theme = TuiTheme.of(context);
-    return FieldShell(
-      label: component.label,
+    final ascii = AsciiChrome.maybeOf(context);
+    final pathExplorer =
+        ascii != null &&
+        _ownsAsciiAnatomy(ascii, AsciiComponentAnatomy.typedPathAffordance);
+    final innerEditorWidth = component.width > 4 ? component.width - 4 : 1.0;
+    final editor = TextField(
+      controller: _controller,
       focused: isFocused,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          TextField(
-            controller: _controller,
-            focused: isFocused,
-            width: component.width,
-            placeholder: 'path, Enter adds',
-            placeholderStyle: TextStyle(color: theme.outline),
-            style: TextStyle(color: theme.onSurface),
-            cursorColor: theme.primary,
-            selectionColor: theme.selectionColor,
-            onKeyEvent: _handleEditorKey,
-            onChanged: (_) => setState(() {}),
-            decoration: InputDecoration(
+      width: ascii == null ? component.width : innerEditorWidth,
+      placeholder: 'path, Enter adds',
+      placeholderStyle: TextStyle(color: theme.outline),
+      style: TextStyle(color: theme.onSurface),
+      cursorColor: theme.primary,
+      selectionColor: theme.selectionColor,
+      onKeyEvent: _handleEditorKey,
+      onChanged: (_) => setState(() {}),
+      decoration: ascii == null
+          ? InputDecoration(
               border: BoxBorder.all(color: theme.outlineVariant),
               focusedBorder: BoxBorder.all(
                 color: theme.primary,
@@ -369,11 +421,30 @@ class MultiFilePathInputState extends FormFieldState<MultiFilePathInput> {
               ),
               fillColor: theme.surface,
               contentPadding: const EdgeInsets.symmetric(horizontal: 1),
-            ),
-          ),
+            )
+          : const InputDecoration(contentPadding: EdgeInsets.zero),
+    );
+    final framedEditor = ascii == null
+        ? editor
+        : ascii.controlFrame(
+            focused: isFocused,
+            width: component.width,
+            padding: const EdgeInsets.symmetric(horizontal: 1),
+            backgroundColor: theme.surface,
+            title: pathExplorer ? 'path list' : null,
+            child: SizedBox(width: innerEditorWidth, height: 1, child: editor),
+          );
+
+    return FieldShell(
+      label: component.label,
+      focused: isFocused,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          framedEditor,
           for (var i = 0; i < _paths.length; i++)
             Text(
-              '${i + 1}. ${_paths[i]}',
+              '${_typedPathListPrefix(ascii, pathExplorer, i)}${i + 1}. ${_paths[i]}',
               style: TextStyle(color: theme.onSurface),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -594,65 +665,87 @@ abstract class _FilePickerFieldState<C extends StatefulFormField>
 
   Component buildPicker(BuildContext context) {
     final theme = TuiTheme.of(context);
+    final ascii = AsciiChrome.maybeOf(context);
+    final pathExplorer =
+        ascii != null &&
+        _ownsAsciiAnatomy(ascii, AsciiComponentAnatomy.filePickerHierarchy);
     final visibleEntries = browser.visibleEntries;
+    final instructions = ascii == null
+        ? pickerInstructions
+        : pickerInstructions.replaceAll('•', '-');
+    final innerWidth = pickerWidth > 4 ? pickerWidth - 4 : 1.0;
+    final content = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          '${pathExplorer ? 'path' : 'dir'}: ${browser.directory.path}',
+          style: TextStyle(color: theme.secondary),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+        if (browser.listingError != null)
+          Text(browser.listingError!, style: TextStyle(color: theme.error)),
+        if (browser.entries.isEmpty && browser.listingError == null)
+          Text('(no entries)', style: TextStyle(color: theme.outline)),
+        // The browser honestly exposes one sorted current-directory listing,
+        // not recursive descendants. Path Explorer therefore shapes these
+        // sibling rows as branches without inventing an unloaded hierarchy.
+        for (var i = 0; i < visibleEntries.length; i++)
+          _PickerEntryLine(
+            entity: visibleEntries[i],
+            highlighted:
+                isFocused &&
+                browser.windowStart + i == browser.highlightedIndex,
+            selectable: browser.canSelect(visibleEntries[i]),
+            selected: pickerIsSelected(visibleEntries[i]),
+            lastInListing:
+                browser.windowStart + i == browser.entries.length - 1,
+          ),
+        if (browser.entries.length > visibleEntries.length)
+          Text(
+            'showing ${browser.windowStart + 1}-${browser.windowEndExclusive} of ${browser.entries.length}',
+            style: TextStyle(color: theme.outline),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ...pickerSelectionSummary(theme),
+        Text(
+          instructions,
+          style: TextStyle(color: theme.outline),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+      ],
+    );
+
+    final panel = ascii == null
+        ? Container(
+            width: pickerWidth,
+            decoration: BoxDecoration(
+              color: theme.surface,
+              border: BoxBorder.all(
+                color: isFocused ? theme.primary : theme.outlineVariant,
+                style: isFocused ? BoxBorderStyle.bold : BoxBorderStyle.rounded,
+              ),
+            ),
+            padding: const EdgeInsets.symmetric(horizontal: 1),
+            child: content,
+          )
+        : ascii.controlFrame(
+            focused: isFocused,
+            width: pickerWidth,
+            padding: const EdgeInsets.symmetric(horizontal: 1),
+            backgroundColor: theme.surface,
+            child: SizedBox(width: innerWidth, child: content),
+          );
+
     return FieldShell(
       label: component.label,
       focused: isFocused,
       child: Focusable(
         focused: isFocused,
         onKeyEvent: handlePickerKey,
-        child: Container(
-          width: pickerWidth,
-          decoration: BoxDecoration(
-            color: theme.surface,
-            border: BoxBorder.all(
-              color: isFocused ? theme.primary : theme.outlineVariant,
-              style: isFocused ? BoxBorderStyle.bold : BoxBorderStyle.rounded,
-            ),
-          ),
-          padding: const EdgeInsets.symmetric(horizontal: 1),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'dir: ${browser.directory.path}',
-                style: TextStyle(color: theme.secondary),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              if (browser.listingError != null)
-                Text(
-                  browser.listingError!,
-                  style: TextStyle(color: theme.error),
-                ),
-              if (browser.entries.isEmpty && browser.listingError == null)
-                Text('(no entries)', style: TextStyle(color: theme.outline)),
-              for (var i = 0; i < visibleEntries.length; i++)
-                _PickerEntryLine(
-                  entity: visibleEntries[i],
-                  highlighted:
-                      isFocused &&
-                      browser.windowStart + i == browser.highlightedIndex,
-                  selectable: browser.canSelect(visibleEntries[i]),
-                  selected: pickerIsSelected(visibleEntries[i]),
-                ),
-              if (browser.entries.length > visibleEntries.length)
-                Text(
-                  'showing ${browser.windowStart + 1}-${browser.windowEndExclusive} of ${browser.entries.length}',
-                  style: TextStyle(color: theme.outline),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ...pickerSelectionSummary(theme),
-              Text(
-                pickerInstructions,
-                style: TextStyle(color: theme.outline),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ],
-          ),
-        ),
+        child: panel,
       ),
     );
   }
@@ -837,6 +930,7 @@ class _PickerEntryLine extends StatelessComponent {
     required this.entity,
     required this.highlighted,
     required this.selectable,
+    required this.lastInListing,
     this.selected = false,
   });
 
@@ -844,18 +938,28 @@ class _PickerEntryLine extends StatelessComponent {
   final bool highlighted;
   final bool selectable;
   final bool selected;
+  final bool lastInListing;
 
   @override
   Component build(BuildContext context) {
     final theme = TuiTheme.of(context);
+    final ascii = AsciiChrome.maybeOf(context);
     final directory = entity is Directory;
     final color = !selectable
         ? theme.outline
         : highlighted
         ? theme.primary
         : theme.onSurface;
+
+    final name = _displayName(entity.path);
+    final row = ascii == null
+        ? '${highlighted ? '>' : ' '} ${selected ? '[x]' : '[ ]'} ${directory ? '/' : ' '} $name'
+        : _ownsAsciiAnatomy(ascii, AsciiComponentAnatomy.filePickerHierarchy)
+        ? _pathExplorerRow(ascii, name: name, directory: directory)
+        : _skinnedPickerRow(ascii, name: name, directory: directory);
+
     return Text(
-      '${highlighted ? '>' : ' '} ${selected ? '[x]' : '[ ]'} ${directory ? '/' : ' '} ${_displayName(entity.path)}',
+      row,
       style: TextStyle(
         color: color,
         fontWeight: highlighted ? FontWeight.bold : FontWeight.normal,
@@ -863,6 +967,34 @@ class _PickerEntryLine extends StatelessComponent {
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
     );
+  }
+
+  String _skinnedPickerRow(
+    AsciiChrome ascii, {
+    required String name,
+    required bool directory,
+  }) {
+    final focus = highlighted ? ascii.skin.focusMarker : ' ';
+    final selection = selected
+        ? ascii.skin.checkboxChecked
+        : ascii.skin.checkboxUnchecked;
+    return '$focus $selection ${directory ? '/' : ' '} $name';
+  }
+
+  String _pathExplorerRow(
+    AsciiChrome ascii, {
+    required String name,
+    required bool directory,
+  }) {
+    final focus = highlighted ? ascii.skin.focusMarker : ' ';
+    final branch = lastInListing
+        ? ascii.skin.treeLastBranch
+        : ascii.skin.treeBranch;
+    final selection = selected
+        ? ascii.skin.checkboxChecked
+        : ascii.skin.checkboxUnchecked;
+    final treeName = directory ? '$name/' : name;
+    return '$focus $branch $selection $treeName';
   }
 }
 
