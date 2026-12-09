@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:nocterm/nocterm.dart';
 
+import '../ascii/ascii_chrome.dart';
+import '../ascii/ascii_treatments.dart';
 import '../core/form_action.dart';
 import '../core/form_controller.dart';
 import '../core/form_scope.dart';
@@ -70,25 +72,44 @@ class ValidationSummary extends StatelessComponent {
     final controller = formController ?? FormScope.maybeOf(context);
     final header = contextLabel == null ? title : '$title ($contextLabel)';
 
+    final body = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          header,
+          style: TextStyle(color: theme.error, fontWeight: FontWeight.bold),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+        for (final issue in issues)
+          _ValidationIssueRow(issue: issue, formController: controller),
+      ],
+    );
+
+    final ascii = AsciiChrome.maybeOf(context);
+    if (ascii != null) {
+      final isTriageConsole =
+          ascii.profile.shellTreatment == AsciiShellTreatment.triageConsole;
+      final issueCountTitle = issues.length == 1
+          ? '[ 1 ISSUE ]'
+          : '[ ${issues.length} ISSUES ]';
+      return ascii.shellFrame(
+        color: theme.error,
+        backgroundColor: theme.surface,
+        padding: const EdgeInsets.symmetric(horizontal: 1),
+        expandWidth: true,
+        title: isTriageConsole ? issueCountTitle : null,
+        child: body,
+      );
+    }
+
     return Container(
       decoration: BoxDecoration(
         color: theme.surface,
         border: BoxBorder.all(color: theme.error),
       ),
       padding: const EdgeInsets.symmetric(horizontal: 1),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            header,
-            style: TextStyle(color: theme.error, fontWeight: FontWeight.bold),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-          for (final issue in issues)
-            _ValidationIssueRow(issue: issue, formController: controller),
-        ],
-      ),
+      child: body,
     );
   }
 }
@@ -120,6 +141,22 @@ class _WorkflowAction extends StatelessComponent {
   }
 }
 
+Component _asciiWorkflowPanel(
+  AsciiChrome ascii, {
+  required Color color,
+  required Component child,
+  String? title,
+}) {
+  return ascii.shellFrame(
+    color: color,
+    backgroundColor: ascii.theme.surface,
+    padding: const EdgeInsets.symmetric(horizontal: 1),
+    expandWidth: true,
+    title: title,
+    child: child,
+  );
+}
+
 class _ValidationIssueRow extends StatelessComponent {
   const _ValidationIssueRow({
     required this.issue,
@@ -138,9 +175,10 @@ class _ValidationIssueRow extends StatelessComponent {
         formController != null &&
         formController!.hasField(targetLabel);
     final location = issue.displayLocation;
+    final marker = AsciiChrome.skinOf(context)?.validationMarker ?? '•';
     final text = location.isEmpty
-        ? '• ${issue.message}'
-        : '• $location: ${issue.message}';
+        ? '$marker ${issue.message}'
+        : '$marker $location: ${issue.message}';
 
     if (!canReveal) {
       return Text(
@@ -446,6 +484,10 @@ class _SubmissionWorkflowState<TSubmission, TValidated, TResult>
   ) {
     final theme = TuiTheme.of(context);
     final contextLabel = _contextLabel(state);
+    final ascii = AsciiChrome.maybeOf(context);
+    if (ascii != null) {
+      return _defaultAsciiStatus(ascii, state, contextLabel);
+    }
 
     if (state.isBusy) {
       final baseText =
@@ -555,8 +597,251 @@ class _SubmissionWorkflowState<TSubmission, TValidated, TResult>
     return const SizedBox.shrink();
   }
 
+  String _pipelineStageLine(
+    AsciiChrome ascii,
+    SubmissionWorkflowState<TSubmission, TValidated, TResult> state,
+  ) {
+    const failed = '[!]';
+    final skin = ascii.skin;
+    final hasValidationFailure =
+        state.isEditing &&
+        state.validatedPayload == null &&
+        (state.validationIssues.isNotEmpty || state.operationalError != null);
+    final hasOperationFailure =
+        state.isEditing &&
+        state.operationalError != null &&
+        state.validatedPayload != null;
+
+    final editMarker =
+        state.isEditing && !hasValidationFailure && !hasOperationFailure
+        ? skin.stepCurrent
+        : skin.stepDone;
+    final validateMarker = state.isValidating
+        ? skin.stepCurrent
+        : hasValidationFailure
+        ? failed
+        : state.isWorking || state.isSucceeded || hasOperationFailure
+        ? skin.stepDone
+        : skin.stepUpcoming;
+    final submitMarker = state.isWorking
+        ? skin.stepCurrent
+        : hasOperationFailure
+        ? failed
+        : state.isSucceeded
+        ? skin.stepDone
+        : skin.stepUpcoming;
+    final doneMarker = state.isSucceeded ? skin.stepDone : skin.stepUpcoming;
+
+    return '$editMarker edit => $validateMarker validate => '
+        '$submitMarker submit => $doneMarker done';
+  }
+
+  Component _defaultAsciiStatus(
+    AsciiChrome ascii,
+    SubmissionWorkflowState<TSubmission, TValidated, TResult> state,
+    String? contextLabel,
+  ) {
+    final theme = ascii.theme;
+    final usePipeline =
+        ascii.profile.shellTreatment == AsciiShellTreatment.pipelineRunner;
+    final useMissionControl =
+        ascii.profile.shellTreatment == AsciiShellTreatment.missionControl;
+
+    if (state.isBusy) {
+      final baseText =
+          state.statusMessage ??
+          (state.isValidating ? 'Validating submission...' : 'Submitting...');
+      final statusText = contextLabel == null
+          ? baseText
+          : '$baseText ($contextLabel)';
+      return _asciiWorkflowPanel(
+        ascii,
+        color: theme.primary,
+        title: usePipeline
+            ? 'PIPELINE'
+            : useMissionControl
+            ? 'MISSION STATUS'
+            : null,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    statusText,
+                    style: TextStyle(
+                      color: theme.onSurface,
+                      fontWeight: FontWeight.bold,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.clip,
+                  ),
+                ),
+                if (_controller.supportsCancellation) ...[
+                  const SizedBox(width: 1),
+                  _WorkflowAction(
+                    label: 'Cancel',
+                    onActivated: _controller.cancel,
+                  ),
+                ],
+              ],
+            ),
+            if (usePipeline)
+              Text(
+                _pipelineStageLine(ascii, state),
+                style: TextStyle(color: theme.onSurface),
+                maxLines: 1,
+                overflow: TextOverflow.clip,
+              ),
+            ProgressBar(
+              indeterminate: true,
+              fillCharacter: ascii.skin.progressFilled,
+              emptyCharacter: ascii.skin.progressEmpty,
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (state.operationalError != null) {
+      final error = state.operationalError!;
+      final header = contextLabel == null
+          ? 'Operation failed:'
+          : 'Operation failed ($contextLabel):';
+      final errorSurface = _asciiWorkflowPanel(
+        ascii,
+        color: theme.error,
+        title: usePipeline
+            ? 'PIPELINE'
+            : useMissionControl
+            ? 'MISSION FAULT'
+            : null,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              header,
+              style: TextStyle(color: theme.error, fontWeight: FontWeight.bold),
+              maxLines: 1,
+              overflow: TextOverflow.clip,
+            ),
+            Text(
+              error.message,
+              style: TextStyle(color: theme.onSurface),
+              maxLines: 3,
+              overflow: TextOverflow.clip,
+            ),
+            if (usePipeline)
+              Text(
+                _pipelineStageLine(ascii, state),
+                style: TextStyle(color: theme.onSurface),
+                maxLines: 1,
+                overflow: TextOverflow.clip,
+              ),
+            if (state.canRetry) ...[
+              const SizedBox(height: 1),
+              _WorkflowAction(
+                label: 'Retry',
+                primary: true,
+                onActivated: _controller.retry,
+              ),
+            ],
+          ],
+        ),
+      );
+      if (state.validationIssues.isEmpty) {
+        return errorSurface;
+      }
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          errorSurface,
+          const SizedBox(height: 1),
+          ValidationSummary(
+            issues: state.validationIssues,
+            formController: _formController,
+            contextLabel: contextLabel,
+          ),
+        ],
+      );
+    }
+
+    if (state.validationIssues.isNotEmpty) {
+      final summary = ValidationSummary(
+        issues: state.validationIssues,
+        formController: _formController,
+        contextLabel: contextLabel,
+      );
+      if (!usePipeline) {
+        return summary;
+      }
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _asciiWorkflowPanel(
+            ascii,
+            color: theme.error,
+            title: 'PIPELINE',
+            child: Text(
+              _pipelineStageLine(ascii, state),
+              style: TextStyle(color: theme.onSurface),
+              maxLines: 1,
+              overflow: TextOverflow.clip,
+            ),
+          ),
+          const SizedBox(height: 1),
+          summary,
+        ],
+      );
+    }
+
+    return const SizedBox.shrink();
+  }
+
   Component _defaultSuccess(BuildContext context) {
     final theme = TuiTheme.of(context);
+    final ascii = AsciiChrome.maybeOf(context);
+    if (ascii != null) {
+      final usePipeline =
+          ascii.profile.shellTreatment == AsciiShellTreatment.pipelineRunner;
+      final useMissionControl =
+          ascii.profile.shellTreatment == AsciiShellTreatment.missionControl;
+      return _asciiWorkflowPanel(
+        ascii,
+        color: theme.primary,
+        title: usePipeline
+            ? 'PIPELINE COMPLETE'
+            : useMissionControl
+            ? 'MISSION COMPLETE'
+            : null,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Submission completed.',
+              style: TextStyle(
+                color: theme.primary,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            if (usePipeline)
+              Text(
+                _pipelineStageLine(ascii, _controller.state),
+                style: TextStyle(color: theme.onSurface),
+                maxLines: 1,
+                overflow: TextOverflow.clip,
+              ),
+            const SizedBox(height: 1),
+            _WorkflowAction(
+              label: 'Submit another',
+              primary: true,
+              onActivated: _controller.reset,
+            ),
+          ],
+        ),
+      );
+    }
     return Container(
       decoration: BoxDecoration(color: theme.background),
       padding: const EdgeInsets.all(1),
