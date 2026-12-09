@@ -503,7 +503,7 @@ class ColorTextInputState extends FormFieldState<ColorTextInput> {
     );
     final useSwatchboardPreview =
         ascii != null &&
-        _ownsAsciiAnatomy(ascii, AsciiComponentAnatomy.colorTextSwatchPreview);
+        ascii.ownsAnatomy(AsciiComponentAnatomy.colorTextSwatchPreview);
     final previewSwatch = useSwatchboardPreview
         ? Row(
             children: [
@@ -550,12 +550,6 @@ class ColorTextInputState extends FormFieldState<ColorTextInput> {
       ),
     );
   }
-}
-
-bool _ownsAsciiAnatomy(AsciiChrome ascii, AsciiComponentAnatomy anatomy) {
-  return ascii.profile.componentTreatments.any(
-    (treatment) => treatment.ownedAnatomies.contains(anatomy),
-  );
 }
 
 double _asciiFrameHorizontalInset(AsciiControlBorderArrangement arrangement) {
@@ -955,8 +949,7 @@ class ColorPaletteInputState extends FormFieldState<ColorPaletteInput> {
         ),
       );
     } else {
-      final useSwatchboard = _ownsAsciiAnatomy(
-        ascii,
+      final useSwatchboard = ascii.ownsAnatomy(
         AsciiComponentAnatomy.colorPaletteGrid,
       );
       final interiorWidth = _positiveWidth(

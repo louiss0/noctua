@@ -199,7 +199,7 @@ void main() {
         // input keeps the composed ordinary Soft Slash skin rather than a
         // forced gauge metaphor.
         expect(output, contains('/--------------\\'));
-        expect(output, contains('[-] [=====-----] 50 [+]'));
+        expect(output, contains('[-] [=====|-|--] 50 [+]'));
       });
     });
 

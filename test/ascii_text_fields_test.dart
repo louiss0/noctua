@@ -441,6 +441,55 @@ void main() {
     });
 
     test(
+      'unlimited multiline keeps its intrinsic geometry inside the ASCII frame',
+      () async {
+        await testNocterm('ascii multiline unlimited geometry', (tester) async {
+          await tester.pumpComponent(
+            AsciiThemeScope(
+              profile: AsciiThemePresets.classicPlus,
+              child: const MultilineTextInput(
+                label: 'notes',
+                initialValue: 'one\ntwo\nthree',
+                width: 24,
+                maxLines: null,
+              ),
+            ),
+          );
+
+          // Unlimited multiline geometry must not be clamped to a single row:
+          // every line of the existing answer stays visible inside the frame.
+          final output = tester.terminalState.getText();
+          expect(output, contains('one'));
+          expect(output, contains('two'));
+          expect(output, contains('three'));
+        });
+      },
+    );
+
+    test(
+      'unlimited multiline compatibility mode also keeps every line visible',
+      () async {
+        await testNocterm('compatibility multiline unlimited geometry', (
+          tester,
+        ) async {
+          await tester.pumpComponent(
+            const MultilineTextInput(
+              label: 'notes',
+              initialValue: 'one\ntwo\nthree',
+              width: 24,
+              maxLines: null,
+            ),
+          );
+
+          final output = tester.terminalState.getText();
+          expect(output, contains('one'));
+          expect(output, contains('two'));
+          expect(output, contains('three'));
+        });
+      },
+    );
+
+    test(
       'mouse positioning still targets the editor inside the ASCII frame',
       () async {
         await testNocterm('ascii text mouse positioning', (tester) async {

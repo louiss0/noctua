@@ -39,12 +39,6 @@ final class FilePathValue {
   String toString() => path;
 }
 
-bool _ownsAsciiAnatomy(AsciiChrome chrome, AsciiComponentAnatomy anatomy) {
-  return chrome.profile.componentTreatments.any(
-    (treatment) => treatment.ownedAnatomies.contains(anatomy),
-  );
-}
-
 /// A standalone state-owning typed file path input.
 ///
 /// Empty text means no path has been answered. Non-empty text is emitted as a
@@ -173,7 +167,7 @@ class FilePathInputState extends FormFieldState<FilePathInput> {
     final ascii = AsciiChrome.maybeOf(context);
     final pathExplorer =
         ascii != null &&
-        _ownsAsciiAnatomy(ascii, AsciiComponentAnatomy.typedPathAffordance);
+        ascii.ownsAnatomy(AsciiComponentAnatomy.typedPathAffordance);
 
     // Keep the editable cell geometry used by the compatibility decoration:
     // two frame cells plus two padding cells. Moving the frame outside the real
@@ -399,7 +393,7 @@ class MultiFilePathInputState extends FormFieldState<MultiFilePathInput> {
     final ascii = AsciiChrome.maybeOf(context);
     final pathExplorer =
         ascii != null &&
-        _ownsAsciiAnatomy(ascii, AsciiComponentAnatomy.typedPathAffordance);
+        ascii.ownsAnatomy(AsciiComponentAnatomy.typedPathAffordance);
     final innerEditorWidth = component.width > 4 ? component.width - 4 : 1.0;
     final editor = TextField(
       controller: _controller,
@@ -668,7 +662,7 @@ abstract class _FilePickerFieldState<C extends StatefulFormField>
     final ascii = AsciiChrome.maybeOf(context);
     final pathExplorer =
         ascii != null &&
-        _ownsAsciiAnatomy(ascii, AsciiComponentAnatomy.filePickerHierarchy);
+        ascii.ownsAnatomy(AsciiComponentAnatomy.filePickerHierarchy);
     final visibleEntries = browser.visibleEntries;
     final instructions = ascii == null
         ? pickerInstructions
@@ -954,7 +948,7 @@ class _PickerEntryLine extends StatelessComponent {
     final name = _displayName(entity.path);
     final row = ascii == null
         ? '${highlighted ? '>' : ' '} ${selected ? '[x]' : '[ ]'} ${directory ? '/' : ' '} $name'
-        : _ownsAsciiAnatomy(ascii, AsciiComponentAnatomy.filePickerHierarchy)
+        : ascii.ownsAnatomy(AsciiComponentAnatomy.filePickerHierarchy)
         ? _pathExplorerRow(ascii, name: name, directory: directory)
         : _skinnedPickerRow(ascii, name: name, directory: directory);
 

@@ -14,9 +14,6 @@ enum AsciiComponentAnatomy {
   /// Track, knob, scale, and readout presentation for numeric range controls.
   numericRangeControl,
 
-  /// Numeric alignment or readout treatment for ordinary numeric text input.
-  numericTextReadout,
-
   /// Horizontal radio option arrangement and tuner-style selection chrome.
   horizontalRadioOptions,
 
@@ -61,14 +58,18 @@ enum AsciiComponentAnatomy {
   /// Heavy frame treatment around password or credential input.
   passwordInputFrame,
 
-  /// Mask treatment for password or credential input.
-  passwordMask,
-
   /// Attachment and framing of a suggestion list beneath a text editor.
   suggestionListAttachment,
 }
 
 /// Closed catalog of selective ASCII component treatments.
+///
+/// Ordinary numeric text input deliberately has no readout anatomy: typed
+/// numeric text is exact user text inside the editor, so Gauge Cluster keeps
+/// it neutral rather than pretending alignment or gauge chrome. Password
+/// masking likewise has no treatment-owned anatomy: strict-ASCII masking is
+/// skin-level chrome that applies whenever an ASCII scope is active, so there
+/// is no Vault-Door-specific mask surface to own.
 ///
 /// Component treatments are selective visual adaptations, not independent
 /// layout systems and not behavioral controllers. They preserve answer types,
@@ -83,7 +84,6 @@ enum AsciiComponentTreatment {
   gaugeCluster({
     AsciiComponentAnatomy.numericStepperControl,
     AsciiComponentAnatomy.numericRangeControl,
-    AsciiComponentAnatomy.numericTextReadout,
   }),
 
   /// Tuned-dial treatment for horizontal radio, compact single-select, and
@@ -113,10 +113,7 @@ enum AsciiComponentTreatment {
   }),
 
   /// Heavy credential frame and ASCII mask treatment for password input.
-  vaultDoor({
-    AsciiComponentAnatomy.passwordInputFrame,
-    AsciiComponentAnatomy.passwordMask,
-  }),
+  vaultDoor({AsciiComponentAnatomy.passwordInputFrame}),
 
   /// Attached drawer treatment for typeahead suggestions.
   suggestionDock({AsciiComponentAnatomy.suggestionListAttachment}),

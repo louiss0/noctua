@@ -607,8 +607,8 @@ class SegmentedCivilFieldState<T, C extends SegmentedCivilField<T>>
       );
     }
 
-    final segmentLedger = ascii.profile.componentTreatments.contains(
-      AsciiComponentTreatment.segmentLedger,
+    final segmentLedger = ascii.ownsAnatomy(
+      AsciiComponentAnatomy.segmentedCivilValue,
     );
     final segmentedValue = Row(
       mainAxisSize: MainAxisSize.min,
@@ -624,9 +624,7 @@ class SegmentedCivilFieldState<T, C extends SegmentedCivilField<T>>
       child: segmentedValue,
     );
     final calendarStrip =
-        ascii.profile.componentTreatments.contains(
-          AsciiComponentTreatment.calendarStrip,
-        ) &&
+        ascii.ownsAnatomy(AsciiComponentAnatomy.calendarContextStrip) &&
         (component is DateField ||
             component is MonthField ||
             component is WeekField);

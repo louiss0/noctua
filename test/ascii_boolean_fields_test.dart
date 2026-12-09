@@ -62,7 +62,6 @@ AsciiSkin _booleanSkin({
     ellipsis: '...',
     treeBranch: '+-',
     treeLastBranch: '+-',
-    treeVertical: '|',
     selectedSwatchMarker: '*',
     validationMarker: '-',
     actionPrefix: '[',

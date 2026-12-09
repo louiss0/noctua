@@ -51,7 +51,6 @@ AsciiSkin coreSkin({
     ellipsis: '...',
     treeBranch: '+-',
     treeLastBranch: '+-',
-    treeVertical: '|',
     selectedSwatchMarker: '*',
     validationMarker: '-',
     actionPrefix: actionPrefix,

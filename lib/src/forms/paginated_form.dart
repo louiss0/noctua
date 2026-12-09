@@ -295,8 +295,17 @@ class _PaginatedFormState extends State<PaginatedForm> {
       'Step ${_fieldSetIndex + 1}/${component.fieldSets.length}: '
       '${_names[_fieldSetIndex]}';
 
-  /// The shell treatment active for this build, or null in compatibility
-  /// mode or when the profile carries no shell treatment.
+  /// The active shell treatment, or null in compatibility mode or when the
+  /// profile carries no shell treatment.
+  ///
+  /// The treatment dispatch below is intentionally surface-specific rather
+  /// than centralized: the header, progress rail, frame title, and summary
+  /// readouts are distinct surfaces, and each treatment claims only the
+  /// surfaces it honestly supports. A single shared dispatcher would have to
+  /// invent one answer for all surfaces, which is exactly the overreach the
+  /// selective model forbids. Exhaustive `switch` matching over the closed
+  /// treatment catalog keeps every fallback visible at the surface where it
+  /// occurs.
   AsciiShellTreatment? _treatment(AsciiChrome? chrome) {
     return chrome?.profile.shellTreatment;
   }
@@ -406,12 +415,7 @@ class _PaginatedFormState extends State<PaginatedForm> {
     Color color, {
     bool doubleRule = false,
   }) {
-    if (chrome == null) {
-      return doubleRule
-          ? Divider(color: color, style: DividerStyle.double)
-          : Divider(color: color);
-    }
-    return chrome.horizontalRule(color: color);
+    return asciiShellDivider(chrome, color: color, doubleRule: doubleRule);
   }
 
   void _goToPage(int index) {
@@ -658,15 +662,9 @@ class _PaginatedFormState extends State<PaginatedForm> {
         const SizedBox(height: 1),
         Text(
           'PROGRESS',
-          style: TextStyle(
-            color: theme.secondary,
-            fontWeight: FontWeight.bold,
-          ),
+          style: TextStyle(color: theme.secondary, fontWeight: FontWeight.bold),
         ),
-        Text(
-          _progressText(chrome),
-          style: TextStyle(color: theme.secondary),
-        ),
+        Text(_progressText(chrome), style: TextStyle(color: theme.secondary)),
         const SizedBox(height: 1),
         if (chrome == null || !_asideStepsSuppressed(chrome))
           ..._asideStepRows(theme, chrome),
@@ -849,7 +847,8 @@ class _PaginatedFormState extends State<PaginatedForm> {
         const SizedBox(height: 1),
       ],
     );
-    final stepTitle = 'STEP ${_fieldSetIndex + 1}/${component.fieldSets.length}';
+    final stepTitle =
+        'STEP ${_fieldSetIndex + 1}/${component.fieldSets.length}';
     return Padding(
       padding: const EdgeInsets.all(1),
       child: chrome == null
@@ -993,10 +992,7 @@ class _PaginatedFormState extends State<PaginatedForm> {
       content = Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(
-            width: _railWidth(chrome),
-            child: _stepRail(theme, chrome),
-          ),
+          SizedBox(width: _railWidth(chrome), child: _stepRail(theme, chrome)),
           const SizedBox(width: 1),
           Expanded(child: content),
         ],
@@ -1018,7 +1014,8 @@ class _PaginatedFormState extends State<PaginatedForm> {
     final longestName = _names
         .map((name) => name.length)
         .fold(0, (a, b) => a > b ? a : b);
-    final natural = markerWidth + 1 + '${_names.length}'.length + 1 + longestName;
+    final natural =
+        markerWidth + 1 + '${_names.length}'.length + 1 + longestName;
     final capped = natural > 24 ? 24 : natural;
     return (capped < 8 ? 8 : capped).toDouble();
   }
@@ -1071,10 +1068,7 @@ class _PaginatedFormState extends State<PaginatedForm> {
       return [
         Text(
           '$label:',
-          style: TextStyle(
-            color: theme.secondary,
-            fontWeight: FontWeight.bold,
-          ),
+          style: TextStyle(color: theme.secondary, fontWeight: FontWeight.bold),
           maxLines: 1,
         ),
         for (final card in cards)

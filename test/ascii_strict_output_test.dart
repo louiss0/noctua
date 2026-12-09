@@ -122,7 +122,7 @@ void main() {
           output = tester.terminalState.getText();
           expect(output, contains('[x] 1 Profile'));
           expect(output, contains('[>] 2 Measurements'));
-          expect(output, contains('[-] [=====-----] 50 [+]'));
+          expect(output, contains('[-] [=====|-|--] 50 [+]'));
           expect(output, contains('<2026>-[06]-[15]'));
           _expectStrictAsciiTerminal(tester);
         },

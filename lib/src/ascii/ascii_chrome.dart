@@ -6,6 +6,7 @@ import 'ascii_rule_renderer.dart';
 import 'ascii_skin.dart';
 import 'ascii_theme_profile.dart';
 import 'ascii_theme_scope.dart';
+import 'ascii_treatments.dart';
 
 /// Shared internal resolution and rendering seam for ASCII chrome.
 ///
@@ -21,10 +22,37 @@ final class AsciiChrome {
   final AsciiThemeProfile profile;
 
   /// The ambient color theme. ASCII configuration never supplies colors.
+  ///
+  /// [TuiThemeData] and the ASCII profile deliberately travel together here
+  /// rather than being merged into one object: they are independent
+  /// composition axes (the spec requires ASCII profiles to carry no palette
+  /// and structural/color themes to carry no glyphs). Most renderers need
+  /// exactly one of the two; the pairing exists because a small number of
+  /// treatment renderers legitimately need both axes at the same surface,
+  /// and a single resolution keeps the compatibility-mode null check in one
+  /// place instead of duplicating it at every call site.
   final TuiThemeData theme;
 
   /// The ordinary skin used by neutral chrome and unsupported treatments.
   AsciiSkin get skin => profile.skin;
+
+  /// The component treatment that owns [anatomy] in the active profile, or
+  /// null when no treatment claims it. See
+  /// [AsciiThemeProfile.treatmentOwning].
+  AsciiComponentTreatment? treatmentOwning(AsciiComponentAnatomy anatomy) {
+    return profile.treatmentOwning(anatomy);
+  }
+
+  /// Whether any component treatment in the active profile owns [anatomy].
+  bool ownsAnatomy(AsciiComponentAnatomy anatomy) {
+    return profile.ownsAnatomy(anatomy);
+  }
+
+  /// Whether the active shell treatment owns [surface]. See
+  /// [AsciiThemeProfile.shellTreatmentOwns].
+  bool shellTreatmentOwns(AsciiShellSurface surface) {
+    return profile.shellTreatmentOwns(surface);
+  }
 
   /// Resolves the nearest scope and ambient theme, or null in compatibility
   /// mode when no [AsciiThemeScope] exists.
@@ -183,4 +211,24 @@ final class AsciiChrome {
       trailingJoint: trailingJoint,
     );
   }
+}
+
+/// Selects the shell horizontal divider for the current rendering mode.
+///
+/// Compatibility mode (null [chrome]) keeps the exact Nocterm [Divider],
+/// including the modal double-rule style when [doubleRule] is set. ASCII
+/// mode renders the skin's strict-ASCII rule instead. Centralizing this
+/// choice keeps the two modes visually exact without repeating the same
+/// fallback conditional at every shell surface.
+Component asciiShellDivider(
+  AsciiChrome? chrome, {
+  required Color color,
+  bool doubleRule = false,
+}) {
+  if (chrome == null) {
+    return doubleRule
+        ? Divider(color: color, style: DividerStyle.double)
+        : Divider(color: color);
+  }
+  return chrome.horizontalRule(color: color);
 }

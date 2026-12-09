@@ -642,12 +642,7 @@ class _RotatingFormState extends State<RotatingForm> {
     bool boundedHeight,
   ) {
     final chrome = AsciiChrome.maybeOf(context);
-    Component outlineRule() {
-      if (chrome == null) {
-        return Divider(color: theme.outline);
-      }
-      return chrome.horizontalRule(color: theme.outline);
-    }
+    Component outlineRule() => asciiShellDivider(chrome, color: theme.outline);
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 2),
@@ -670,9 +665,7 @@ class _RotatingFormState extends State<RotatingForm> {
     bool boundedHeight,
   ) {
     final chrome = AsciiChrome.maybeOf(context);
-    final innerRule = chrome == null
-        ? Divider(color: theme.outlineVariant)
-        : chrome.horizontalRule(color: theme.outlineVariant);
+    final innerRule = asciiShellDivider(chrome, color: theme.outlineVariant);
     final content = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -735,12 +728,11 @@ class _RotatingFormState extends State<RotatingForm> {
       color: theme.primary,
       fontWeight: FontWeight.bold,
     );
-    Component innerRule() {
-      if (chrome == null) {
-        return Divider(color: theme.outlineVariant, style: DividerStyle.double);
-      }
-      return chrome.horizontalRule(color: theme.outlineVariant);
-    }
+    Component innerRule() => asciiShellDivider(
+      chrome,
+      color: theme.outlineVariant,
+      doubleRule: true,
+    );
 
     final content = Column(
       crossAxisAlignment: CrossAxisAlignment.start,

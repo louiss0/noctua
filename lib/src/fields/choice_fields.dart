@@ -1,6 +1,7 @@
 import 'package:nocterm/nocterm.dart';
 
 import '../ascii/ascii_chrome.dart';
+import '../ascii/ascii_rule_renderer.dart';
 import '../ascii/ascii_treatments.dart';
 import '../core/field_shell.dart';
 import '../core/form_controller.dart';
@@ -278,9 +279,7 @@ class RadioListState<T> extends FormFieldState<RadioList<T>> {
     final useRadioDial =
         component.horizontal &&
         ascii != null &&
-        ascii.profile.componentTreatments.contains(
-          AsciiComponentTreatment.radioDial,
-        ) &&
+        ascii.ownsAnatomy(AsciiComponentAnatomy.horizontalRadioOptions) &&
         _selection.highlightedIndex >= 0;
     final Component control;
     if (useRadioDial) {
@@ -532,9 +531,7 @@ class CompactSingleSelectState<T>
     final unselectedMarker = ascii == null ? '○' : ascii.skin.radioUnselected;
     final useRadioDial =
         ascii != null &&
-        ascii.profile.componentTreatments.contains(
-          AsciiComponentTreatment.radioDial,
-        );
+        ascii.ownsAnatomy(AsciiComponentAnatomy.compactSingleSelectControl);
     // A compact select has no horizontal station arrangement, so Radio Dial
     // is deliberately restrained here: the closed single-choice value carries
     // the honest selected-radio marker, but no fake spatial tuner is added.
@@ -798,7 +795,8 @@ class CheckboxGroupState<T> extends FormFieldState<CheckboxGroup<T>> {
           theme,
           isFocused && i == _highlightedIndex,
           '${selected.contains(component.options[i].value) ? checkedMarker : uncheckedMarker} '
-          '${_optionText(component.options[i], descriptionSeparator: descriptionSeparator)}',
+          '${_optionText(component.options[i], descriptionSeparator: descriptionSeparator)}'
+          '${_groupedBooleanStateReadout(ascii, selected.contains(component.options[i].value))}',
           disabled: component.options[i].disabled,
           focusMarker: focusMarker,
         ),
@@ -810,9 +808,7 @@ class CheckboxGroupState<T> extends FormFieldState<CheckboxGroup<T>> {
     final useCheckboxMatrix =
         ascii != null &&
         !component.horizontal &&
-        ascii.profile.componentTreatments.contains(
-          AsciiComponentTreatment.checkboxMatrix,
-        ) &&
+        ascii.ownsAnatomy(AsciiComponentAnatomy.multiSelectOptionArrangement) &&
         _isCheckboxMatrixSuitable(component.options);
     final optionArrangement = component.horizontal
         ? Row(children: _spaced(children))
@@ -1132,7 +1128,8 @@ class CompactMultiSelectState<T> extends FormFieldState<CompactMultiSelect<T>> {
           theme,
           i == _highlightedIndex,
           '${_temporaryValues.contains(component.options[i].value) ? checkedMarker : uncheckedMarker} '
-          '${_optionText(component.options[i], descriptionSeparator: descriptionSeparator)}',
+          '${_optionText(component.options[i], descriptionSeparator: descriptionSeparator)}'
+          '${_groupedBooleanStateReadout(ascii, _temporaryValues.contains(component.options[i].value))}',
           disabled: component.options[i].disabled,
           focusMarker: focusMarker,
         ),
@@ -1144,9 +1141,7 @@ class CompactMultiSelectState<T> extends FormFieldState<CompactMultiSelect<T>> {
     final useCheckboxMatrix =
         _isExpanded &&
         ascii != null &&
-        ascii.profile.componentTreatments.contains(
-          AsciiComponentTreatment.checkboxMatrix,
-        ) &&
+        ascii.ownsAnatomy(AsciiComponentAnatomy.multiSelectOptionArrangement) &&
         _isCheckboxMatrixSuitable(component.options);
     final expandedOptionSurface = useCheckboxMatrix
         ? _checkboxMatrix<T>(
@@ -1388,6 +1383,20 @@ List<String> _labelsFor<T>(List<ChoiceOption<T>> options, Iterable<T> values) {
   return [for (final value in values) _labelFor(options, value)];
 }
 
+/// The Cockpit Checklist state readout for one grouped boolean row, or an
+/// empty string when no treatment owns the grouped-state-row surface.
+///
+/// The readout is honest: it restates the option's real selected state in
+/// checklist on/off language without changing selection semantics.
+String _groupedBooleanStateReadout(AsciiChrome? ascii, bool selected) {
+  if (ascii == null ||
+      ascii.treatmentOwning(AsciiComponentAnatomy.groupedBooleanStateRows) !=
+          AsciiComponentTreatment.cockpitChecklist) {
+    return '';
+  }
+  return selected ? ' [ON]' : ' [off]';
+}
+
 bool _isCheckboxMatrixSuitable<T>(List<ChoiceOption<T>> options) {
   if (options.length < 4) {
     return false;
@@ -1420,7 +1429,8 @@ Component _checkboxMatrix<T>({
     for (var i = 0; i < options.length; i++)
       '${focusActive && i == highlightedIndex ? focusMarker : ' '} '
           '${isSelected(options[i].value) ? ascii.skin.checkboxChecked : ascii.skin.checkboxUnchecked} '
-          '${_optionText(options[i], descriptionSeparator: descriptionSeparator)}',
+          '${_optionText(options[i], descriptionSeparator: descriptionSeparator)}'
+          '${_groupedBooleanStateReadout(ascii, isSelected(options[i].value))}',
   ];
   var maxTextWidth = 0;
   for (final text in cellTexts) {
@@ -1448,20 +1458,34 @@ Component _checkboxMatrix<T>({
         return fallback;
       }
 
-      String rule(String left, String junction, String right) {
-        return left +
-            List<String>.generate(
-              columns,
-              (_) => frame.horizontal * cellWidth,
-            ).join(junction) +
-            right;
+      // Internal grid intersections are tee junctions, not corners. The skin
+      // model has no tee role, so the matrix uses the coherent printable-ASCII
+      // tee `+` rather than reusing slash/caret/blank corner glyphs, and
+      // composes every rule through the shared junction-aware rule builder.
+      const tee = '+';
+      final ruleWidth = columns * cellWidth + columns + 1;
+      final joints = <int, String>{
+        for (var joint = 1; joint < columns; joint++)
+          joint * (cellWidth + 1): tee,
+      };
+
+      String rule({required String leading, required String trailing}) {
+        return buildAsciiHorizontalRule(
+          width: ruleWidth,
+          glyph: frame.horizontal,
+          leadingJoint: leading,
+          trailingJoint: trailing,
+          joints: joints,
+        );
       }
 
       final borderStyle = TextStyle(color: theme.outlineVariant);
-      final junction = frame.topLeft;
-      final topRule = rule(frame.topLeft, junction, frame.topRight);
-      final middleRule = rule(junction, junction, junction);
-      final bottomRule = rule(frame.bottomLeft, junction, frame.bottomRight);
+      final topRule = rule(leading: frame.topLeft, trailing: frame.topRight);
+      final middleRule = rule(leading: tee, trailing: tee);
+      final bottomRule = rule(
+        leading: frame.bottomLeft,
+        trailing: frame.bottomRight,
+      );
       final children = <Component>[Text(topRule, style: borderStyle)];
 
       for (var row = 0; row < rows; row++) {

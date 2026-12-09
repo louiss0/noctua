@@ -22,7 +22,7 @@ AsciiFrameGlyphs _plusFrame({String horizontal = '-'}) {
 ///
 /// Every string is validated at construction time. Unicode characters and
 /// ASCII control characters are rejected. Repeated edge, divider, fill,
-/// progress, focus, selector, tree-vertical, and mask glyphs must be exactly
+/// progress, focus, selector, and mask glyphs must be exactly
 /// one printable ASCII terminal cell; fixed markers and delimiters may be
 /// longer but must be non-empty.
 ///
@@ -66,7 +66,6 @@ final class AsciiSkin {
     required String ellipsis,
     required String treeBranch,
     required String treeLastBranch,
-    required String treeVertical,
     required String selectedSwatchMarker,
     required String validationMarker,
     required String actionPrefix,
@@ -172,11 +171,6 @@ final class AsciiSkin {
          treeLastBranch,
          role: 'treeLastBranch',
        ),
-       treeVertical = validateAsciiGlyphToken(
-         treeVertical,
-         role: 'treeVertical',
-         singleCell: true,
-       ),
        selectedSwatchMarker = validateAsciiGlyphToken(
          selectedSwatchMarker,
          role: 'selectedSwatchMarker',
@@ -230,7 +224,6 @@ final class AsciiSkin {
     ellipsis: '...',
     treeBranch: '+-',
     treeLastBranch: '+-',
-    treeVertical: '|',
     selectedSwatchMarker: '*',
     validationMarker: '-',
     actionPrefix: '[',
@@ -328,9 +321,6 @@ final class AsciiSkin {
   /// Glyph prefix for a final tree branch.
   final String treeLastBranch;
 
-  /// Single-cell vertical continuation glyph for tree chrome.
-  final String treeVertical;
-
   /// Marker for the selected color swatch.
   final String selectedSwatchMarker;
 
@@ -380,7 +370,6 @@ final class AsciiSkin {
             other.ellipsis == ellipsis &&
             other.treeBranch == treeBranch &&
             other.treeLastBranch == treeLastBranch &&
-            other.treeVertical == treeVertical &&
             other.selectedSwatchMarker == selectedSwatchMarker &&
             other.validationMarker == validationMarker &&
             other.actionPrefix == actionPrefix &&
@@ -420,7 +409,6 @@ final class AsciiSkin {
     ellipsis,
     treeBranch,
     treeLastBranch,
-    treeVertical,
     selectedSwatchMarker,
     validationMarker,
     actionPrefix,

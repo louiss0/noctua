@@ -661,17 +661,18 @@ class TextInputState<T extends StatefulFormField> extends FormFieldState<T> {
           : const InputDecoration(contentPadding: EdgeInsets.zero),
     );
 
+    // A null maxLines means unlimited lines: the editor keeps its intrinsic
+    // unbounded height exactly as in compatibility mode. Only an explicit
+    // line cap fixes the frame child height.
     final frameChild = SizedBox(
       width: innerEditorWidth,
-      height: (input.maxLines ?? 1).toDouble(),
+      height: input.maxLines?.toDouble(),
       child: editor,
     );
     final useVaultDoor =
         ascii != null &&
         input is PasswordInput &&
-        ascii.profile.componentTreatments.contains(
-          AsciiComponentTreatment.vaultDoor,
-        );
+        ascii.ownsAnatomy(AsciiComponentAnatomy.passwordInputFrame);
     // Vault Door is credential chrome rather than ordinary input chrome, so
     // it uses the skin's heavier shell-frame role. The emphasis is constant:
     // a vault frame does not become lightweight when focus leaves, while the
@@ -732,9 +733,7 @@ class TextInputState<T extends StatefulFormField> extends FormFieldState<T> {
 
     final useSuggestionDock =
         ascii != null &&
-        ascii.profile.componentTreatments.contains(
-          AsciiComponentTreatment.suggestionDock,
-        );
+        ascii.ownsAnatomy(AsciiComponentAnatomy.suggestionListAttachment);
     if (!useSuggestionDock) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,

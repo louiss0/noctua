@@ -686,6 +686,131 @@ void main() {
     });
   });
 
+  group('Packet Tracker submission workflow treatment', () {
+    test(
+      'frames the busy status surface with restrained transfer chrome',
+      () async {
+        await testNocterm('ascii packet tracker validating', (tester) async {
+          final validationCompleter =
+              Completer<ValidationResult<Map<String, Object?>>>();
+          await tester.pumpComponent(
+            AsciiThemeScope(
+              profile: AsciiThemePresets.packetTracker,
+              child:
+                  SubmissionWorkflow<
+                    Map<String, Object?>,
+                    Map<String, Object?>,
+                    Map<String, Object?>
+                  >(
+                    validate: (_) => validationCompleter.future,
+                    builder: (submit, formController, isBusy) => SingleForm(
+                      controller: formController,
+                      onSubmit: submit,
+                      children: const [TextInput(label: 'name')],
+                    ),
+                  ),
+            ),
+          );
+
+          await tester.sendTab();
+          await tester.sendEnter();
+          await tester.pump();
+
+          final output = tester.terminalState.getText();
+          expect(output, contains('TRANSFER STATUS'));
+          expect(output, contains('Validating submission...'));
+          // The lifecycle line honestly maps the existing editing/validating/
+          // working/succeeded phases. It never invents hop, relay, or
+          // acknowledgement metadata.
+          expect(
+            output,
+            contains('[x] edit --> [>] validate --> [ ] submit --> [ ] done'),
+          );
+          expect(output, isNot(contains('ACK')));
+          expect(output, isNot(contains('relay')));
+          expect(output, isNot(contains('hop')));
+
+          validationCompleter.complete(const ValidationFailure([]));
+          await settleAsync(tester);
+        });
+      },
+    );
+
+    test(
+      'frames the failure surface while preserving the retry action',
+      () async {
+        await testNocterm('ascii packet tracker failure', (tester) async {
+          await tester.pumpComponent(
+            AsciiThemeScope(
+              profile: AsciiThemePresets.packetTracker,
+              child: SubmissionWorkflow<Map<String, Object?>, String, String>(
+                validate: (values) => ValidationSuccess('${values['name']}'),
+                operation: (_) async => throw StateError('offline'),
+                builder: (submit, formController, isBusy) => SingleForm(
+                  controller: formController,
+                  onSubmit: submit,
+                  children: const [TextInput(label: 'name')],
+                ),
+              ),
+            ),
+          );
+
+          await tester.enterText('Ada');
+          await tester.sendTab();
+          await tester.sendEnter();
+          await settleAsync(tester);
+
+          final output = tester.terminalState.getText();
+          expect(output, contains('TRANSFER STATUS'));
+          expect(output, contains('Operation failed:'));
+          expect(output, contains('offline'));
+          expect(
+            output,
+            contains('[x] edit --> [x] validate --> [!] submit --> [ ] done'),
+          );
+          expect(output, contains('[ Retry ]'));
+        });
+      },
+    );
+
+    test(
+      'frames the completion surface without inventing delivery metadata',
+      () async {
+        await testNocterm('ascii packet tracker success', (tester) async {
+          await tester.pumpComponent(
+            AsciiThemeScope(
+              profile: AsciiThemePresets.packetTracker,
+              child: SubmissionWorkflow<Map<String, Object?>, String, String>(
+                validate: (values) => ValidationSuccess('${values['name']}'),
+                operation: (validated) => 'saved:$validated',
+                builder: (submit, formController, isBusy) => SingleForm(
+                  controller: formController,
+                  onSubmit: submit,
+                  children: const [TextInput(label: 'name')],
+                ),
+              ),
+            ),
+          );
+
+          await tester.enterText('Ada');
+          await tester.sendTab();
+          await tester.sendEnter();
+          await settleAsync(tester);
+
+          final output = tester.terminalState.getText();
+          expect(output, contains('TRANSFER COMPLETE'));
+          expect(
+            output,
+            contains('[x] edit --> [x] validate --> [x] submit --> [x] done'),
+          );
+          expect(output, contains('Submission completed.'));
+          expect(output, contains('[ Submit another ]'));
+          expect(output, isNot(contains('ACK')));
+        });
+      },
+    );
+  });
+
   group('ASCII submission workflow interaction regression', () {
     test('Triage focus action reveals the invalid field, preserves answers, and allows correction', () async {
       await testNocterm('ascii triage focus regression', (tester) async {

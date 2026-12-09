@@ -44,134 +44,149 @@ void main() {
       });
     });
 
-    test('card shell renders an ASCII frame instead of rounded Unicode', () async {
-      await testNocterm('ascii single card shell', (tester) async {
-        await tester.pumpComponent(
-          AsciiThemeScope(
-            profile: AsciiThemePresets.classicPlus,
-            child: SingleForm(
-              title: 'Profile',
-              structureTheme: SingleFormStructureTheme.cardShell,
-              onSubmit: (_) {},
-              children: const [TestTextField(label: 'name')],
-            ),
-          ),
-        );
-
-        final state = tester.terminalState;
-        expect(state.containsText('+'), isTrue);
-        expect(state.containsText('╭'), isFalse);
-        expect(state.containsText('╰'), isFalse);
-        expect(state.containsText('─'), isFalse);
-        expect(state.containsText('│'), isFalse);
-        expect(state.containsText('Profile'), isTrue);
-        expect(state.containsText('[ Submit ]'), isTrue);
-      });
-    });
-
-    test('twin rail shell frames use their distinguishing heavy rules', () async {
-      await testNocterm('ascii single twin rail', (tester) async {
-        await tester.pumpComponent(
-          AsciiThemeScope(
-            profile: AsciiThemePresets.twinRail,
-            child: SingleForm(
-              title: 'Profile',
-              structureTheme: SingleFormStructureTheme.cardShell,
-              onSubmit: (_) {},
-              children: const [TestTextField(label: 'name')],
-            ),
-          ),
-        );
-
-        // The shell frame sits inside one cell of outer padding; its top
-        // edge uses the skin's heavy `=` shell rules rather than light `-`.
-        final topEdge = terminalLine(tester, 1, 40);
-        expect(topEdge.startsWith(' +='), isTrue);
-        expect(tester.terminalState.containsText('─'), isFalse);
-      });
-    });
-
-    test('modal frame renders an ASCII frame with the title in the top edge', () async {
-      await testNocterm('ascii single modal frame', (tester) async {
-        await tester.pumpComponent(
-          AsciiThemeScope(
-            profile: AsciiThemePresets.classicPlus,
-            child: SingleForm(
-              title: 'Profile',
-              structureTheme: SingleFormStructureTheme.modalFrame,
-              onSubmit: (_) {},
-              children: const [TestTextField(label: 'name')],
-            ),
-          ),
-        );
-
-        final state = tester.terminalState;
-        expect(state.containsText('╔'), isFalse);
-        expect(state.containsText('═'), isFalse);
-        expect(state.containsText('║'), isFalse);
-        expect(state.findText('Profile'), hasLength(1));
-
-        // The title sits in the frame's top edge.
-        final title = state.findText('Profile').first;
-        expect(title.y, 1);
-
-        // The submit action remains centered in the modal arrangement.
-        final submit = state.findText('[ Submit ]').first;
-        expect(submit.x, greaterThan(25));
-      });
-    });
-
-    test('inverse bands keep their arrangement with strict ASCII chrome', () async {
-      await testNocterm('ascii single inverse bands', (tester) async {
-        await tester.pumpComponent(
-          AsciiThemeScope(
-            profile: AsciiThemePresets.classicPlus,
-            child: SingleForm(
-              title: 'Profile',
-              structureTheme: SingleFormStructureTheme.inverseBands,
-              onSubmit: (_) {},
-              children: const [TestTextField(label: 'name')],
-            ),
-          ),
-        );
-
-        final state = tester.terminalState;
-        expect(state.findText('Profile').first.y, 0);
-        expect(state.findText('[ Submit ]').first.y, greaterThan(20));
-      });
-    });
-
-    test('width states remain operable across compact, wide, and full', () async {
-      for (final width in [
-        SingleFormWidth.compact,
-        SingleFormWidth.wide,
-        SingleFormWidth.full,
-      ]) {
-        await testNocterm('ascii single width $width', (tester) async {
-          Map<String, Object?>? submitted;
+    test(
+      'card shell renders an ASCII frame instead of rounded Unicode',
+      () async {
+        await testNocterm('ascii single card shell', (tester) async {
           await tester.pumpComponent(
             AsciiThemeScope(
               profile: AsciiThemePresets.classicPlus,
               child: SingleForm(
                 title: 'Profile',
-                width: width,
                 structureTheme: SingleFormStructureTheme.cardShell,
-                onSubmit: (values) => submitted = values,
+                onSubmit: (_) {},
                 children: const [TestTextField(label: 'name')],
               ),
             ),
           );
 
-          expect(tester.terminalState.containsText('╭'), isFalse);
-          expect(tester.terminalState.containsText('[ Submit ]'), isTrue);
-
-          await tester.enterText('Ada');
-          await tester.sendTab();
-          await tester.sendEnter();
-          expect(submitted, {'name': 'Ada'});
+          final state = tester.terminalState;
+          expect(state.containsText('+'), isTrue);
+          expect(state.containsText('╭'), isFalse);
+          expect(state.containsText('╰'), isFalse);
+          expect(state.containsText('─'), isFalse);
+          expect(state.containsText('│'), isFalse);
+          expect(state.containsText('Profile'), isTrue);
+          expect(state.containsText('[ Submit ]'), isTrue);
         });
-      }
-    });
+      },
+    );
+
+    test(
+      'twin rail shell frames use their distinguishing heavy rules',
+      () async {
+        await testNocterm('ascii single twin rail', (tester) async {
+          await tester.pumpComponent(
+            AsciiThemeScope(
+              profile: AsciiThemePresets.twinRail,
+              child: SingleForm(
+                title: 'Profile',
+                structureTheme: SingleFormStructureTheme.cardShell,
+                onSubmit: (_) {},
+                children: const [TestTextField(label: 'name')],
+              ),
+            ),
+          );
+
+          // The shell frame sits inside one cell of outer padding; its top
+          // edge uses the skin's heavy `=` shell rules rather than light `-`.
+          final topEdge = terminalLine(tester, 1, 40);
+          expect(topEdge.startsWith(' +='), isTrue);
+          expect(tester.terminalState.containsText('─'), isFalse);
+        });
+      },
+    );
+
+    test(
+      'modal frame renders an ASCII frame with the title in the top edge',
+      () async {
+        await testNocterm('ascii single modal frame', (tester) async {
+          await tester.pumpComponent(
+            AsciiThemeScope(
+              profile: AsciiThemePresets.classicPlus,
+              child: SingleForm(
+                title: 'Profile',
+                structureTheme: SingleFormStructureTheme.modalFrame,
+                onSubmit: (_) {},
+                children: const [TestTextField(label: 'name')],
+              ),
+            ),
+          );
+
+          final state = tester.terminalState;
+          expect(state.containsText('╔'), isFalse);
+          expect(state.containsText('═'), isFalse);
+          expect(state.containsText('║'), isFalse);
+          expect(state.findText('Profile'), hasLength(1));
+
+          // The title sits in the frame's top edge.
+          final title = state.findText('Profile').first;
+          expect(title.y, 1);
+
+          // The submit action remains centered in the modal arrangement.
+          final submit = state.findText('[ Submit ]').first;
+          expect(submit.x, greaterThan(25));
+        });
+      },
+    );
+
+    test(
+      'inverse bands keep their arrangement with strict ASCII chrome',
+      () async {
+        await testNocterm('ascii single inverse bands', (tester) async {
+          await tester.pumpComponent(
+            AsciiThemeScope(
+              profile: AsciiThemePresets.classicPlus,
+              child: SingleForm(
+                title: 'Profile',
+                structureTheme: SingleFormStructureTheme.inverseBands,
+                onSubmit: (_) {},
+                children: const [TestTextField(label: 'name')],
+              ),
+            ),
+          );
+
+          final state = tester.terminalState;
+          expect(state.findText('Profile').first.y, 0);
+          expect(state.findText('[ Submit ]').first.y, greaterThan(20));
+        });
+      },
+    );
+
+    test(
+      'width states remain operable across compact, wide, and full',
+      () async {
+        for (final width in [
+          SingleFormWidth.compact,
+          SingleFormWidth.wide,
+          SingleFormWidth.full,
+        ]) {
+          await testNocterm('ascii single width $width', (tester) async {
+            Map<String, Object?>? submitted;
+            await tester.pumpComponent(
+              AsciiThemeScope(
+                profile: AsciiThemePresets.classicPlus,
+                child: SingleForm(
+                  title: 'Profile',
+                  width: width,
+                  structureTheme: SingleFormStructureTheme.cardShell,
+                  onSubmit: (values) => submitted = values,
+                  children: const [TestTextField(label: 'name')],
+                ),
+              ),
+            );
+
+            expect(tester.terminalState.containsText('╭'), isFalse);
+            expect(tester.terminalState.containsText('[ Submit ]'), isTrue);
+
+            await tester.enterText('Ada');
+            await tester.sendTab();
+            await tester.sendEnter();
+            expect(submitted, {'name': 'Ada'});
+          });
+        }
+      },
+    );
 
     test('compact width centers a narrower ASCII shell', () async {
       await testNocterm('ascii single compact width', (tester) async {
@@ -250,30 +265,33 @@ void main() {
       });
     });
 
-    test('brands the existing title bar in minimal and inverse band shells', () async {
-      for (final structureTheme in [
-        SingleFormStructureTheme.minimal,
-        SingleFormStructureTheme.inverseBands,
-      ]) {
-        await testNocterm('ascii night owl $structureTheme', (tester) async {
-          await tester.pumpComponent(
-            AsciiThemeScope(
-              profile: AsciiThemePresets.nightOwl,
-              child: SingleForm(
-                title: 'Profile',
-                structureTheme: structureTheme,
-                onSubmit: (_) {},
-                children: const [TestTextField(label: 'name')],
+    test(
+      'brands the existing title bar in minimal and inverse band shells',
+      () async {
+        for (final structureTheme in [
+          SingleFormStructureTheme.minimal,
+          SingleFormStructureTheme.inverseBands,
+        ]) {
+          await testNocterm('ascii night owl $structureTheme', (tester) async {
+            await tester.pumpComponent(
+              AsciiThemeScope(
+                profile: AsciiThemePresets.nightOwl,
+                child: SingleForm(
+                  title: 'Profile',
+                  structureTheme: structureTheme,
+                  onSubmit: (_) {},
+                  children: const [TestTextField(label: 'name')],
+                ),
               ),
-            ),
-          );
+            );
 
-          final state = tester.terminalState;
-          expect(state.containsText('(o o) NOCTUA'), isTrue);
-          expect(state.containsText('Profile'), isTrue);
-        });
-      }
-    });
+            final state = tester.terminalState;
+            expect(state.containsText('(o o) NOCTUA'), isTrue);
+            expect(state.containsText('Profile'), isTrue);
+          });
+        }
+      },
+    );
 
     test('branding stays strict ASCII chrome', () async {
       await testNocterm('ascii night owl strict output', (tester) async {
@@ -358,33 +376,36 @@ void main() {
   });
 
   group('interaction regression', () {
-    test('editing, tab traversal, and submission order survive ASCII chrome', () async {
-      await testNocterm('ascii single interaction proof', (tester) async {
-        Map<String, Object?>? submitted;
-        await tester.pumpComponent(
-          AsciiThemeScope(
-            profile: AsciiThemePresets.classicPlus,
-            child: SingleForm(
-              structureTheme: SingleFormStructureTheme.cardShell,
-              onSubmit: (values) => submitted = values,
-              children: const [
-                TestTextField(label: 'name'),
-                TestCounterField(label: 'age', initialValue: 18),
-              ],
+    test(
+      'editing, tab traversal, and submission order survive ASCII chrome',
+      () async {
+        await testNocterm('ascii single interaction proof', (tester) async {
+          Map<String, Object?>? submitted;
+          await tester.pumpComponent(
+            AsciiThemeScope(
+              profile: AsciiThemePresets.classicPlus,
+              child: SingleForm(
+                structureTheme: SingleFormStructureTheme.cardShell,
+                onSubmit: (values) => submitted = values,
+                children: const [
+                  TestTextField(label: 'name'),
+                  TestCounterField(label: 'age', initialValue: 18),
+                ],
+              ),
             ),
-          ),
-        );
+          );
 
-        await tester.enterText('Ada');
-        await tester.sendTab();
-        await tester.sendArrowUp();
-        await tester.sendTab();
-        await tester.sendEnter();
+          await tester.enterText('Ada');
+          await tester.sendTab();
+          await tester.sendArrowUp();
+          await tester.sendTab();
+          await tester.sendEnter();
 
-        expect(submitted, {'name': 'Ada', 'age': 19});
-        expect(submitted!.keys.toList(), ['name', 'age']);
-      });
-    });
+          expect(submitted, {'name': 'Ada', 'age': 19});
+          expect(submitted!.keys.toList(), ['name', 'age']);
+        });
+      },
+    );
 
     test('shift-tab traversal backwards through the action survives', () async {
       await testNocterm('ascii single reverse traversal', (tester) async {
@@ -552,21 +573,24 @@ void main() {
       });
     });
 
-    test('without a scope the modal frame keeps double Unicode chrome', () async {
-      await testNocterm('compat single modal unchanged', (tester) async {
-        await tester.pumpComponent(
-          SingleForm(
-            title: 'Profile',
-            structureTheme: SingleFormStructureTheme.modalFrame,
-            onSubmit: (_) {},
-            children: const [TestTextField(label: 'name')],
-          ),
-        );
+    test(
+      'without a scope the modal frame keeps double Unicode chrome',
+      () async {
+        await testNocterm('compat single modal unchanged', (tester) async {
+          await tester.pumpComponent(
+            SingleForm(
+              title: 'Profile',
+              structureTheme: SingleFormStructureTheme.modalFrame,
+              onSubmit: (_) {},
+              children: const [TestTextField(label: 'name')],
+            ),
+          );
 
-        final state = tester.terminalState;
-        expect(state.containsText('╔'), isTrue);
-        expect(state.containsText('(o o) NOCTUA'), isFalse);
-      });
-    });
+          final state = tester.terminalState;
+          expect(state.containsText('╔'), isTrue);
+          expect(state.containsText('(o o) NOCTUA'), isFalse);
+        });
+      },
+    );
   });
 }

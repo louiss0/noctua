@@ -1,28 +1,10 @@
 import 'package:nocterm/nocterm.dart';
 
 import '../ascii/ascii_chrome.dart';
-import '../ascii/ascii_theme_profile.dart';
 import '../ascii/ascii_treatments.dart';
 import '../core/field_shell.dart';
 import '../core/form_controller.dart';
 import '../core/form_field.dart';
-
-/// Finds the treatment contract that owns [anatomy] in [profile].
-///
-/// Ownership is surface-granular. In particular, Checkbox Matrix owns only
-/// multi-select arrangement; this file consults the standalone boolean and
-/// yes/no surfaces owned by Cockpit Checklist and Radio Dial.
-AsciiComponentTreatment? _treatmentOwning(
-  AsciiThemeProfile profile,
-  AsciiComponentAnatomy anatomy,
-) {
-  for (final treatment in profile.componentTreatments) {
-    if (treatment.ownedAnatomies.contains(anatomy)) {
-      return treatment;
-    }
-  }
-  return null;
-}
 
 /// Applies ASCII control chrome without touching the interactive child.
 ///
@@ -88,8 +70,7 @@ abstract class _StrictBooleanFieldState<C extends StatefulFormField>
     final checklistMarker = value
         ? ascii.skin.checkboxChecked
         : ascii.skin.checkboxUnchecked;
-    final owner = _treatmentOwning(
-      ascii.profile,
+    final owner = ascii.treatmentOwning(
       AsciiComponentAnatomy.standaloneBooleanState,
     );
     if (owner == AsciiComponentTreatment.cockpitChecklist) {
@@ -380,9 +361,9 @@ class YesNoFieldState extends FormFieldState<YesNoField> {
   Component build(BuildContext context) {
     final theme = TuiTheme.of(context);
     final ascii = AsciiChrome.maybeOf(context);
-    final yesNoOwner = ascii == null
-        ? null
-        : _treatmentOwning(ascii.profile, AsciiComponentAnatomy.yesNoControl);
+    final yesNoOwner = ascii?.treatmentOwning(
+      AsciiComponentAnatomy.yesNoControl,
+    );
     final cockpit = yesNoOwner == AsciiComponentTreatment.cockpitChecklist;
     final radioDial = yesNoOwner == AsciiComponentTreatment.radioDial;
 

@@ -25,7 +25,8 @@ Future<void> focusNameStrip(NoctermTester tester) async {
 
 RotatingForm rotatingFixture(
   void Function(RotatingFormSubmission) onSubmit, {
-  RotatingFormStructureTheme structureTheme = RotatingFormStructureTheme.minimal,
+  RotatingFormStructureTheme structureTheme =
+      RotatingFormStructureTheme.minimal,
   RotatingFormWidth width = RotatingFormWidth.full,
   List<FieldSet>? fieldSets,
   bool rotationEnabled = true,
@@ -139,7 +140,8 @@ void expectStrictAsciiChrome(
     expect(
       rune,
       lessThanOrEqualTo(0x7f),
-      reason: 'Noctua-owned chrome emitted a non-ASCII rune '
+      reason:
+          'Noctua-owned chrome emitted a non-ASCII rune '
           '${rune.toRadixString(16)} in "$output"',
     );
   }
@@ -150,10 +152,7 @@ void main() {
     test('minimal shell replaces Unicode dividers with ASCII rules', () async {
       await testNocterm('ascii minimal rules', (tester) async {
         await tester.pumpComponent(
-          scoped(
-            AsciiThemePresets.classicPlus,
-            rotatingFixture((_) {}),
-          ),
+          scoped(AsciiThemePresets.classicPlus, rotatingFixture((_) {})),
         );
 
         final output = tester.terminalState.getText();
@@ -164,51 +163,57 @@ void main() {
       });
     });
 
-    test('card shell renders a strict-ASCII frame instead of rounded border', () async {
-      await testNocterm('ascii card frame', (tester) async {
-        await tester.pumpComponent(
-          scoped(
-            AsciiThemePresets.classicPlus,
-            rotatingFixture(
-              (_) {},
-              structureTheme: RotatingFormStructureTheme.cardShell,
+    test(
+      'card shell renders a strict-ASCII frame instead of rounded border',
+      () async {
+        await testNocterm('ascii card frame', (tester) async {
+          await tester.pumpComponent(
+            scoped(
+              AsciiThemePresets.classicPlus,
+              rotatingFixture(
+                (_) {},
+                structureTheme: RotatingFormStructureTheme.cardShell,
+              ),
             ),
-          ),
-        );
+          );
 
-        final output = tester.terminalState.getText();
-        expect(output, contains('+'));
-        expect(output, isNot(contains('╭')));
-        expect(output, isNot(contains('╮')));
-        expect(output, isNot(contains('╰')));
-        expect(output, isNot(contains('╯')));
-        expect(output, isNot(contains('─')));
-        expectStrictAsciiChrome(tester);
-      });
-    });
+          final output = tester.terminalState.getText();
+          expect(output, contains('+'));
+          expect(output, isNot(contains('╭')));
+          expect(output, isNot(contains('╮')));
+          expect(output, isNot(contains('╰')));
+          expect(output, isNot(contains('╯')));
+          expect(output, isNot(contains('─')));
+          expectStrictAsciiChrome(tester);
+        });
+      },
+    );
 
-    test('modal frame renders ASCII frame, centered title, and ASCII dividers', () async {
-      await testNocterm('ascii modal frame', (tester) async {
-        await tester.pumpComponent(
-          scoped(
-            AsciiThemePresets.classicPlus,
-            rotatingFixture(
-              (_) {},
-              structureTheme: RotatingFormStructureTheme.modalFrame,
+    test(
+      'modal frame renders ASCII frame, centered title, and ASCII dividers',
+      () async {
+        await testNocterm('ascii modal frame', (tester) async {
+          await tester.pumpComponent(
+            scoped(
+              AsciiThemePresets.classicPlus,
+              rotatingFixture(
+                (_) {},
+                structureTheme: RotatingFormStructureTheme.modalFrame,
+              ),
             ),
-          ),
-        );
+          );
 
-        final output = tester.terminalState.getText();
-        expect(output, isNot(contains('╔')));
-        expect(output, isNot(contains('╗')));
-        expect(output, isNot(contains('═')));
-        expect(output, isNot(contains('║')));
-        // The active field-set name remains the frame title.
-        expect(output, contains('Account'));
-        expectStrictAsciiChrome(tester);
-      });
-    });
+          final output = tester.terminalState.getText();
+          expect(output, isNot(contains('╔')));
+          expect(output, isNot(contains('╗')));
+          expect(output, isNot(contains('═')));
+          expect(output, isNot(contains('║')));
+          // The active field-set name remains the frame title.
+          expect(output, contains('Account'));
+          expectStrictAsciiChrome(tester);
+        });
+      },
+    );
 
     test('modal frame uses the heavy shell frame glyph variant', () async {
       await testNocterm('ascii modal heavy frame', (tester) async {
@@ -228,23 +233,26 @@ void main() {
       });
     });
 
-    test('inverse bands render strict ASCII without inventing frames', () async {
-      await testNocterm('ascii inverse bands', (tester) async {
-        await tester.pumpComponent(
-          scoped(
-            AsciiThemePresets.classicPlus,
-            rotatingFixture(
-              (_) {},
-              structureTheme: RotatingFormStructureTheme.inverseBands,
+    test(
+      'inverse bands render strict ASCII without inventing frames',
+      () async {
+        await testNocterm('ascii inverse bands', (tester) async {
+          await tester.pumpComponent(
+            scoped(
+              AsciiThemePresets.classicPlus,
+              rotatingFixture(
+                (_) {},
+                structureTheme: RotatingFormStructureTheme.inverseBands,
+              ),
             ),
-          ),
-        );
+          );
 
-        expectStrictAsciiChrome(tester);
-        expect(tester.terminalState.containsText('Account'), isTrue);
-        expect(tester.terminalState.containsText('Contact'), isTrue);
-      });
-    });
+          expectStrictAsciiChrome(tester);
+          expect(tester.terminalState.containsText('Account'), isTrue);
+          expect(tester.terminalState.containsText('Contact'), isTrue);
+        });
+      },
+    );
 
     test('twin rail distinguishes the shell frame with equals rules', () async {
       await testNocterm('ascii twin rail shell', (tester) async {
@@ -267,10 +275,7 @@ void main() {
     test('rotation and submit actions use skin action delimiters', () async {
       await testNocterm('ascii action delimiters', (tester) async {
         await tester.pumpComponent(
-          scoped(
-            AsciiThemePresets.caretGate,
-            rotatingFixture((_) {}),
-          ),
+          scoped(AsciiThemePresets.caretGate, rotatingFixture((_) {})),
         );
 
         expect(tester.terminalState.containsText('< Previous form >'), isTrue);
@@ -283,10 +288,7 @@ void main() {
     test('bracket engine doubles the action delimiters', () async {
       await testNocterm('ascii bracket actions', (tester) async {
         await tester.pumpComponent(
-          scoped(
-            AsciiThemePresets.bracketEngine,
-            rotatingFixture((_) {}),
-          ),
+          scoped(AsciiThemePresets.bracketEngine, rotatingFixture((_) {})),
         );
 
         expect(tester.terminalState.containsText('[[ Next form ]]'), isTrue);
@@ -299,10 +301,7 @@ void main() {
     test('the active name is bracketed with skin action delimiters', () async {
       await testNocterm('ascii active name brackets', (tester) async {
         await tester.pumpComponent(
-          scoped(
-            AsciiThemePresets.classicPlus,
-            rotatingFixture((_) {}),
-          ),
+          scoped(AsciiThemePresets.classicPlus, rotatingFixture((_) {})),
         );
 
         expect(tester.terminalState.containsText('[ Account ]'), isTrue);
@@ -315,10 +314,7 @@ void main() {
     test('active-name brackets follow the skin delimiter characters', () async {
       await testNocterm('ascii caret active name', (tester) async {
         await tester.pumpComponent(
-          scoped(
-            AsciiThemePresets.caretGate,
-            rotatingFixture((_) {}),
-          ),
+          scoped(AsciiThemePresets.caretGate, rotatingFixture((_) {})),
         );
 
         expect(tester.terminalState.containsText('< Account >'), isTrue);
@@ -326,39 +322,39 @@ void main() {
       });
     });
 
-    test('brackets move to the newly active name after a committed switch', () async {
-      await testNocterm('ascii brackets move on switch', (tester) async {
-        await tester.pumpComponent(
-          scoped(
-            AsciiThemePresets.classicPlus,
-            rotatingFixture((_) {}),
-          ),
-        );
+    test(
+      'brackets move to the newly active name after a committed switch',
+      () async {
+        await testNocterm('ascii brackets move on switch', (tester) async {
+          await tester.pumpComponent(
+            scoped(AsciiThemePresets.classicPlus, rotatingFixture((_) {})),
+          );
 
-        final next = tester.terminalState.findText('[ Next form ]').first;
-        await tester.tap(next.x + 2, next.y);
-        await settleSwitch(tester);
+          final next = tester.terminalState.findText('[ Next form ]').first;
+          await tester.tap(next.x + 2, next.y);
+          await settleSwitch(tester);
 
-        expect(tester.terminalState.containsText('[ Contact ]'), isTrue);
-        expect(tester.terminalState.containsText('[ Account ]'), isFalse);
-      });
-    });
+          expect(tester.terminalState.containsText('[ Contact ]'), isTrue);
+          expect(tester.terminalState.containsText('[ Account ]'), isFalse);
+        });
+      },
+    );
 
-    test('keyboard highlight keeps its underline affordance in ASCII mode', () async {
-      await testNocterm('ascii strip underline', (tester) async {
-        await tester.pumpComponent(
-          scoped(
-            AsciiThemePresets.classicPlus,
-            rotatingFixture((_) {}),
-          ),
-        );
+    test(
+      'keyboard highlight keeps its underline affordance in ASCII mode',
+      () async {
+        await testNocterm('ascii strip underline', (tester) async {
+          await tester.pumpComponent(
+            scoped(AsciiThemePresets.classicPlus, rotatingFixture((_) {})),
+          );
 
-        await focusNameStrip(tester);
-        await tester.sendArrowRight();
+          await focusNameStrip(tester);
+          await tester.sendArrowRight();
 
-        expect(isUnderlined(tester, 'Contact'), isTrue);
-      });
-    });
+          expect(isUnderlined(tester, 'Contact'), isTrue);
+        });
+      },
+    );
 
     test('a single field set keeps its noninteractive name label', () async {
       await testNocterm('ascii single name label', (tester) async {
@@ -385,78 +381,84 @@ void main() {
   });
 
   group('Mission Control', () {
-    test('brands the modal frame title as a module heading without counters', () async {
-      await testNocterm('ascii mission control modal', (tester) async {
-        await tester.pumpComponent(
-          scoped(
-            AsciiThemePresets.missionControl,
-            rotatingFixture(
-              (_) {},
-              structureTheme: RotatingFormStructureTheme.modalFrame,
-            ),
-          ),
-        );
-
-        final output = tester.terminalState.getText();
-        // The user-supplied name is verbatim inside Noctua-owned module
-        // chrome; no positional counter is implied.
-        expect(output, contains('Account MODULE'));
-        expect(output, isNot(contains('1/2')));
-        expect(output, isNot(contains('T-')));
-        expectStrictAsciiChrome(tester);
-      });
-    });
-
-    test('does not invent a module heading on structures without a title surface', () async {
-      for (final structure in [
-        RotatingFormStructureTheme.minimal,
-        RotatingFormStructureTheme.cardShell,
-        RotatingFormStructureTheme.inverseBands,
-      ]) {
-        await testNocterm('ascii mission control ${structure.name}', (
-          tester,
-        ) async {
+    test(
+      'brands the modal frame title as a module heading without counters',
+      () async {
+        await testNocterm('ascii mission control modal', (tester) async {
           await tester.pumpComponent(
             scoped(
               AsciiThemePresets.missionControl,
-              rotatingFixture((_) {}, structureTheme: structure),
+              rotatingFixture(
+                (_) {},
+                structureTheme: RotatingFormStructureTheme.modalFrame,
+              ),
             ),
           );
 
-          expect(tester.terminalState.containsText('MODULE'), isFalse);
+          final output = tester.terminalState.getText();
+          // The user-supplied name is verbatim inside Noctua-owned module
+          // chrome; no positional counter is implied.
+          expect(output, contains('Account MODULE'));
+          expect(output, isNot(contains('1/2')));
+          expect(output, isNot(contains('T-')));
           expectStrictAsciiChrome(tester);
         });
-      }
-    });
+      },
+    );
+
+    test(
+      'does not invent a module heading on structures without a title surface',
+      () async {
+        for (final structure in [
+          RotatingFormStructureTheme.minimal,
+          RotatingFormStructureTheme.cardShell,
+          RotatingFormStructureTheme.inverseBands,
+        ]) {
+          await testNocterm('ascii mission control ${structure.name}', (
+            tester,
+          ) async {
+            await tester.pumpComponent(
+              scoped(
+                AsciiThemePresets.missionControl,
+                rotatingFixture((_) {}, structureTheme: structure),
+              ),
+            );
+
+            expect(tester.terminalState.containsText('MODULE'), isFalse);
+            expectStrictAsciiChrome(tester);
+          });
+        }
+      },
+    );
   });
 
   group('Night Owl', () {
-    test('brands the modal frame title while preserving the user name', () async {
-      await testNocterm('ascii night owl modal', (tester) async {
-        await tester.pumpComponent(
-          scoped(
-            AsciiThemePresets.nightOwl,
-            rotatingFixture(
-              (_) {},
-              structureTheme: RotatingFormStructureTheme.modalFrame,
+    test(
+      'brands the modal frame title while preserving the user name',
+      () async {
+        await testNocterm('ascii night owl modal', (tester) async {
+          await tester.pumpComponent(
+            scoped(
+              AsciiThemePresets.nightOwl,
+              rotatingFixture(
+                (_) {},
+                structureTheme: RotatingFormStructureTheme.modalFrame,
+              ),
             ),
-          ),
-        );
+          );
 
-        final output = tester.terminalState.getText();
-        expect(output, contains('(o o)'));
-        expect(output, contains('Account'));
-        expectStrictAsciiChrome(tester);
-      });
-    });
+          final output = tester.terminalState.getText();
+          expect(output, contains('(o o)'));
+          expect(output, contains('Account'));
+          expectStrictAsciiChrome(tester);
+        });
+      },
+    );
 
     test('does not brand structures without a title surface', () async {
       await testNocterm('ascii night owl minimal', (tester) async {
         await tester.pumpComponent(
-          scoped(
-            AsciiThemePresets.nightOwl,
-            rotatingFixture((_) {}),
-          ),
+          scoped(AsciiThemePresets.nightOwl, rotatingFixture((_) {})),
         );
 
         expect(tester.terminalState.containsText('(o o)'), isFalse);
@@ -480,45 +482,61 @@ void main() {
       return output!;
     }
 
-    test('kanban console falls back without implying retention or completion', () async {
-      for (final structure in RotatingFormStructureTheme.values) {
-        final neutral = await renderedOutput(
-          AsciiThemePresets.classicPlus,
-          structure,
-        );
-        final kanban = await renderedOutput(
-          AsciiThemePresets.kanbanConsole,
-          structure,
-        );
+    test(
+      'kanban console falls back without implying retention or completion',
+      () async {
+        for (final structure in RotatingFormStructureTheme.values) {
+          final neutral = await renderedOutput(
+            AsciiThemePresets.classicPlus,
+            structure,
+          );
+          final kanban = await renderedOutput(
+            AsciiThemePresets.kanbanConsole,
+            structure,
+          );
 
-        expect(kanban, neutral, reason: 'kanban ${structure.name} must fall '
-            'back to neutral ASCII chrome');
-        expect(kanban, isNot(contains('TODO')));
-        expect(kanban, isNot(contains('DOING')));
-        expect(kanban, isNot(contains('DONE')));
-      }
-    });
+          expect(
+            kanban,
+            neutral,
+            reason:
+                'kanban ${structure.name} must fall '
+                'back to neutral ASCII chrome',
+          );
+          expect(kanban, isNot(contains('TODO')));
+          expect(kanban, isNot(contains('DOING')));
+          expect(kanban, isNot(contains('DONE')));
+        }
+      },
+    );
 
-    test('paginated-only treatments fall back rather than wizarding the form', () async {
-      for (final profile in [
-        AsciiThemePresets.stepRail,
-        AsciiThemePresets.breadcrumbWizard,
-        AsciiThemePresets.milestoneLine,
-      ]) {
-        final neutral = await renderedOutput(
-          AsciiThemePresets.classicPlus,
-          RotatingFormStructureTheme.minimal,
-        );
-        final treated = await renderedOutput(
-          profile,
-          RotatingFormStructureTheme.minimal,
-        );
+    test(
+      'paginated-only treatments fall back rather than wizarding the form',
+      () async {
+        for (final profile in [
+          AsciiThemePresets.stepRail,
+          AsciiThemePresets.breadcrumbWizard,
+          AsciiThemePresets.milestoneLine,
+        ]) {
+          final neutral = await renderedOutput(
+            AsciiThemePresets.classicPlus,
+            RotatingFormStructureTheme.minimal,
+          );
+          final treated = await renderedOutput(
+            profile,
+            RotatingFormStructureTheme.minimal,
+          );
 
-        expect(treated, neutral, reason: '${profile.shellTreatment} must '
-            'fall back on a rotating form');
-        expect(treated, isNot(contains('1/2')));
-      }
-    });
+          expect(
+            treated,
+            neutral,
+            reason:
+                '${profile.shellTreatment} must '
+                'fall back on a rotating form',
+          );
+          expect(treated, isNot(contains('1/2')));
+        }
+      },
+    );
 
     test('review, validation, and pipeline treatments leave the rotating shell neutral', () async {
       for (final profile in [
@@ -536,26 +554,34 @@ void main() {
           RotatingFormStructureTheme.cardShell,
         );
 
-        expect(treated, neutral, reason: '${profile.shellTreatment} must '
-            'not alter rotating shell chrome');
+        expect(
+          treated,
+          neutral,
+          reason:
+              '${profile.shellTreatment} must '
+              'not alter rotating shell chrome',
+        );
       }
     });
   });
 
   group('strict output and user text', () {
-    test('controlled output is strict ASCII across all structure themes', () async {
-      for (final structure in RotatingFormStructureTheme.values) {
-        await testNocterm('ascii strict ${structure.name}', (tester) async {
-          await tester.pumpComponent(
-            scoped(
-              AsciiThemePresets.classicPlus,
-              rotatingFixture((_) {}, structureTheme: structure),
-            ),
-          );
-          expectStrictAsciiChrome(tester);
-        });
-      }
-    });
+    test(
+      'controlled output is strict ASCII across all structure themes',
+      () async {
+        for (final structure in RotatingFormStructureTheme.values) {
+          await testNocterm('ascii strict ${structure.name}', (tester) async {
+            await tester.pumpComponent(
+              scoped(
+                AsciiThemePresets.classicPlus,
+                rotatingFixture((_) {}, structureTheme: structure),
+              ),
+            );
+            expectStrictAsciiChrome(tester);
+          });
+        }
+      },
+    );
 
     test('user-supplied Unicode names and input text are preserved', () async {
       await testNocterm('ascii unicode user text', (tester) async {
@@ -595,10 +621,7 @@ void main() {
     test('switching remains destructive under ASCII chrome', () async {
       await testNocterm('ascii destructive switching', (tester) async {
         await tester.pumpComponent(
-          scoped(
-            AsciiThemePresets.classicPlus,
-            rotatingFixture((_) {}),
-          ),
+          scoped(AsciiThemePresets.classicPlus, rotatingFixture((_) {})),
         );
 
         await tester.enterText('ada');
@@ -622,139 +645,153 @@ void main() {
       });
     });
 
-    test('strip keyboard commit, escape revert, and focus order are unchanged', () async {
-      await testNocterm('ascii strip keyboard contract', (tester) async {
-        final changes = <RotatingFormChange>[];
-        await tester.pumpComponent(
-          scoped(
-            AsciiThemePresets.classicPlus,
-            rotatingFixture((_) {}, onFormChanged: changes.add),
-          ),
-        );
-
-        // Arrow highlight does not commit: the active body and the active
-        // name brackets stay on Account while the strip owns focus.
-        await focusNameStrip(tester);
-        await tester.sendArrowRight();
-        expect(changes.length, 0);
-        expect(tester.terminalState.containsText('username'), isTrue);
-        expect(tester.terminalState.containsText('email'), isFalse);
-        expect(tester.terminalState.containsText('[ Account ]'), isTrue);
-        expect(tester.terminalState.containsText('[ Contact ]'), isFalse);
-
-        // Escape reverts the highlight without committing.
-        await tester.sendKey(LogicalKey.escape);
-        await tester.sendEnter();
-        expect(changes.length, 0);
-
-        // Arrow then Enter commits.
-        await tester.sendArrowRight();
-        await tester.sendEnter();
-        await settleSwitch(tester);
-        expect(changes, hasLength(1));
-        expect(changes.single.activeName, 'Contact');
-        expect(tester.terminalState.containsText('> email'), isTrue);
-      });
-    });
-
-    test('submit ownership, values, and callback payload are unchanged', () async {
-      await testNocterm('ascii submit ownership', (tester) async {
-        RotatingFormSubmission? submission;
-        await tester.pumpComponent(
-          scoped(
-            AsciiThemePresets.classicPlus,
-            rotatingFixture((s) => submission = s),
-          ),
-        );
-
-        await tester.enterText('ada');
-        // username -> age -> Submit
-        await tester.sendTab();
-        await tester.sendTab();
-        await tester.sendEnter();
-
-        expect(submission, isNotNull);
-        expect(submission!.formName, 'Account');
-        expect(submission!.formIndex, 0);
-        expect(submission!.values['username'], 'ada');
-        expect(submission!.values['age'], 18);
-      });
-    });
-
-    test('rotationEnabled false keeps controls visible but noncommittal', () async {
-      await testNocterm('ascii rotation disabled', (tester) async {
-        final changes = <RotatingFormChange>[];
-        await tester.pumpComponent(
-          scoped(
-            AsciiThemePresets.classicPlus,
-            rotatingFixture(
-              (_) {},
-              rotationEnabled: false,
-              onFormChanged: changes.add,
+    test(
+      'strip keyboard commit, escape revert, and focus order are unchanged',
+      () async {
+        await testNocterm('ascii strip keyboard contract', (tester) async {
+          final changes = <RotatingFormChange>[];
+          await tester.pumpComponent(
+            scoped(
+              AsciiThemePresets.classicPlus,
+              rotatingFixture((_) {}, onFormChanged: changes.add),
             ),
-          ),
-        );
+          );
 
-        expect(tester.terminalState.containsText('[ Next form ]'), isTrue);
-        final next = tester.terminalState.findText('[ Next form ]').first;
-        await tester.tap(next.x + 2, next.y);
-        await tester.pump();
+          // Arrow highlight does not commit: the active body and the active
+          // name brackets stay on Account while the strip owns focus.
+          await focusNameStrip(tester);
+          await tester.sendArrowRight();
+          expect(changes.length, 0);
+          expect(tester.terminalState.containsText('username'), isTrue);
+          expect(tester.terminalState.containsText('email'), isFalse);
+          expect(tester.terminalState.containsText('[ Account ]'), isTrue);
+          expect(tester.terminalState.containsText('[ Contact ]'), isFalse);
 
-        expect(changes.length, 0);
-        expect(tester.terminalState.containsText('> username'), isTrue);
-      });
-    });
+          // Escape reverts the highlight without committing.
+          await tester.sendKey(LogicalKey.escape);
+          await tester.sendEnter();
+          expect(changes.length, 0);
 
-    test('per-field-set overrides for label, structure, and width survive', () async {
-      await testNocterm('ascii per-set overrides', size: const Size(100, 30), (
-        tester,
-      ) async {
-        await tester.pumpComponent(
-          scoped(
-            AsciiThemePresets.classicPlus,
-            rotatingFixture(
-              (_) {},
-              fieldSets: [
-                const FieldSet(
-                  name: 'Plain',
-                  children: [TestTextField(label: 'plainField')],
-                ),
-                const FieldSet(
-                  name: 'Themed',
-                  submitLabel: 'Finish',
-                  structureTheme: RotatingFormStructureTheme.inverseBands,
-                  width: RotatingFormWidth.compact,
-                  children: [TestTextField(label: 'themedField')],
-                ),
-              ],
+          // Arrow then Enter commits.
+          await tester.sendArrowRight();
+          await tester.sendEnter();
+          await settleSwitch(tester);
+          expect(changes, hasLength(1));
+          expect(changes.single.activeName, 'Contact');
+          expect(tester.terminalState.containsText('> email'), isTrue);
+        });
+      },
+    );
+
+    test(
+      'submit ownership, values, and callback payload are unchanged',
+      () async {
+        await testNocterm('ascii submit ownership', (tester) async {
+          RotatingFormSubmission? submission;
+          await tester.pumpComponent(
+            scoped(
+              AsciiThemePresets.classicPlus,
+              rotatingFixture((s) => submission = s),
             ),
-          ),
+          );
+
+          await tester.enterText('ada');
+          // username -> age -> Submit
+          await tester.sendTab();
+          await tester.sendTab();
+          await tester.sendEnter();
+
+          expect(submission, isNotNull);
+          expect(submission!.formName, 'Account');
+          expect(submission!.formIndex, 0);
+          expect(submission!.values['username'], 'ada');
+          expect(submission!.values['age'], 18);
+        });
+      },
+    );
+
+    test(
+      'rotationEnabled false keeps controls visible but noncommittal',
+      () async {
+        await testNocterm('ascii rotation disabled', (tester) async {
+          final changes = <RotatingFormChange>[];
+          await tester.pumpComponent(
+            scoped(
+              AsciiThemePresets.classicPlus,
+              rotatingFixture(
+                (_) {},
+                rotationEnabled: false,
+                onFormChanged: changes.add,
+              ),
+            ),
+          );
+
+          expect(tester.terminalState.containsText('[ Next form ]'), isTrue);
+          final next = tester.terminalState.findText('[ Next form ]').first;
+          await tester.tap(next.x + 2, next.y);
+          await tester.pump();
+
+          expect(changes.length, 0);
+          expect(tester.terminalState.containsText('> username'), isTrue);
+        });
+      },
+    );
+
+    test(
+      'per-field-set overrides for label, structure, and width survive',
+      () async {
+        await testNocterm(
+          'ascii per-set overrides',
+          size: const Size(100, 30),
+          (tester) async {
+            await tester.pumpComponent(
+              scoped(
+                AsciiThemePresets.classicPlus,
+                rotatingFixture(
+                  (_) {},
+                  fieldSets: [
+                    const FieldSet(
+                      name: 'Plain',
+                      children: [TestTextField(label: 'plainField')],
+                    ),
+                    const FieldSet(
+                      name: 'Themed',
+                      submitLabel: 'Finish',
+                      structureTheme: RotatingFormStructureTheme.inverseBands,
+                      width: RotatingFormWidth.compact,
+                      children: [TestTextField(label: 'themedField')],
+                    ),
+                  ],
+                ),
+              ),
+            );
+
+            expect(tester.terminalState.containsText('[ Submit ]'), isTrue);
+
+            int nextFormX() =>
+                tester.terminalState.findText('[ Next form ]').first.x;
+            final fullX = nextFormX();
+
+            // Next form is one Shift+Tab back from the first field.
+            await tester.sendKeyEvent(_shiftTab);
+            await tester.sendEnter();
+            await settleSwitch(tester);
+
+            expect(tester.terminalState.containsText('[ Finish ]'), isTrue);
+            expect(tester.terminalState.containsText('[ Submit ]'), isFalse);
+            // The compact width override still resizes the shell on switch.
+            expect(nextFormX(), lessThan(fullX));
+
+            // inverseBands traversal: field -> Submit -> Previous form.
+            await tester.sendTab();
+            await tester.sendTab();
+            await tester.sendEnter();
+            await settleSwitch(tester);
+            expect(tester.terminalState.containsText('> plainField'), isTrue);
+          },
         );
-
-        expect(tester.terminalState.containsText('[ Submit ]'), isTrue);
-
-        int nextFormX() =>
-            tester.terminalState.findText('[ Next form ]').first.x;
-        final fullX = nextFormX();
-
-        // Next form is one Shift+Tab back from the first field.
-        await tester.sendKeyEvent(_shiftTab);
-        await tester.sendEnter();
-        await settleSwitch(tester);
-
-        expect(tester.terminalState.containsText('[ Finish ]'), isTrue);
-        expect(tester.terminalState.containsText('[ Submit ]'), isFalse);
-        // The compact width override still resizes the shell on switch.
-        expect(nextFormX(), lessThan(fullX));
-
-        // inverseBands traversal: field -> Submit -> Previous form.
-        await tester.sendTab();
-        await tester.sendTab();
-        await tester.sendEnter();
-        await settleSwitch(tester);
-        expect(tester.terminalState.containsText('> plainField'), isTrue);
-      });
-    });
+      },
+    );
 
     test('all structure and width combinations remain operable', () async {
       for (final structure in RotatingFormStructureTheme.values) {
@@ -850,22 +887,25 @@ void main() {
   });
 
   group('compatibility mode', () {
-    test('no scope preserves Unicode frames, dividers, and unbracketed names', () async {
-      await testNocterm('compat rotating chrome', (tester) async {
-        await tester.pumpComponent(
-          rotatingFixture(
-            (_) {},
-            structureTheme: RotatingFormStructureTheme.cardShell,
-          ),
-        );
+    test(
+      'no scope preserves Unicode frames, dividers, and unbracketed names',
+      () async {
+        await testNocterm('compat rotating chrome', (tester) async {
+          await tester.pumpComponent(
+            rotatingFixture(
+              (_) {},
+              structureTheme: RotatingFormStructureTheme.cardShell,
+            ),
+          );
 
-        final output = tester.terminalState.getText();
-        expect(output, contains('╭'));
-        expect(output, contains('─'));
-        expect(output, isNot(contains('[ Account ]')));
-        expect(output, contains('Account'));
-      });
-    });
+          final output = tester.terminalState.getText();
+          expect(output, contains('╭'));
+          expect(output, contains('─'));
+          expect(output, isNot(contains('[ Account ]')));
+          expect(output, contains('Account'));
+        });
+      },
+    );
 
     test('no scope preserves the modal double frame and title', () async {
       await testNocterm('compat modal chrome', (tester) async {

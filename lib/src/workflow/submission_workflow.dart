@@ -88,8 +88,9 @@ class ValidationSummary extends StatelessComponent {
 
     final ascii = AsciiChrome.maybeOf(context);
     if (ascii != null) {
-      final isTriageConsole =
-          ascii.profile.shellTreatment == AsciiShellTreatment.triageConsole;
+      final isTriageConsole = ascii.shellTreatmentOwns(
+        AsciiShellSurface.validationSummary,
+      );
       final issueCountTitle = issues.length == 1
           ? '[ 1 ISSUE ]'
           : '[ ${issues.length} ISSUES ]';
@@ -597,10 +598,16 @@ class _SubmissionWorkflowState<TSubmission, TValidated, TResult>
     return const SizedBox.shrink();
   }
 
-  String _pipelineStageLine(
+  /// The honest lifecycle stage line shared by Pipeline Runner and Packet
+  /// Tracker. The stages are the workflow's real editing/validating/working/
+  /// succeeded phases; only the connector vocabulary differs per treatment.
+  /// No hop, relay, acknowledgement, or user-defined stage metadata is
+  /// invented.
+  String _workflowStageLine(
     AsciiChrome ascii,
-    SubmissionWorkflowState<TSubmission, TValidated, TResult> state,
-  ) {
+    SubmissionWorkflowState<TSubmission, TValidated, TResult> state, {
+    required String connector,
+  }) {
     const failed = '[!]';
     final skin = ascii.skin;
     final hasValidationFailure =
@@ -632,8 +639,22 @@ class _SubmissionWorkflowState<TSubmission, TValidated, TResult>
         : skin.stepUpcoming;
     final doneMarker = state.isSucceeded ? skin.stepDone : skin.stepUpcoming;
 
-    return '$editMarker edit => $validateMarker validate => '
-        '$submitMarker submit => $doneMarker done';
+    return '$editMarker edit$connector$validateMarker validate$connector'
+        '$submitMarker submit$connector$doneMarker done';
+  }
+
+  String _pipelineStageLine(
+    AsciiChrome ascii,
+    SubmissionWorkflowState<TSubmission, TValidated, TResult> state,
+  ) {
+    return _workflowStageLine(ascii, state, connector: ' => ');
+  }
+
+  String _packetTransferLine(
+    AsciiChrome ascii,
+    SubmissionWorkflowState<TSubmission, TValidated, TResult> state,
+  ) {
+    return _workflowStageLine(ascii, state, connector: ' --> ');
   }
 
   Component _defaultAsciiStatus(
@@ -642,10 +663,27 @@ class _SubmissionWorkflowState<TSubmission, TValidated, TResult>
     String? contextLabel,
   ) {
     final theme = ascii.theme;
-    final usePipeline =
-        ascii.profile.shellTreatment == AsciiShellTreatment.pipelineRunner;
+    final usePipeline = ascii.shellTreatmentOwns(
+      AsciiShellSurface.submissionPipeline,
+    );
+    // Ownership of the workflow-status surface gates participation; the
+    // treatment identity then selects only the presentation vocabulary. A
+    // future treatment that owns workflow status without defining this
+    // vocabulary therefore degrades to the neutral rendering honestly.
+    final ownsWorkflowStatus = ascii.shellTreatmentOwns(
+      AsciiShellSurface.workflowStatus,
+    );
     final useMissionControl =
+        ownsWorkflowStatus &&
         ascii.profile.shellTreatment == AsciiShellTreatment.missionControl;
+    final usePacketTracker =
+        ownsWorkflowStatus &&
+        ascii.profile.shellTreatment == AsciiShellTreatment.packetTracker;
+    final stageLine = usePipeline
+        ? _pipelineStageLine(ascii, state)
+        : usePacketTracker
+        ? _packetTransferLine(ascii, state)
+        : null;
 
     if (state.isBusy) {
       final baseText =
@@ -661,6 +699,8 @@ class _SubmissionWorkflowState<TSubmission, TValidated, TResult>
             ? 'PIPELINE'
             : useMissionControl
             ? 'MISSION STATUS'
+            : usePacketTracker
+            ? 'TRANSFER STATUS'
             : null,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -687,9 +727,9 @@ class _SubmissionWorkflowState<TSubmission, TValidated, TResult>
                 ],
               ],
             ),
-            if (usePipeline)
+            if (stageLine != null)
               Text(
-                _pipelineStageLine(ascii, state),
+                stageLine,
                 style: TextStyle(color: theme.onSurface),
                 maxLines: 1,
                 overflow: TextOverflow.clip,
@@ -716,6 +756,8 @@ class _SubmissionWorkflowState<TSubmission, TValidated, TResult>
             ? 'PIPELINE'
             : useMissionControl
             ? 'MISSION FAULT'
+            : usePacketTracker
+            ? 'TRANSFER STATUS'
             : null,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -732,9 +774,9 @@ class _SubmissionWorkflowState<TSubmission, TValidated, TResult>
               maxLines: 3,
               overflow: TextOverflow.clip,
             ),
-            if (usePipeline)
+            if (stageLine != null)
               Text(
-                _pipelineStageLine(ascii, state),
+                stageLine,
                 style: TextStyle(color: theme.onSurface),
                 maxLines: 1,
                 overflow: TextOverflow.clip,
@@ -773,7 +815,7 @@ class _SubmissionWorkflowState<TSubmission, TValidated, TResult>
         formController: _formController,
         contextLabel: contextLabel,
       );
-      if (!usePipeline) {
+      if (stageLine == null) {
         return summary;
       }
       return Column(
@@ -782,9 +824,9 @@ class _SubmissionWorkflowState<TSubmission, TValidated, TResult>
           _asciiWorkflowPanel(
             ascii,
             color: theme.error,
-            title: 'PIPELINE',
+            title: usePipeline ? 'PIPELINE' : 'TRANSFER STATUS',
             child: Text(
-              _pipelineStageLine(ascii, state),
+              stageLine,
               style: TextStyle(color: theme.onSurface),
               maxLines: 1,
               overflow: TextOverflow.clip,
@@ -803,10 +845,23 @@ class _SubmissionWorkflowState<TSubmission, TValidated, TResult>
     final theme = TuiTheme.of(context);
     final ascii = AsciiChrome.maybeOf(context);
     if (ascii != null) {
-      final usePipeline =
-          ascii.profile.shellTreatment == AsciiShellTreatment.pipelineRunner;
+      final usePipeline = ascii.shellTreatmentOwns(
+        AsciiShellSurface.submissionPipeline,
+      );
+      final ownsWorkflowStatus = ascii.shellTreatmentOwns(
+        AsciiShellSurface.workflowStatus,
+      );
       final useMissionControl =
+          ownsWorkflowStatus &&
           ascii.profile.shellTreatment == AsciiShellTreatment.missionControl;
+      final usePacketTracker =
+          ownsWorkflowStatus &&
+          ascii.profile.shellTreatment == AsciiShellTreatment.packetTracker;
+      final stageLine = usePipeline
+          ? _pipelineStageLine(ascii, _controller.state)
+          : usePacketTracker
+          ? _packetTransferLine(ascii, _controller.state)
+          : null;
       return _asciiWorkflowPanel(
         ascii,
         color: theme.primary,
@@ -814,6 +869,8 @@ class _SubmissionWorkflowState<TSubmission, TValidated, TResult>
             ? 'PIPELINE COMPLETE'
             : useMissionControl
             ? 'MISSION COMPLETE'
+            : usePacketTracker
+            ? 'TRANSFER COMPLETE'
             : null,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -825,9 +882,9 @@ class _SubmissionWorkflowState<TSubmission, TValidated, TResult>
                 fontWeight: FontWeight.bold,
               ),
             ),
-            if (usePipeline)
+            if (stageLine != null)
               Text(
-                _pipelineStageLine(ascii, _controller.state),
+                stageLine,
                 style: TextStyle(color: theme.onSurface),
                 maxLines: 1,
                 overflow: TextOverflow.clip,

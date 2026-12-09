@@ -56,7 +56,7 @@ void main() {
             ),
           );
 
-          expect(tester.terminalState.containsText('[*****-----] 50'), isTrue);
+          expect(tester.terminalState.containsText('[*****|-|--] 50'), isTrue);
           expect(tester.terminalState.containsText('[-----#----] 50'), isFalse);
         });
       },
@@ -80,7 +80,7 @@ void main() {
             ),
           );
 
-          expect(tester.terminalState.containsText('|=====-----| 0.5'), isTrue);
+          expect(tester.terminalState.containsText('|=====|-|--| 0.5'), isTrue);
           expect(
             tester.terminalState.containsText('[-----#----] 0.5'),
             isFalse,
@@ -106,7 +106,7 @@ void main() {
           );
 
           expect(
-            tester.terminalState.containsText('[-] [=====-----] 50 [+]'),
+            tester.terminalState.containsText('[-] [=====|-|--] 50 [+]'),
             isTrue,
           );
         });
@@ -133,7 +133,7 @@ void main() {
           );
 
           expect(
-            tester.terminalState.containsText('[-] [=====-----] 0.5 [+]'),
+            tester.terminalState.containsText('[-] [=====|-|--] 0.5 [+]'),
             isTrue,
           );
         });
@@ -158,7 +158,7 @@ void main() {
             ),
           );
 
-          expect(tester.terminalState.containsText('[=====o----] 0.6'), isTrue);
+          expect(tester.terminalState.containsText('[=====o-|--] 0.6'), isTrue);
           expect(
             tester.terminalState.containsText('[======----] 0.6'),
             isFalse,
@@ -182,7 +182,7 @@ void main() {
             ),
           );
 
-          expect(tester.terminalState.containsText('[=====o----] 60'), isTrue);
+          expect(tester.terminalState.containsText('[=====o-|--] 60'), isTrue);
         });
       },
     );
@@ -207,7 +207,58 @@ void main() {
             ),
           );
 
-          expect(tester.terminalState.containsText('[*****o----] 60'), isTrue);
+          expect(tester.terminalState.containsText('[*****o-|--] 60'), isTrue);
+        });
+      },
+    );
+
+    test(
+      'range tracks render optional skin scale ticks at fixed scale positions',
+      () async {
+        await testNocterm('ascii range scale ticks', (tester) async {
+          await tester.pumpComponent(
+            AsciiThemeScope(
+              profile: AsciiThemePresets.gaugeCluster,
+              child: const IntegerRangeField(
+                label: 'volume',
+                initialValue: 0,
+                trackWidth: 18,
+              ),
+            ),
+          );
+
+          // Quarter-scale tick positions 4, 9, and 13 of the 18-cell track
+          // carry the skin tick; the knob at position zero wins its cell.
+          expect(
+            tester.terminalState.containsText('[o---|----|---|----] 0'),
+            isTrue,
+          );
+        });
+      },
+    );
+
+    test(
+      'the knob and fill win over scale ticks at shared positions',
+      () async {
+        await testNocterm('ascii range scale tick precedence', (tester) async {
+          await tester.pumpComponent(
+            AsciiThemeScope(
+              profile: AsciiThemePresets.gaugeCluster,
+              child: const IntegerRangeField(
+                label: 'volume',
+                initialValue: 53,
+                trackWidth: 18,
+              ),
+            ),
+          );
+
+          // The knob at value 53 lands on the middle tick position (9), so
+          // that tick is hidden; fill covers the quarter tick at position 4
+          // and only the three-quarter tick at position 13 remains visible.
+          expect(
+            tester.terminalState.containsText('[=========o---|----] 53'),
+            isTrue,
+          );
         });
       },
     );

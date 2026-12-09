@@ -283,12 +283,8 @@ class _SingleFormState extends State<SingleForm> {
     AsciiChrome? ascii,
     bool nightOwl,
   ) {
-    final Component topRule = ascii == null
-        ? Divider(color: theme.outline)
-        : ascii.horizontalRule(color: theme.outline);
-    final Component bottomRule = ascii == null
-        ? Divider(color: theme.outline)
-        : ascii.horizontalRule(color: theme.outline);
+    final topRule = asciiShellDivider(ascii, color: theme.outline);
+    final bottomRule = asciiShellDivider(ascii, color: theme.outline);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -316,12 +312,8 @@ class _SingleFormState extends State<SingleForm> {
     AsciiChrome? ascii,
     bool nightOwl,
   ) {
-    final Component topRule = ascii == null
-        ? Divider(color: theme.outlineVariant)
-        : ascii.horizontalRule(color: theme.outlineVariant);
-    final Component bottomRule = ascii == null
-        ? Divider(color: theme.outlineVariant)
-        : ascii.horizontalRule(color: theme.outlineVariant);
+    final topRule = asciiShellDivider(ascii, color: theme.outlineVariant);
+    final bottomRule = asciiShellDivider(ascii, color: theme.outlineVariant);
     final inner = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -368,12 +360,16 @@ class _SingleFormState extends State<SingleForm> {
     bool nightOwl,
   ) {
     final title = component.title;
-    final Component topRule = ascii == null
-        ? Divider(color: theme.outlineVariant, style: DividerStyle.double)
-        : ascii.horizontalRule(color: theme.outlineVariant);
-    final Component bottomRule = ascii == null
-        ? Divider(color: theme.outlineVariant, style: DividerStyle.double)
-        : ascii.horizontalRule(color: theme.outlineVariant);
+    final topRule = asciiShellDivider(
+      ascii,
+      color: theme.outlineVariant,
+      doubleRule: true,
+    );
+    final bottomRule = asciiShellDivider(
+      ascii,
+      color: theme.outlineVariant,
+      doubleRule: true,
+    );
     final inner = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -485,7 +481,8 @@ class _SingleFormState extends State<SingleForm> {
     // pagination, rotation, review, validation, or submission surfaces fall
     // back to ordinary skin-driven shell chrome.
     final nightOwl =
-        ascii?.profile.shellTreatment == AsciiShellTreatment.nightOwl;
+        ascii?.shellTreatmentOwns(AsciiShellSurface.shellTitleBranding) ??
+        false;
     return switch (component.structureTheme) {
       SingleFormStructureTheme.minimal => _minimal(
         theme,

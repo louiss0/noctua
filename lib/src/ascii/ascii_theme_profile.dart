@@ -85,6 +85,38 @@ final class AsciiThemeProfile {
   /// Optional selective shell treatment, or null for ordinary shell chrome.
   final AsciiShellTreatment? shellTreatment;
 
+  /// The component treatment that owns [anatomy] in this profile, or null
+  /// when no treatment claims it.
+  ///
+  /// This is the canonical ownership query for field lanes: renderers ask
+  /// which treatment owns a visual surface instead of scanning
+  /// [componentTreatments] or comparing against one hard-coded treatment.
+  /// Because overlapping ownership is rejected during construction, at most
+  /// one treatment can own any anatomy.
+  AsciiComponentTreatment? treatmentOwning(AsciiComponentAnatomy anatomy) {
+    for (final treatment in componentTreatments) {
+      if (treatment.ownedAnatomies.contains(anatomy)) {
+        return treatment;
+      }
+    }
+    return null;
+  }
+
+  /// Whether any component treatment in this profile owns [anatomy].
+  bool ownsAnatomy(AsciiComponentAnatomy anatomy) {
+    return treatmentOwning(anatomy) != null;
+  }
+
+  /// Whether the active shell treatment owns [surface].
+  ///
+  /// This is the canonical shell-surface ownership query. It returns false
+  /// when no shell treatment is composed. Because a profile carries at most
+  /// one shell treatment, surface ownership never requires conflict
+  /// resolution.
+  bool shellTreatmentOwns(AsciiShellSurface surface) {
+    return shellTreatment?.ownedSurfaces.contains(surface) ?? false;
+  }
+
   @override
   bool operator ==(Object other) {
     return identical(this, other) ||

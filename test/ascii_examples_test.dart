@@ -148,8 +148,8 @@ void main() {
             );
 
             final output = tester.terminalState.getText();
-            expect(output, contains('[-] [=====-----] 50 [+]'));
-            expect(output, contains('[=====o----] 60'));
+            expect(output, contains('[-] [=====|-|--] 50 [+]'));
+            expect(output, contains('[=====o-|--] 60'));
             expect(output, contains('[*******o--] 80'));
             expect(output, contains(frame('+', '-', '+', width: 30)));
             expect(output, contains('Neutral fallback'));

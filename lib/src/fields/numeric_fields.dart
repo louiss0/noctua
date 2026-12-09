@@ -1082,12 +1082,7 @@ String _formatDouble(double value) {
 }
 
 bool _gaugeClusterOwns(AsciiChrome ascii, AsciiComponentAnatomy anatomy) {
-  for (final treatment in ascii.profile.componentTreatments) {
-    if (treatment.ownedAnatomies.contains(anatomy)) {
-      return treatment == AsciiComponentTreatment.gaugeCluster;
-    }
-  }
-  return false;
+  return ascii.treatmentOwning(anatomy) == AsciiComponentTreatment.gaugeCluster;
 }
 
 String _asciiStepperText(
@@ -1131,19 +1126,32 @@ String _skinnedTrack(
       ? 0.0
       : ((value - minimum) / span).clamp(0.0, 1.0).toDouble();
 
-  if (includeKnob) {
-    final position = (ratio * (cells - 1)).round().clamp(0, cells - 1).toInt();
-    final body = List.generate(cells, (index) {
-      if (index == position) return skin.rangeKnob;
-      return index < position ? skin.rangeFill : skin.rangeEmpty;
-    }).join();
-    return '${skin.rangeStart}$body${skin.rangeEnd}';
+  final knobPosition = includeKnob
+      ? (ratio * (cells - 1)).round().clamp(0, cells - 1).toInt()
+      : null;
+  final filledCells =
+      knobPosition ?? (ratio * cells).round().clamp(0, cells).toInt();
+  final body = List<String>.generate(cells, (index) {
+    if (index == knobPosition) return skin.rangeKnob;
+    return index < filledCells ? skin.rangeFill : skin.rangeEmpty;
+  });
+
+  // Optional scale ticks are fixed fractional scale positions measured with
+  // the same value-to-cell mapping as the knob. They mark the scale ahead of
+  // the measured region: fill and the knob always win over a tick, so a tick
+  // can never be mistaken for value position.
+  final tick = skin.rangeScaleTick;
+  if (tick != null && cells > 1) {
+    for (final fraction in const [0.25, 0.5, 0.75]) {
+      final position = (fraction * (cells - 1)).round();
+      if (position < 0 || position >= cells) continue;
+      if (position == knobPosition) continue;
+      if (position < filledCells) continue;
+      body[position] = tick;
+    }
   }
 
-  final filledCells = (ratio * cells).round().clamp(0, cells).toInt();
-  final body =
-      skin.rangeFill * filledCells + skin.rangeEmpty * (cells - filledCells);
-  return '${skin.rangeStart}$body${skin.rangeEnd}';
+  return '${skin.rangeStart}${body.join()}${skin.rangeEnd}';
 }
 
 String _track(double minimum, double maximum, double value, int cells) {

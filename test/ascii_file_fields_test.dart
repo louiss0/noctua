@@ -47,7 +47,6 @@ AsciiSkin fileFieldTestSkin() {
     ellipsis: '...',
     treeBranch: '+>',
     treeLastBranch: 'L>',
-    treeVertical: '|',
     selectedSwatchMarker: '*',
     validationMarker: '-',
     actionPrefix: '[',

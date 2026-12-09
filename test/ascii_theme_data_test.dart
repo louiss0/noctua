@@ -52,7 +52,6 @@ AsciiSkin testSkin({
   String ellipsis = '...',
   String treeBranch = '+-',
   String treeLastBranch = '+-',
-  String treeVertical = '|',
   String selectedSwatchMarker = '*',
   String validationMarker = '-',
   String actionPrefix = '[',
@@ -91,7 +90,6 @@ AsciiSkin testSkin({
     ellipsis: ellipsis,
     treeBranch: treeBranch,
     treeLastBranch: treeLastBranch,
-    treeVertical: treeVertical,
     selectedSwatchMarker: selectedSwatchMarker,
     validationMarker: validationMarker,
     actionPrefix: actionPrefix,
@@ -143,7 +141,6 @@ Iterable<String> skinGlyphTokens(AsciiSkin skin) sync* {
   yield skin.ellipsis;
   yield skin.treeBranch;
   yield skin.treeLastBranch;
-  yield skin.treeVertical;
   yield skin.selectedSwatchMarker;
   yield skin.validationMarker;
   yield skin.actionPrefix;
@@ -304,7 +301,6 @@ void main() {
       expect(() => testSkin(passwordMask: '**'), throwsArgumentError);
       expect(() => testSkin(focusMarker: '>>'), throwsArgumentError);
       expect(() => testSkin(selectOpen: '^^'), throwsArgumentError);
-      expect(() => testSkin(treeVertical: '||'), throwsArgumentError);
     });
 
     test('has value-like equality independent of object identity', () {
