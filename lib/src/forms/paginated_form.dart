@@ -1,5 +1,7 @@
 import 'package:nocterm/nocterm.dart';
 
+import '../ascii/ascii_chrome.dart';
+import '../ascii/ascii_treatments.dart';
 import '../core/form_action.dart';
 import '../core/form_controller.dart';
 import '../core/form_field.dart';
@@ -293,10 +295,123 @@ class _PaginatedFormState extends State<PaginatedForm> {
       'Step ${_fieldSetIndex + 1}/${component.fieldSets.length}: '
       '${_names[_fieldSetIndex]}';
 
-  String get _progressText {
-    final filled = '█' * (_fieldSetIndex + 1);
-    final empty = '░' * (component.fieldSets.length - _fieldSetIndex - 1);
-    return '$filled$empty ${_fieldSetIndex + 1}/${component.fieldSets.length}';
+  /// The shell treatment active for this build, or null in compatibility
+  /// mode or when the profile carries no shell treatment.
+  AsciiShellTreatment? _treatment(AsciiChrome? chrome) {
+    return chrome?.profile.shellTreatment;
+  }
+
+  /// The header readout for the active field set.
+  ///
+  /// In compatibility mode and for treatments without a navigation/header
+  /// surface this is the ordinary `Step x/N: name` text. Selective shell
+  /// treatments replace the readout on the same surface rather than
+  /// inventing a new one. Field set names are user-supplied and are never
+  /// rewritten; only Noctua-owned surrounding chrome changes.
+  String _headerText(AsciiChrome? chrome) {
+    return switch (_treatment(chrome)) {
+      AsciiShellTreatment.breadcrumbWizard => _breadcrumbLine(chrome!),
+      AsciiShellTreatment.missionControl => '${_names[_fieldSetIndex]} MODULE',
+      AsciiShellTreatment.kanbanConsole => _kanbanLine(),
+      AsciiShellTreatment.nightOwl => '(o o) $_pageHeader',
+      _ => _pageHeader,
+    };
+  }
+
+  /// The Breadcrumb Wizard readout: completed crumbs carry the skin's done
+  /// marker, the current crumb is bracketed, and upcoming crumbs are plain.
+  String _breadcrumbLine(AsciiChrome chrome) {
+    final skin = chrome.skin;
+    final parts = <String>[
+      for (var i = 0; i < _names.length; i++)
+        if (i < _fieldSetIndex)
+          '${skin.stepDone} ${_names[i]}'
+        else if (i == _fieldSetIndex)
+          '${skin.actionPrefix}${_names[i]}${skin.actionSuffix}'
+        else
+          _names[i],
+    ];
+    return parts.join(' > ');
+  }
+
+  /// The Kanban Console stage readout. Paginated forms honestly own
+  /// done/current/upcoming state, so TODO/DOING/DONE stages map onto the
+  /// linear field set sequence without inventing retention semantics.
+  String _kanbanLine() {
+    String cards(Iterable<String> names) {
+      return names.map((name) => '[ $name ]').join(' ');
+    }
+
+    String stage(String label, String stageCards) {
+      return stageCards.isEmpty ? '$label:' : '$label: $stageCards';
+    }
+
+    final todo = cards(_names.skip(_fieldSetIndex + 1));
+    final doing = cards(<String>[_names[_fieldSetIndex]]);
+    final done = cards(_names.take(_fieldSetIndex));
+    return '${stage('TODO', todo)} | '
+        '${stage('DOING', doing)} | '
+        '${stage('DONE', done)}';
+  }
+
+  /// The Milestone Line readout: skin step markers joined by short rules
+  /// with the positional counter, replacing the Unicode stepper nodes.
+  String _milestoneLine(AsciiChrome chrome) {
+    final skin = chrome.skin;
+    final connector = skin.horizontalDivider * 4;
+    final nodes = <String>[
+      for (var i = 0; i < _names.length; i++)
+        i < _fieldSetIndex
+            ? skin.stepDone
+            : i == _fieldSetIndex
+            ? skin.stepCurrent
+            : skin.stepUpcoming,
+    ];
+    return '${nodes.join(connector)} ${_fieldSetIndex + 1}/${_names.length}';
+  }
+
+  /// The progress meter text for meter slots.
+  ///
+  /// Compatibility mode keeps the exact Unicode block meter. In ASCII mode
+  /// the meter is skin-driven, with Milestone Line and Mission Control
+  /// replacing the meter on the same surface because they own paginated
+  /// progress or counter chrome.
+  String _progressText(AsciiChrome? chrome) {
+    if (chrome == null) {
+      final filled = '█' * (_fieldSetIndex + 1);
+      final empty = '░' * (component.fieldSets.length - _fieldSetIndex - 1);
+      return '$filled$empty ${_fieldSetIndex + 1}/${component.fieldSets.length}';
+    }
+    switch (_treatment(chrome)) {
+      case AsciiShellTreatment.milestoneLine:
+        return _milestoneLine(chrome);
+      case AsciiShellTreatment.missionControl:
+        return 'T-${_fieldSetIndex + 1}/${component.fieldSets.length}';
+      default:
+        final skin = chrome.skin;
+        final filled = skin.progressFilled * (_fieldSetIndex + 1);
+        final empty =
+            skin.progressEmpty *
+            (component.fieldSets.length - _fieldSetIndex - 1);
+        return '$filled$empty '
+            '${_fieldSetIndex + 1}/${component.fieldSets.length}';
+    }
+  }
+
+  /// A horizontal shell divider. Compatibility mode keeps the exact
+  /// Nocterm divider (including modal double rules); ASCII mode renders the
+  /// skin's strict-ASCII rule instead.
+  Component _shellDivider(
+    AsciiChrome? chrome,
+    Color color, {
+    bool doubleRule = false,
+  }) {
+    if (chrome == null) {
+      return doubleRule
+          ? Divider(color: color, style: DividerStyle.double)
+          : Divider(color: color);
+    }
+    return chrome.horizontalRule(color: color);
   }
 
   void _goToPage(int index) {
@@ -354,6 +469,7 @@ class _PaginatedFormState extends State<PaginatedForm> {
               child: LayoutBuilder(
                 builder: (context, constraints) {
                   final theme = TuiTheme.of(context);
+                  final chrome = AsciiChrome.maybeOf(context);
                   final boundedHeight = constraints.maxHeight.isFinite;
                   final width = _activeSet.width ?? component.width;
                   final formWidth = width.resolve(constraints.maxWidth);
@@ -364,6 +480,7 @@ class _PaginatedFormState extends State<PaginatedForm> {
                       height: boundedHeight ? constraints.maxHeight : null,
                       child: _buildStructure(
                         theme,
+                        chrome,
                         width: formWidth,
                         boundedHeight: boundedHeight,
                       ),
@@ -379,73 +496,114 @@ class _PaginatedFormState extends State<PaginatedForm> {
   }
 
   Component _buildStructure(
-    TuiThemeData theme, {
+    TuiThemeData theme,
+    AsciiChrome? chrome, {
     required double width,
     required bool boundedHeight,
   }) {
     return switch (_activeSet.structureTheme as PaginatedFormStructureTheme? ??
         component.structureTheme) {
-      PaginatedFormStructureTheme.cardShell => _cardShell(theme, boundedHeight),
-      PaginatedFormStructureTheme.minimal => _minimal(theme, boundedHeight),
+      PaginatedFormStructureTheme.cardShell => _cardShell(
+        theme,
+        chrome,
+        boundedHeight,
+      ),
+      PaginatedFormStructureTheme.minimal => _minimal(
+        theme,
+        chrome,
+        boundedHeight,
+      ),
       PaginatedFormStructureTheme.summaryAside => _summaryAside(
         theme,
+        chrome,
         width,
         boundedHeight,
       ),
       PaginatedFormStructureTheme.stepperHeader => _stepperHeader(
         theme,
+        chrome,
         boundedHeight,
       ),
       PaginatedFormStructureTheme.modalFrame => _modalFrame(
         theme,
+        chrome,
         boundedHeight,
       ),
       PaginatedFormStructureTheme.inverseBands => _inverseBands(
         theme,
+        chrome,
         boundedHeight,
       ),
     };
   }
 
-  Component _cardShell(TuiThemeData theme, bool boundedHeight) {
+  /// Whether [chrome] selects a treatment whose paginated step presentation
+  /// replaces the summary-aside step list. Step Rail carries the steps in
+  /// its rail and Breadcrumb Wizard carries them in its readout, so the
+  /// aside list would only repeat them.
+  bool _asideStepsSuppressed(AsciiChrome chrome) {
+    return switch (_treatment(chrome)) {
+      AsciiShellTreatment.stepRail ||
+      AsciiShellTreatment.breadcrumbWizard => true,
+      _ => false,
+    };
+  }
+
+  Component _cardShell(
+    TuiThemeData theme,
+    AsciiChrome? chrome,
+    bool boundedHeight,
+  ) {
+    final content = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 1),
+        _header(theme, chrome),
+        const SizedBox(height: 1),
+        _bodyArea(theme, chrome, boundedHeight),
+        _shellDivider(chrome, theme.outlineVariant),
+        _actionsRow(MainAxisAlignment.end),
+        const SizedBox(height: 1),
+      ],
+    );
     return Padding(
       padding: const EdgeInsets.all(1),
-      child: Container(
-        decoration: BoxDecoration(
-          color: theme.surface,
-          border: BoxBorder.all(
-            color: theme.outline,
-            style: BoxBorderStyle.rounded,
-          ),
-        ),
-        padding: const EdgeInsets.symmetric(horizontal: 2),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const SizedBox(height: 1),
-            _header(theme),
-            const SizedBox(height: 1),
-            _bodyArea(boundedHeight),
-            Divider(color: theme.outlineVariant),
-            _actionsRow(MainAxisAlignment.end),
-            const SizedBox(height: 1),
-          ],
-        ),
-      ),
+      child: chrome == null
+          ? Container(
+              decoration: BoxDecoration(
+                color: theme.surface,
+                border: BoxBorder.all(
+                  color: theme.outline,
+                  style: BoxBorderStyle.rounded,
+                ),
+              ),
+              padding: const EdgeInsets.symmetric(horizontal: 2),
+              child: content,
+            )
+          : chrome.shellFrame(
+              color: theme.outline,
+              backgroundColor: theme.surface,
+              padding: const EdgeInsets.symmetric(horizontal: 2),
+              child: content,
+            ),
     );
   }
 
-  Component _minimal(TuiThemeData theme, bool boundedHeight) {
+  Component _minimal(
+    TuiThemeData theme,
+    AsciiChrome? chrome,
+    bool boundedHeight,
+  ) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 2),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const SizedBox(height: 1),
-          _header(theme),
-          Divider(color: theme.outline),
-          _bodyArea(boundedHeight),
-          Divider(color: theme.outline),
+          _header(theme, chrome),
+          _shellDivider(chrome, theme.outline),
+          _bodyArea(theme, chrome, boundedHeight),
+          _shellDivider(chrome, theme.outline),
           if (component.layout.actionAlignment case final alignment?)
             _actionsRow(alignment, surface: FormActionSurface.canvas)
           else
@@ -463,18 +621,19 @@ class _PaginatedFormState extends State<PaginatedForm> {
 
   Component _summaryAside(
     TuiThemeData theme,
+    AsciiChrome? chrome,
     double width,
     bool boundedHeight,
   ) {
-    final body = _summaryBody(theme, width, boundedHeight);
+    final body = _summaryBody(theme, chrome, width, boundedHeight);
     return Column(
       children: [
         Padding(
           padding: const EdgeInsets.only(left: 2, top: 1, bottom: 1),
-          child: _header(theme),
+          child: _header(theme, chrome),
         ),
         if (boundedHeight) Expanded(child: body) else body,
-        Divider(color: theme.outlineVariant),
+        _shellDivider(chrome, theme.outlineVariant),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 2),
           child: _actionsRow(
@@ -486,52 +645,139 @@ class _PaginatedFormState extends State<PaginatedForm> {
     );
   }
 
-  Component _summaryBody(TuiThemeData theme, double width, bool boundedHeight) {
+  Component _summaryBody(
+    TuiThemeData theme,
+    AsciiChrome? chrome,
+    double width,
+    bool boundedHeight,
+  ) {
     final asideWidth = width < 64 ? 18.0 : 24.0;
+    final asideContent = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 1),
+        Text(
+          'PROGRESS',
+          style: TextStyle(
+            color: theme.secondary,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        Text(
+          _progressText(chrome),
+          style: TextStyle(color: theme.secondary),
+        ),
+        const SizedBox(height: 1),
+        if (chrome == null || !_asideStepsSuppressed(chrome))
+          ..._asideStepRows(theme, chrome),
+        const SizedBox(height: 1),
+      ],
+    );
     return Row(
       crossAxisAlignment: boundedHeight
           ? CrossAxisAlignment.stretch
           : CrossAxisAlignment.start,
       children: [
-        Expanded(flex: 7, child: _pagesContent(boundedHeight)),
+        Expanded(
+          flex: 7,
+          child: _pagesContent(boundedHeight, theme: theme, chrome: chrome),
+        ),
         const SizedBox(width: 1),
         SizedBox(
           width: asideWidth,
-          child: Container(
-            decoration: BoxDecoration(
-              color: theme.surface,
-              border: BoxBorder.all(
-                color: theme.outlineVariant,
-                style: BoxBorderStyle.rounded,
-              ),
-            ),
-            padding: const EdgeInsets.symmetric(horizontal: 1),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const SizedBox(height: 1),
-                Text(
-                  'PROGRESS',
-                  style: TextStyle(
-                    color: theme.secondary,
-                    fontWeight: FontWeight.bold,
+          child: chrome == null
+              ? Container(
+                  decoration: BoxDecoration(
+                    color: theme.surface,
+                    border: BoxBorder.all(
+                      color: theme.outlineVariant,
+                      style: BoxBorderStyle.rounded,
+                    ),
                   ),
+                  padding: const EdgeInsets.symmetric(horizontal: 1),
+                  child: asideContent,
+                )
+              : chrome.shellFrame(
+                  color: theme.outlineVariant,
+                  backgroundColor: theme.surface,
+                  padding: const EdgeInsets.symmetric(horizontal: 1),
+                  child: asideContent,
                 ),
-                Text(_progressText, style: TextStyle(color: theme.secondary)),
-                const SizedBox(height: 1),
-                for (var i = 0; i < _names.length; i++)
-                  _summaryStep(theme, i, _names[i]),
-                const SizedBox(height: 1),
-              ],
-            ),
-          ),
         ),
         const SizedBox(width: 1),
       ],
     );
   }
 
-  Component _stepperHeader(TuiThemeData theme, bool boundedHeight) {
+  /// The step-position content of the stepper header's node row.
+  ///
+  /// Compatibility mode keeps the rounded Unicode nodes and em-dash
+  /// connector. In ASCII mode the nodes use strict-ASCII frames and
+  /// connectors. Treatments that own paginated progress or navigation
+  /// replace the node row on the same surface; Step Rail suppresses it
+  /// because the rail already carries step position beside the body.
+  List<Component> _stepperSlotChildren(
+    TuiThemeData theme,
+    AsciiChrome? chrome,
+  ) {
+    if (chrome == null) {
+      return [
+        for (var i = 0; i < _names.length; i++) ...[
+          _stepperNode(theme, chrome, i, _names[i]),
+          if (i < _names.length - 1)
+            Text(' ─ ', style: TextStyle(color: theme.outline)),
+        ],
+      ];
+    }
+    switch (_treatment(chrome)) {
+      case AsciiShellTreatment.stepRail:
+        return const [];
+      case AsciiShellTreatment.breadcrumbWizard:
+        return [
+          Text(
+            _breadcrumbLine(chrome),
+            style: TextStyle(color: theme.secondary),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ];
+      case AsciiShellTreatment.milestoneLine:
+        return [
+          Text(
+            _milestoneLine(chrome),
+            style: TextStyle(color: theme.secondary),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ];
+      case AsciiShellTreatment.kanbanConsole:
+        return [
+          Text(
+            _kanbanLine(),
+            style: TextStyle(color: theme.secondary),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ];
+      default:
+        return [
+          for (var i = 0; i < _names.length; i++) ...[
+            _stepperNode(theme, chrome, i, _names[i]),
+            if (i < _names.length - 1)
+              Text(
+                ' ${chrome.skin.horizontalDivider} ',
+                style: TextStyle(color: theme.outline),
+              ),
+          ],
+        ];
+    }
+  }
+
+  Component _stepperHeader(
+    TuiThemeData theme,
+    AsciiChrome? chrome,
+    bool boundedHeight,
+  ) {
     return Column(
       children: [
         const SizedBox(height: 1),
@@ -540,13 +786,7 @@ class _PaginatedFormState extends State<PaginatedForm> {
             const Spacer(),
             Row(
               mainAxisSize: MainAxisSize.min,
-              children: [
-                for (var i = 0; i < _names.length; i++) ...[
-                  _stepperNode(theme, i, _names[i]),
-                  if (i < _names.length - 1)
-                    Text(' ─ ', style: TextStyle(color: theme.outline)),
-                ],
-              ],
+              children: _stepperSlotChildren(theme, chrome),
             ),
             Expanded(
               child: Row(
@@ -557,8 +797,8 @@ class _PaginatedFormState extends State<PaginatedForm> {
           ],
         ),
         const SizedBox(height: 1),
-        Divider(color: theme.outline),
-        _bodyArea(boundedHeight),
+        _shellDivider(chrome, theme.outline),
+        _bodyArea(theme, chrome, boundedHeight),
         Container(
           width: double.infinity,
           color: theme.surface,
@@ -569,7 +809,7 @@ class _PaginatedFormState extends State<PaginatedForm> {
                     _backAction(),
                     Expanded(
                       child: Text(
-                        _progressText,
+                        _progressText(chrome),
                         style: TextStyle(color: theme.secondary),
                         textAlign: TextAlign.center,
                         maxLines: 1,
@@ -581,7 +821,7 @@ class _PaginatedFormState extends State<PaginatedForm> {
               : _alignedActionsWithProgress(
                   component.layout.actionAlignment!,
                   Text(
-                    _progressText,
+                    _progressText(chrome),
                     style: TextStyle(color: theme.secondary),
                     textAlign: TextAlign.center,
                     maxLines: 1,
@@ -592,40 +832,70 @@ class _PaginatedFormState extends State<PaginatedForm> {
     );
   }
 
-  Component _modalFrame(TuiThemeData theme, bool boundedHeight) {
+  Component _modalFrame(
+    TuiThemeData theme,
+    AsciiChrome? chrome,
+    bool boundedHeight,
+  ) {
+    final content = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 1),
+        _header(theme, chrome),
+        _shellDivider(chrome, theme.outlineVariant, doubleRule: true),
+        _bodyArea(theme, chrome, boundedHeight),
+        _shellDivider(chrome, theme.outlineVariant, doubleRule: true),
+        _actionsRow(MainAxisAlignment.center),
+        const SizedBox(height: 1),
+      ],
+    );
+    final stepTitle = 'STEP ${_fieldSetIndex + 1}/${component.fieldSets.length}';
     return Padding(
       padding: const EdgeInsets.all(1),
-      child: Container(
-        decoration: BoxDecoration(
-          color: theme.surface,
-          border: BoxBorder.all(
-            color: theme.primary,
-            style: BoxBorderStyle.double,
-          ),
-          title: BorderTitle(
-            text: ' STEP ${_fieldSetIndex + 1}/${component.fieldSets.length} ',
-            alignment: TitleAlignment.center,
-            style: TextStyle(color: theme.primary, fontWeight: FontWeight.bold),
-          ),
-        ),
-        padding: const EdgeInsets.symmetric(horizontal: 3),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const SizedBox(height: 1),
-            _header(theme),
-            Divider(color: theme.outlineVariant, style: DividerStyle.double),
-            _bodyArea(boundedHeight),
-            Divider(color: theme.outlineVariant, style: DividerStyle.double),
-            _actionsRow(MainAxisAlignment.center),
-            const SizedBox(height: 1),
-          ],
-        ),
-      ),
+      child: chrome == null
+          ? Container(
+              decoration: BoxDecoration(
+                color: theme.surface,
+                border: BoxBorder.all(
+                  color: theme.primary,
+                  style: BoxBorderStyle.double,
+                ),
+                title: BorderTitle(
+                  text: ' $stepTitle ',
+                  alignment: TitleAlignment.center,
+                  style: TextStyle(
+                    color: theme.primary,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              padding: const EdgeInsets.symmetric(horizontal: 3),
+              child: content,
+            )
+          : chrome.shellFrame(
+              color: theme.primary,
+              backgroundColor: theme.surface,
+              padding: const EdgeInsets.symmetric(horizontal: 3),
+              // Night Owl brands this existing frame-title surface only;
+              // every other treatment keeps the honest positional title.
+              title: _treatment(chrome) == AsciiShellTreatment.nightOwl
+                  ? '(o o) NOCTUA'
+                  : stepTitle,
+              titleAlignment: TitleAlignment.center,
+              titleStyle: TextStyle(
+                color: theme.primary,
+                fontWeight: FontWeight.bold,
+              ),
+              child: content,
+            ),
     );
   }
 
-  Component _inverseBands(TuiThemeData theme, bool boundedHeight) {
+  Component _inverseBands(
+    TuiThemeData theme,
+    AsciiChrome? chrome,
+    bool boundedHeight,
+  ) {
     return Column(
       children: [
         Container(
@@ -636,7 +906,7 @@ class _PaginatedFormState extends State<PaginatedForm> {
             children: [
               Expanded(
                 child: Text(
-                  _pageHeader,
+                  _headerText(chrome),
                   style: TextStyle(
                     color: theme.onPrimary,
                     backgroundColor: theme.primary,
@@ -651,7 +921,7 @@ class _PaginatedFormState extends State<PaginatedForm> {
             ],
           ),
         ),
-        _bodyArea(boundedHeight),
+        _bodyArea(theme, chrome, boundedHeight),
         Container(
           width: double.infinity,
           color: theme.surface,
@@ -661,7 +931,10 @@ class _PaginatedFormState extends State<PaginatedForm> {
                   children: [
                     _backAction(),
                     const Spacer(),
-                    Text(_progressText, style: TextStyle(color: theme.outline)),
+                    Text(
+                      _progressText(chrome),
+                      style: TextStyle(color: theme.outline),
+                    ),
                     const Spacer(),
                     _primaryAction(),
                   ],
@@ -669,7 +942,7 @@ class _PaginatedFormState extends State<PaginatedForm> {
               : _alignedActionsWithProgress(
                   component.layout.actionAlignment!,
                   Text(
-                    _progressText,
+                    _progressText(chrome),
                     style: TextStyle(color: theme.outline),
                     textAlign: TextAlign.center,
                     maxLines: 1,
@@ -681,10 +954,17 @@ class _PaginatedFormState extends State<PaginatedForm> {
   }
 
   Component _bodyArea(
+    TuiThemeData theme,
+    AsciiChrome? chrome,
     bool boundedHeight, {
     EdgeInsets padding = EdgeInsets.zero,
   }) {
-    final content = _pagesContent(boundedHeight, padding: padding);
+    final content = _pagesContent(
+      boundedHeight,
+      padding: padding,
+      theme: theme,
+      chrome: chrome,
+    );
     if (!boundedHeight) {
       return content;
     }
@@ -695,11 +975,145 @@ class _PaginatedFormState extends State<PaginatedForm> {
   /// [SingleForm]: no internal scrolling, so flex children such as
   /// [Spacer] or [Expanded] lay out exactly as they would in a single
   /// form, and oversized content is the host layout's responsibility.
+  ///
+  /// When the Step Rail shell treatment is active the pages column gains a
+  /// vertical progress rail on its leading edge. The rail is visual chrome
+  /// only: it does not register fields, capture keys, or change the
+  /// bounded-column contract of the body it sits beside.
   Component _pagesContent(
     bool boundedHeight, {
     EdgeInsets padding = EdgeInsets.zero,
+    TuiThemeData? theme,
+    AsciiChrome? chrome,
   }) {
-    return Padding(padding: padding, child: _pagesColumn(boundedHeight));
+    Component content = _pagesColumn(boundedHeight);
+    if (chrome != null &&
+        theme != null &&
+        _treatment(chrome) == AsciiShellTreatment.stepRail) {
+      content = Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: _railWidth(chrome),
+            child: _stepRail(theme, chrome),
+          ),
+          const SizedBox(width: 1),
+          Expanded(child: content),
+        ],
+      );
+    }
+    return Padding(padding: padding, child: content);
+  }
+
+  /// The width of the Step Rail column: wide enough for the longest
+  /// marker-number-name row, capped so narrow forms keep most of their
+  /// width for the body. Rows ellipsize rather than rewriting names.
+  double _railWidth(AsciiChrome chrome) {
+    final skin = chrome.skin;
+    final markerWidth = [
+      skin.stepDone.length,
+      skin.stepCurrent.length,
+      skin.stepUpcoming.length,
+    ].reduce((a, b) => a > b ? a : b);
+    final longestName = _names
+        .map((name) => name.length)
+        .fold(0, (a, b) => a > b ? a : b);
+    final natural = markerWidth + 1 + '${_names.length}'.length + 1 + longestName;
+    final capped = natural > 24 ? 24 : natural;
+    return (capped < 8 ? 8 : capped).toDouble();
+  }
+
+  /// The Step Rail progress column: one row per field set with the skin's
+  /// done/current/upcoming step markers and ambient-role state colors.
+  Component _stepRail(TuiThemeData theme, AsciiChrome chrome) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (var i = 0; i < _names.length; i++) _railStep(theme, chrome, i),
+      ],
+    );
+  }
+
+  Component _railStep(TuiThemeData theme, AsciiChrome chrome, int index) {
+    final active = index == _fieldSetIndex;
+    final complete = index < _fieldSetIndex;
+    final skin = chrome.skin;
+    final marker = active
+        ? skin.stepCurrent
+        : complete
+        ? skin.stepDone
+        : skin.stepUpcoming;
+    return Text(
+      '$marker ${index + 1} ${_names[index]}',
+      style: TextStyle(
+        color: active
+            ? theme.primary
+            : complete
+            ? theme.success
+            : theme.outline,
+        fontWeight: active ? FontWeight.bold : FontWeight.normal,
+      ),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+    );
+  }
+
+  /// The vertical Kanban board rows used inside the summary aside when the
+  /// Kanban Console treatment is active. Stage names are Noctua-owned
+  /// chrome; card names are user-supplied field set names preserved exactly.
+  List<Component> _kanbanAsideRows(TuiThemeData theme, AsciiChrome chrome) {
+    List<Component> stageRows(
+      String label,
+      Iterable<String> cards,
+      Color cardColor, {
+      bool bold = false,
+    }) {
+      return [
+        Text(
+          '$label:',
+          style: TextStyle(
+            color: theme.secondary,
+            fontWeight: FontWeight.bold,
+          ),
+          maxLines: 1,
+        ),
+        for (final card in cards)
+          Text(
+            '  [ $card ]',
+            style: TextStyle(
+              color: cardColor,
+              fontWeight: bold ? FontWeight.bold : FontWeight.normal,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+      ];
+    }
+
+    return [
+      ...stageRows('TODO', _names.skip(_fieldSetIndex + 1), theme.outline),
+      ...stageRows(
+        'DOING',
+        <String>[_names[_fieldSetIndex]],
+        theme.primary,
+        bold: true,
+      ),
+      ...stageRows('DONE', _names.take(_fieldSetIndex), theme.success),
+    ];
+  }
+
+  /// The per-step rows of the summary aside: Kanban Console replaces them
+  /// with its vertical board; every other scoped presentation keeps the
+  /// ordinary step rows with skin-driven or compatibility markers.
+  List<Component> _asideStepRows(TuiThemeData theme, AsciiChrome? chrome) {
+    if (chrome != null &&
+        _treatment(chrome) == AsciiShellTreatment.kanbanConsole) {
+      return _kanbanAsideRows(theme, chrome);
+    }
+    return [
+      for (var i = 0; i < _names.length; i++)
+        _summaryStep(theme, chrome, i, _names[i]),
+    ];
   }
 
   Component _pagesColumn(bool boundedHeight) {
@@ -751,12 +1165,12 @@ class _PaginatedFormState extends State<PaginatedForm> {
     );
   }
 
-  Component _header(TuiThemeData theme) {
+  Component _header(TuiThemeData theme, AsciiChrome? chrome) {
     return Row(
       children: [
         Expanded(
           child: Text(
-            _pageHeader,
+            _headerText(chrome),
             style: TextStyle(
               color: theme.secondary,
               fontWeight: FontWeight.bold,
@@ -771,14 +1185,26 @@ class _PaginatedFormState extends State<PaginatedForm> {
     );
   }
 
-  Component _summaryStep(TuiThemeData theme, int index, String name) {
+  Component _summaryStep(
+    TuiThemeData theme,
+    AsciiChrome? chrome,
+    int index,
+    String name,
+  ) {
     final active = index == _fieldSetIndex;
     final complete = index < _fieldSetIndex;
-    final marker = active
-        ? '●'
+    final skin = chrome?.skin;
+    final marker = skin == null
+        ? active
+              ? '●'
+              : complete
+              ? '✓'
+              : '○'
+        : active
+        ? skin.stepCurrent
         : complete
-        ? '✓'
-        : '○';
+        ? skin.stepDone
+        : skin.stepUpcoming;
     return Text(
       '$marker $name',
       style: TextStyle(
@@ -794,7 +1220,12 @@ class _PaginatedFormState extends State<PaginatedForm> {
     );
   }
 
-  Component _stepperNode(TuiThemeData theme, int index, String name) {
+  Component _stepperNode(
+    TuiThemeData theme,
+    AsciiChrome? chrome,
+    int index,
+    String name,
+  ) {
     final active = index == _fieldSetIndex;
     final complete = index < _fieldSetIndex;
     final color = active
@@ -802,6 +1233,23 @@ class _PaginatedFormState extends State<PaginatedForm> {
         : complete
         ? theme.success
         : theme.outline;
+    if (chrome != null) {
+      return chrome.shellFrame(
+        color: color,
+        backgroundColor: active ? theme.primary : theme.surface,
+        padding: const EdgeInsets.symmetric(horizontal: 1),
+        child: Text(
+          '${index + 1} $name',
+          style: TextStyle(
+            color: active ? theme.onPrimary : color,
+            backgroundColor: active ? theme.primary : null,
+            fontWeight: active ? FontWeight.bold : FontWeight.normal,
+          ),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+      );
+    }
     return Container(
       decoration: BoxDecoration(
         color: active ? theme.primary : theme.surface,
