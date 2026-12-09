@@ -1,0 +1,55 @@
+---
+title: Noctua documentation
+description: Conceptual documentation for Noctua terminal field components and form composition.
+template: splash
+hero:
+  tagline: Understand terminal forms as a composition of state-owning fields, deliberate navigation models, and application-owned decisions.
+  image:
+    file: ../../assets/noctua-terminal.svg
+    alt: Noctua terminal mark
+  actions:
+    - text: Install Noctua
+      link: /getting-started/installation/
+      icon: right-arrow
+    - text: Understand the forms
+      link: /explanation/forms/
+      icon: right-arrow
+      variant: minimal
+---
+
+import { Card, CardGrid, LinkCard } from '@astrojs/starlight/components';
+
+<CardGrid stagger>
+	<Card title="Forms have a point of view">
+		Fields own their answers; forms arrange those fields and decide what navigation means; applications decide whether submitted answers are acceptable.
+	</Card>
+	<Card title="Three forms, three mental models">
+		`SingleForm` keeps everything together, `PaginatedForm` preserves progress through a fixed sequence, and `RotatingForm` treats named bodies as independent work.
+	</Card>
+	<Card title="Fields are small state machines">
+		Every field owns the messy details of editing: partial text, highlighted options, blank answers, selection order, filesystem browsing, and color parsing.
+	</Card>
+	<Card title="Validation stays with the application">
+		Noctua emits fixed label-keyed answers. Your application decides what those answers mean, whether they are valid, and what side effects should happen next.
+	</Card>
+</CardGrid>
+
+## The learning path
+
+<CardGrid>
+	<LinkCard
+		title="1. Install the library"
+		href="/getting-started/installation/"
+		description="Add Noctua to a Dart terminal application and import the form library."
+	/>
+	<LinkCard
+		title="2. Understand the three forms"
+		href="/explanation/forms/"
+		description="Learn what SingleForm, PaginatedForm, and RotatingForm are for — and why they are not interchangeable."
+	/>
+	<LinkCard
+		title="3. Understand the fields"
+		href="/explanation/fields/"
+		description="Learn how field components represent answers and why different input families expose different editing models."
+	/>
+</CardGrid>

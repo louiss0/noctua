@@ -1,0 +1,56 @@
+---
+title: Install Noctua
+description: Add Noctua to a Dart terminal application.
+---
+
+Noctua is a Dart package for terminal applications built with [Nocterm](https://pub.dev/packages/nocterm). It is currently installed from the GitHub repository rather than from pub.dev.
+
+## Add the dependency
+
+Add Noctua to `pubspec.yaml`:
+
+```yaml
+dependencies:
+  noctua:
+    git:
+      url: https://github.com/louiss0/noctua.git
+```
+
+Then resolve dependencies:
+
+```sh
+dart pub get
+```
+
+## Import the library
+
+```dart
+import 'package:nocterm/nocterm.dart';
+import 'package:noctua/noctua.dart';
+```
+
+Use `package:noctua/noctua.dart` for fields, forms, presentation helpers, and submission workflow types. Use the separate themes library only when selecting one of Noctua's ambient color themes:
+
+```dart
+import 'package:noctua/themes.dart';
+```
+
+A Noctua form runs inside a normal Nocterm application:
+
+```dart
+Future<void> main() async {
+  await runApp(
+    NoctermApp(
+      title: 'Example form',
+      child: SingleForm(
+        onSubmit: (values) {},
+        children: const [
+          TextInput(label: 'name'),
+        ],
+      ),
+    ),
+  );
+}
+```
+
+Once the dependency is in place, the important question is which form model matches the user's work. Continue with [why forms exist](/explanation/forms/).
