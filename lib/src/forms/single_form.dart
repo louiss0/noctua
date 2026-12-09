@@ -1,5 +1,7 @@
 import 'package:nocterm/nocterm.dart';
 
+import '../ascii/ascii_chrome.dart';
+import '../ascii/ascii_treatments.dart';
 import '../core/form_action.dart';
 import '../core/form_controller.dart';
 import '../core/form_field.dart';
@@ -169,6 +171,13 @@ class SingleForm extends StatefulComponent {
 }
 
 class _SingleFormState extends State<SingleForm> {
+  /// Restrained Night Owl brand chrome for existing title/header surfaces.
+  ///
+  /// The branding is Noctua-owned strict-ASCII chrome. It is only placed on
+  /// title or header surfaces that already exist in the structural
+  /// arrangement; it never creates a new title surface.
+  static const String _nightOwlBranding = '(o o) NOCTUA';
+
   late final FormController _controller =
       component.controller ?? FormController();
 
@@ -212,6 +221,7 @@ class _SingleFormState extends State<SingleForm> {
     required FormActionSurface surface,
     bool onAccentBand = false,
     bool includeTitle = true,
+    bool nightOwl = false,
   }) {
     final foreground = onAccentBand
         ? theme.onPrimary
@@ -221,6 +231,18 @@ class _SingleFormState extends State<SingleForm> {
     final title = includeTitle ? component.title : null;
     return Row(
       children: [
+        if (nightOwl) ...[
+          Text(
+            _nightOwlBranding,
+            style: TextStyle(
+              color: foreground,
+              backgroundColor: onAccentBand ? theme.primary : null,
+              fontWeight: FontWeight.bold,
+            ),
+            maxLines: 1,
+          ),
+          const SizedBox(width: 1),
+        ],
         if (title != null)
           Expanded(
             child: Text(
@@ -255,59 +277,127 @@ class _SingleFormState extends State<SingleForm> {
     );
   }
 
-  Component _minimal(TuiThemeData theme, bool boundedHeight) {
+  Component _minimal(
+    TuiThemeData theme,
+    bool boundedHeight,
+    AsciiChrome? ascii,
+    bool nightOwl,
+  ) {
+    final Component topRule = ascii == null
+        ? Divider(color: theme.outline)
+        : ascii.horizontalRule(color: theme.outline);
+    final Component bottomRule = ascii == null
+        ? Divider(color: theme.outline)
+        : ascii.horizontalRule(color: theme.outline);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 2),
-          child: _titleBar(theme, surface: FormActionSurface.canvas),
+          child: _titleBar(
+            theme,
+            surface: FormActionSurface.canvas,
+            nightOwl: nightOwl,
+          ),
         ),
-        Divider(color: theme.outline),
+        topRule,
         _bodyArea(
           boundedHeight,
           trailing: _submitRegion(FormActionSurface.canvas),
         ),
-        Divider(color: theme.outline),
+        bottomRule,
       ],
     );
   }
 
-  Component _cardShell(TuiThemeData theme, bool boundedHeight) {
-    return Padding(
-      padding: const EdgeInsets.all(1),
-      child: Container(
-        decoration: BoxDecoration(
-          color: theme.surface,
-          border: BoxBorder.all(
-            color: theme.outline,
-            style: BoxBorderStyle.rounded,
-          ),
+  Component _cardShell(
+    TuiThemeData theme,
+    bool boundedHeight,
+    AsciiChrome? ascii,
+    bool nightOwl,
+  ) {
+    final Component topRule = ascii == null
+        ? Divider(color: theme.outlineVariant)
+        : ascii.horizontalRule(color: theme.outlineVariant);
+    final Component bottomRule = ascii == null
+        ? Divider(color: theme.outlineVariant)
+        : ascii.horizontalRule(color: theme.outlineVariant);
+    final inner = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 1),
+        _titleBar(
+          theme,
+          surface: FormActionSurface.surface,
+          nightOwl: nightOwl,
         ),
-        padding: const EdgeInsets.symmetric(horizontal: 2),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const SizedBox(height: 1),
-            _titleBar(theme, surface: FormActionSurface.surface),
-            Divider(color: theme.outlineVariant),
-            _bodyArea(
-              boundedHeight,
-              trailing: _submitRegion(FormActionSurface.surface),
-            ),
-            Divider(color: theme.outlineVariant),
-            const SizedBox(height: 1),
-          ],
+        topRule,
+        _bodyArea(
+          boundedHeight,
+          trailing: _submitRegion(FormActionSurface.surface),
         ),
-      ),
+        bottomRule,
+        const SizedBox(height: 1),
+      ],
     );
+    final Component framed = ascii == null
+        ? Container(
+            decoration: BoxDecoration(
+              color: theme.surface,
+              border: BoxBorder.all(
+                color: theme.outline,
+                style: BoxBorderStyle.rounded,
+              ),
+            ),
+            padding: const EdgeInsets.symmetric(horizontal: 2),
+            child: inner,
+          )
+        : ascii.shellFrame(
+            color: theme.outline,
+            backgroundColor: theme.surface,
+            padding: const EdgeInsets.symmetric(horizontal: 2),
+            child: inner,
+          );
+    return Padding(padding: const EdgeInsets.all(1), child: framed);
   }
 
-  Component _modalFrame(TuiThemeData theme, bool boundedHeight) {
+  Component _modalFrame(
+    TuiThemeData theme,
+    bool boundedHeight,
+    AsciiChrome? ascii,
+    bool nightOwl,
+  ) {
     final title = component.title;
-    return Padding(
-      padding: const EdgeInsets.all(1),
-      child: Container(
+    final Component topRule = ascii == null
+        ? Divider(color: theme.outlineVariant, style: DividerStyle.double)
+        : ascii.horizontalRule(color: theme.outlineVariant);
+    final Component bottomRule = ascii == null
+        ? Divider(color: theme.outlineVariant, style: DividerStyle.double)
+        : ascii.horizontalRule(color: theme.outlineVariant);
+    final inner = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 1),
+        _titleBar(
+          theme,
+          surface: FormActionSurface.surface,
+          includeTitle: false,
+        ),
+        topRule,
+        _bodyArea(
+          boundedHeight,
+          trailing: _submitRegion(
+            FormActionSurface.surface,
+            defaultAlignment: MainAxisAlignment.center,
+          ),
+        ),
+        bottomRule,
+        const SizedBox(height: 1),
+      ],
+    );
+    final Component framed;
+    if (ascii == null) {
+      framed = Container(
         decoration: BoxDecoration(
           color: theme.surface,
           border: BoxBorder.all(
@@ -326,32 +416,40 @@ class _SingleFormState extends State<SingleForm> {
                 ),
         ),
         padding: const EdgeInsets.symmetric(horizontal: 3),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const SizedBox(height: 1),
-            _titleBar(
-              theme,
-              surface: FormActionSurface.surface,
-              includeTitle: false,
-            ),
-            Divider(color: theme.outlineVariant, style: DividerStyle.double),
-            _bodyArea(
-              boundedHeight,
-              trailing: _submitRegion(
-                FormActionSurface.surface,
-                defaultAlignment: MainAxisAlignment.center,
-              ),
-            ),
-            Divider(color: theme.outlineVariant, style: DividerStyle.double),
-            const SizedBox(height: 1),
-          ],
+        child: inner,
+      );
+    } else {
+      // The modal frame's border is the arrangement's existing title
+      // surface. Night Owl brands that surface without displacing the
+      // user-supplied title; it never creates a new title surface.
+      final frameTitle = nightOwl
+          ? title == null
+                ? _nightOwlBranding
+                : '$_nightOwlBranding $title'
+          : title;
+      framed = ascii.shellFrame(
+        emphasized: true,
+        color: theme.primary,
+        backgroundColor: theme.surface,
+        padding: const EdgeInsets.symmetric(horizontal: 3),
+        title: frameTitle,
+        titleAlignment: TitleAlignment.center,
+        titleStyle: TextStyle(
+          color: theme.primary,
+          fontWeight: FontWeight.bold,
         ),
-      ),
-    );
+        child: inner,
+      );
+    }
+    return Padding(padding: const EdgeInsets.all(1), child: framed);
   }
 
-  Component _inverseBands(TuiThemeData theme, bool boundedHeight) {
+  Component _inverseBands(
+    TuiThemeData theme,
+    bool boundedHeight,
+    AsciiChrome? ascii,
+    bool nightOwl,
+  ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -363,6 +461,7 @@ class _SingleFormState extends State<SingleForm> {
             theme,
             surface: FormActionSurface.surface,
             onAccentBand: true,
+            nightOwl: nightOwl,
           ),
         ),
         _bodyArea(boundedHeight),
@@ -376,14 +475,41 @@ class _SingleFormState extends State<SingleForm> {
     );
   }
 
-  Component _buildStructure(TuiThemeData theme, bool boundedHeight) {
+  Component _buildStructure(
+    TuiThemeData theme,
+    bool boundedHeight,
+    AsciiChrome? ascii,
+  ) {
+    // Night Owl is the only shell treatment with an honest surface in a
+    // single form: the existing title/header chrome. Treatments requiring
+    // pagination, rotation, review, validation, or submission surfaces fall
+    // back to ordinary skin-driven shell chrome.
+    final nightOwl =
+        ascii?.profile.shellTreatment == AsciiShellTreatment.nightOwl;
     return switch (component.structureTheme) {
-      SingleFormStructureTheme.minimal => _minimal(theme, boundedHeight),
-      SingleFormStructureTheme.cardShell => _cardShell(theme, boundedHeight),
-      SingleFormStructureTheme.modalFrame => _modalFrame(theme, boundedHeight),
+      SingleFormStructureTheme.minimal => _minimal(
+        theme,
+        boundedHeight,
+        ascii,
+        nightOwl,
+      ),
+      SingleFormStructureTheme.cardShell => _cardShell(
+        theme,
+        boundedHeight,
+        ascii,
+        nightOwl,
+      ),
+      SingleFormStructureTheme.modalFrame => _modalFrame(
+        theme,
+        boundedHeight,
+        ascii,
+        nightOwl,
+      ),
       SingleFormStructureTheme.inverseBands => _inverseBands(
         theme,
         boundedHeight,
+        ascii,
+        nightOwl,
       ),
     };
   }
@@ -411,6 +537,7 @@ class _SingleFormState extends State<SingleForm> {
               child: LayoutBuilder(
                 builder: (context, constraints) {
                   final theme = TuiTheme.of(context);
+                  final ascii = AsciiChrome.maybeOf(context);
                   final boundedHeight = constraints.maxHeight.isFinite;
                   final formWidth = component.width.resolve(
                     constraints.maxWidth,
@@ -420,7 +547,7 @@ class _SingleFormState extends State<SingleForm> {
                     child: SizedBox(
                       width: formWidth,
                       height: boundedHeight ? constraints.maxHeight : null,
-                      child: _buildStructure(theme, boundedHeight),
+                      child: _buildStructure(theme, boundedHeight, ascii),
                     ),
                   );
                 },
