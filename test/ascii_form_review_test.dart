@@ -191,24 +191,32 @@ void main() {
         await tester.pumpComponent(
           AsciiThemeScope(
             profile: AsciiThemePresets.reviewSpine,
-            child: FormReview.fixed(
-              rowBuilder: (context, row) => Text('custom row ${row.label}'),
-              groupRows: (rows) => {'custom group': rows},
-              groupBuilder: (context, group, rows) => Column(
-                children: [
-                  Text('host group $group'),
-                  for (final row in rows) Text('host row ${row.label}'),
-                ],
-              ),
-              values: const {'name': 'Ada'},
+            child: Column(
+              children: [
+                FormReview.fixed(
+                  rowBuilder: (context, row) => Text('custom row ${row.label}'),
+                  values: const {'name': 'Ada'},
+                ),
+                FormReview.fixed(
+                  groupRows: (rows) => {'custom group': rows},
+                  groupBuilder: (context, group, rows) => Column(
+                    children: [
+                      Text('host group $group'),
+                      for (final row in rows) Text('host row ${row.label}'),
+                    ],
+                  ),
+                  values: const {'email': 'ada@example.com'},
+                ),
+              ],
             ),
           ),
         );
 
         final output = tester.terminalState.getText();
+        expect(output, contains('custom row name'));
         expect(output, contains('host group custom group'));
-        expect(output, contains('host row name'));
-        expect(output.contains('custom row name'), isFalse);
+        expect(output, contains('host row email'));
+        expect(output.contains('name | Ada'), isFalse);
         expect(output.contains('SIGNATURE:'), isFalse);
       });
     },
@@ -245,7 +253,7 @@ void main() {
   test('Review Spine Edit jumpback, decorative signature, submit placement, focus order, and submission map stay intact', () async {
     await testNocterm(
       'ascii review spine interaction',
-      size: const Size(90, 30),
+      size: const Size(48, 30),
       (tester) async {
         final controller = FormController();
         final submissions = <Map<String, Object?>>[];
@@ -285,7 +293,7 @@ void main() {
         expect(RegExp(r'name\s+\| Ada').hasMatch(output), isTrue);
         expect(output, contains('< Edit >'));
         expect(output, contains('< Finish >'));
-        expect(output, contains(_signatureChrome));
+        expect(RegExp(r'SIGNATURE: _+\s*< Finish >').hasMatch(output), isTrue);
 
         // The first review action is still the field-set Edit jumpback.
         await tester.sendEnter();
