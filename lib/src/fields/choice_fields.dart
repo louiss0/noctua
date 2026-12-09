@@ -1,5 +1,7 @@
 import 'package:nocterm/nocterm.dart';
 
+import '../ascii/ascii_chrome.dart';
+import '../ascii/ascii_treatments.dart';
 import '../core/field_shell.dart';
 import '../core/form_controller.dart';
 import '../core/form_field.dart';
@@ -249,27 +251,74 @@ class RadioListState<T> extends FormFieldState<RadioList<T>> {
   @override
   Component build(BuildContext context) {
     final theme = TuiTheme.of(context);
+    final ascii = AsciiChrome.maybeOf(context);
+    final descriptionSeparator = AsciiChrome.generatedText(
+      context,
+      compatibility: ' — ',
+      ascii: ' - ',
+    );
+    final selectedMarker = ascii == null ? '(•)' : ascii.skin.radioSelected;
+    final unselectedMarker = ascii == null ? '( )' : ascii.skin.radioUnselected;
+    final focusMarker = AsciiChrome.focusMarker(context);
+    final optionTexts = <String>[
+      for (var i = 0; i < component.options.length; i++)
+        '${_selection.value == component.options[i].value ? selectedMarker : unselectedMarker} '
+            '${_optionText(component.options[i], descriptionSeparator: descriptionSeparator)}',
+    ];
     final children = <Component>[
       for (var i = 0; i < component.options.length; i++)
         _optionLine(
           theme,
           isFocused && i == _selection.highlightedIndex,
-          '${_selection.value == component.options[i].value ? '(•)' : '( )'} '
-          '${_optionText(component.options[i])}',
+          optionTexts[i],
           disabled: component.options[i].disabled,
+          focusMarker: focusMarker,
         ),
     ];
+    final useRadioDial =
+        component.horizontal &&
+        ascii != null &&
+        ascii.profile.componentTreatments.contains(
+          AsciiComponentTreatment.radioDial,
+        ) &&
+        _selection.highlightedIndex >= 0;
+    final Component control;
+    if (useRadioDial) {
+      var tunerOffset = 0;
+      for (var i = 0; i < _selection.highlightedIndex; i++) {
+        tunerOffset += optionTexts[i].length + 3;
+      }
+      tunerOffset += (optionTexts[_selection.highlightedIndex].length + 2) ~/ 2;
+      control = Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(children: _spaced(children)),
+          Text(
+            '${' ' * tunerOffset}^',
+            style: TextStyle(color: theme.primary, fontWeight: FontWeight.bold),
+          ),
+        ],
+      );
+    } else {
+      control = component.horizontal
+          ? Row(children: _spaced(children))
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: children,
+            );
+    }
     return FieldShell(
       label: component.label,
       focused: isFocused,
       child: Focusable(
         focused: isFocused,
         onKeyEvent: _handleKey,
-        child: component.horizontal
-            ? Row(children: _spaced(children))
-            : Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: children,
+        child: ascii == null
+            ? control
+            : ascii.controlFrame(
+                focused: isFocused,
+                padding: const EdgeInsets.symmetric(horizontal: 1),
+                child: control,
               ),
       ),
     );
@@ -339,9 +388,11 @@ class CompactSingleSelect<T> extends StatefulFormField {
     required super.label,
     required List<ChoiceOption<T>> options,
     this.initialValue,
-    this.placeholder = 'Select…',
+    String? placeholder,
     super.standaloneFocused,
-  }) : options = _checkedOptions(options);
+  }) : options = _checkedOptions(options),
+       placeholder = placeholder ?? 'Select…',
+       usesDefaultPlaceholder = placeholder == null;
 
   /// The immutable configured options.
   final List<ChoiceOption<T>> options;
@@ -351,6 +402,11 @@ class CompactSingleSelect<T> extends StatefulFormField {
 
   /// Text shown while the control has no answer.
   final String placeholder;
+
+  /// Whether [placeholder] came from the library default rather than an
+  /// explicit host choice. ASCII theming may replace only the default's
+  /// punctuation; host-supplied placeholder text is always preserved.
+  final bool usesDefaultPlaceholder;
 
   @override
   State<CompactSingleSelect<T>> createState() => CompactSingleSelectState<T>();
@@ -458,39 +514,72 @@ class CompactSingleSelectState<T>
       _isExpanded = false;
     }
     final theme = TuiTheme.of(context);
+    final ascii = AsciiChrome.maybeOf(context);
+    final descriptionSeparator = AsciiChrome.generatedText(
+      context,
+      compatibility: ' — ',
+      ascii: ' - ',
+    );
     final selectedLabel = _selection.value == null
         ? null
         : _labelFor(component.options, _selection.value as T);
+    final placeholder = component.usesDefaultPlaceholder && ascii != null
+        ? 'Select${ascii.skin.ellipsis}'
+        : component.placeholder;
+    final openIndicator = ascii?.skin.selectOpen ?? '^';
+    final closedIndicator = ascii?.skin.selectClosed ?? 'v';
+    final selectedMarker = ascii == null ? '●' : ascii.skin.radioSelected;
+    final unselectedMarker = ascii == null ? '○' : ascii.skin.radioUnselected;
+    final useRadioDial =
+        ascii != null &&
+        ascii.profile.componentTreatments.contains(
+          AsciiComponentTreatment.radioDial,
+        );
+    // A compact select has no horizontal station arrangement, so Radio Dial
+    // is deliberately restrained here: the closed single-choice value carries
+    // the honest selected-radio marker, but no fake spatial tuner is added.
+    final closedValue = selectedLabel == null
+        ? placeholder
+        : useRadioDial
+        ? '$selectedMarker $selectedLabel'
+        : selectedLabel;
+    final control = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          '$closedValue ${_isExpanded ? openIndicator : closedIndicator}',
+          style: TextStyle(
+            color: isFocused ? theme.primary : theme.onSurface,
+            fontWeight: isFocused ? FontWeight.bold : FontWeight.normal,
+          ),
+          overflow: TextOverflow.ellipsis,
+          maxLines: 1,
+        ),
+        if (_isExpanded)
+          for (var i = 0; i < component.options.length; i++)
+            _optionLine(
+              theme,
+              i == _selection.highlightedIndex,
+              '${_selection.value == component.options[i].value ? selectedMarker : unselectedMarker} '
+              '${_optionText(component.options[i], descriptionSeparator: descriptionSeparator)}',
+              disabled: component.options[i].disabled,
+              focusMarker: AsciiChrome.focusMarker(context),
+            ),
+      ],
+    );
     return FieldShell(
       label: component.label,
       focused: isFocused,
       child: Focusable(
         focused: isFocused,
         onKeyEvent: _handleKey,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              '${selectedLabel ?? component.placeholder} '
-              '${_isExpanded ? '^' : 'v'}',
-              style: TextStyle(
-                color: isFocused ? theme.primary : theme.onSurface,
-                fontWeight: isFocused ? FontWeight.bold : FontWeight.normal,
+        child: ascii == null
+            ? control
+            : ascii.controlFrame(
+                focused: isFocused,
+                padding: const EdgeInsets.symmetric(horizontal: 1),
+                child: control,
               ),
-              overflow: TextOverflow.ellipsis,
-              maxLines: 1,
-            ),
-            if (_isExpanded)
-              for (var i = 0; i < component.options.length; i++)
-                _optionLine(
-                  theme,
-                  i == _selection.highlightedIndex,
-                  '${_selection.value == component.options[i].value ? '●' : '○'} '
-                  '${_optionText(component.options[i])}',
-                  disabled: component.options[i].disabled,
-                ),
-          ],
-        ),
       ),
     );
   }
@@ -693,37 +782,74 @@ class CheckboxGroupState<T> extends FormFieldState<CheckboxGroup<T>> {
   @override
   Component build(BuildContext context) {
     final theme = TuiTheme.of(context);
+    final ascii = AsciiChrome.maybeOf(context);
+    final descriptionSeparator = AsciiChrome.generatedText(
+      context,
+      compatibility: ' — ',
+      ascii: ' - ',
+    );
     final selected = _values ?? <T>[];
+    final checkedMarker = ascii?.skin.checkboxChecked ?? '[x]';
+    final uncheckedMarker = ascii?.skin.checkboxUnchecked ?? '[ ]';
+    final focusMarker = AsciiChrome.focusMarker(context);
     final children = <Component>[
       for (var i = 0; i < component.options.length; i++)
         _optionLine(
           theme,
           isFocused && i == _highlightedIndex,
-          '[${selected.contains(component.options[i].value) ? 'x' : ' '}] '
-          '${_optionText(component.options[i])}',
+          '${selected.contains(component.options[i].value) ? checkedMarker : uncheckedMarker} '
+          '${_optionText(component.options[i], descriptionSeparator: descriptionSeparator)}',
           disabled: component.options[i].disabled,
+          focusMarker: focusMarker,
         ),
     ];
+    final verticalOptions = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: children,
+    );
+    final useCheckboxMatrix =
+        ascii != null &&
+        !component.horizontal &&
+        ascii.profile.componentTreatments.contains(
+          AsciiComponentTreatment.checkboxMatrix,
+        ) &&
+        _isCheckboxMatrixSuitable(component.options);
+    final optionArrangement = component.horizontal
+        ? Row(children: _spaced(children))
+        : useCheckboxMatrix
+        ? _checkboxMatrix<T>(
+            ascii: ascii,
+            theme: theme,
+            options: component.options,
+            isSelected: selected.contains,
+            highlightedIndex: _highlightedIndex,
+            focusActive: isFocused,
+            descriptionSeparator: descriptionSeparator,
+            focusMarker: focusMarker,
+            fallback: verticalOptions,
+          )
+        : verticalOptions;
+    final control = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        optionArrangement,
+        if (_feedback != null)
+          Text(_feedback!, style: TextStyle(color: theme.error)),
+      ],
+    );
     return FieldShell(
       label: component.label,
       focused: isFocused,
       child: Focusable(
         focused: isFocused,
         onKeyEvent: _handleKey,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (component.horizontal)
-              Row(children: _spaced(children))
-            else
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: children,
+        child: ascii == null
+            ? control
+            : ascii.controlFrame(
+                focused: isFocused,
+                padding: const EdgeInsets.symmetric(horizontal: 1),
+                child: control,
               ),
-            if (_feedback != null)
-              Text(_feedback!, style: TextStyle(color: theme.error)),
-          ],
-        ),
       ),
     );
   }
@@ -809,11 +935,13 @@ class CompactMultiSelect<T> extends StatefulFormField {
     this.initialValues,
     int minSelections = 0,
     int? maxSelections,
-    this.placeholder = 'Select…',
+    String? placeholder,
     super.standaloneFocused,
   }) : options = _checkedOptions(options),
        minSelections = _checkedMinSelections(minSelections),
-       maxSelections = _checkedMaxSelections(minSelections, maxSelections);
+       maxSelections = _checkedMaxSelections(minSelections, maxSelections),
+       placeholder = placeholder ?? 'Select…',
+       usesDefaultPlaceholder = placeholder == null;
 
   /// The immutable configured options.
   final List<ChoiceOption<T>> options;
@@ -829,6 +957,11 @@ class CompactMultiSelect<T> extends StatefulFormField {
 
   /// Text shown while the control has no answer.
   final String placeholder;
+
+  /// Whether [placeholder] came from the library default rather than an
+  /// explicit host choice. ASCII theming may replace only the default's
+  /// punctuation; host-supplied placeholder text is always preserved.
+  final bool usesDefaultPlaceholder;
 
   @override
   State<CompactMultiSelect<T>> createState() => CompactMultiSelectState<T>();
@@ -974,47 +1107,95 @@ class CompactMultiSelectState<T> extends FormFieldState<CompactMultiSelect<T>> {
       _cancel();
     }
     final theme = TuiTheme.of(context);
+    final ascii = AsciiChrome.maybeOf(context);
+    final descriptionSeparator = AsciiChrome.generatedText(
+      context,
+      compatibility: ' — ',
+      ascii: ' - ',
+    );
+    final placeholder = component.usesDefaultPlaceholder && ascii != null
+        ? 'Select${ascii.skin.ellipsis}'
+        : component.placeholder;
     final summary = _values == null
-        ? component.placeholder
+        ? placeholder
         : _values!.isEmpty
         ? '(empty selection)'
         : _labelsFor(component.options, _values!).join(', ');
+    final openIndicator = ascii?.skin.selectOpen ?? '^';
+    final closedIndicator = ascii?.skin.selectClosed ?? 'v';
+    final checkedMarker = ascii?.skin.checkboxChecked ?? '[x]';
+    final uncheckedMarker = ascii?.skin.checkboxUnchecked ?? '[ ]';
+    final focusMarker = AsciiChrome.focusMarker(context);
+    final expandedChildren = <Component>[
+      for (var i = 0; i < component.options.length; i++)
+        _optionLine(
+          theme,
+          i == _highlightedIndex,
+          '${_temporaryValues.contains(component.options[i].value) ? checkedMarker : uncheckedMarker} '
+          '${_optionText(component.options[i], descriptionSeparator: descriptionSeparator)}',
+          disabled: component.options[i].disabled,
+          focusMarker: focusMarker,
+        ),
+    ];
+    final verticalExpandedOptions = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: expandedChildren,
+    );
+    final useCheckboxMatrix =
+        _isExpanded &&
+        ascii != null &&
+        ascii.profile.componentTreatments.contains(
+          AsciiComponentTreatment.checkboxMatrix,
+        ) &&
+        _isCheckboxMatrixSuitable(component.options);
+    final expandedOptionSurface = useCheckboxMatrix
+        ? _checkboxMatrix<T>(
+            ascii: ascii,
+            theme: theme,
+            options: component.options,
+            isSelected: _temporaryValues.contains,
+            highlightedIndex: _highlightedIndex,
+            focusActive: isFocused,
+            descriptionSeparator: descriptionSeparator,
+            focusMarker: focusMarker,
+            fallback: verticalExpandedOptions,
+          )
+        : verticalExpandedOptions;
+    final control = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          '$summary ${_isExpanded ? openIndicator : closedIndicator}',
+          style: TextStyle(
+            color: isFocused ? theme.primary : theme.onSurface,
+            fontWeight: isFocused ? FontWeight.bold : FontWeight.normal,
+          ),
+          overflow: TextOverflow.ellipsis,
+          maxLines: 1,
+        ),
+        if (_isExpanded) expandedOptionSurface,
+        if (_isExpanded)
+          Text(
+            ' Enter=done Escape=cancel',
+            style: TextStyle(color: theme.outline),
+          ),
+        if (_feedback != null)
+          Text(_feedback!, style: TextStyle(color: theme.error)),
+      ],
+    );
     return FieldShell(
       label: component.label,
       focused: isFocused,
       child: Focusable(
         focused: isFocused,
         onKeyEvent: _handleKey,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              '$summary ${_isExpanded ? '^' : 'v'}',
-              style: TextStyle(
-                color: isFocused ? theme.primary : theme.onSurface,
-                fontWeight: isFocused ? FontWeight.bold : FontWeight.normal,
+        child: ascii == null
+            ? control
+            : ascii.controlFrame(
+                focused: isFocused,
+                padding: const EdgeInsets.symmetric(horizontal: 1),
+                child: control,
               ),
-              overflow: TextOverflow.ellipsis,
-              maxLines: 1,
-            ),
-            if (_isExpanded)
-              for (var i = 0; i < component.options.length; i++)
-                _optionLine(
-                  theme,
-                  i == _highlightedIndex,
-                  '[${_temporaryValues.contains(component.options[i].value) ? 'x' : ' '}] '
-                  '${_optionText(component.options[i])}',
-                  disabled: component.options[i].disabled,
-                ),
-            if (_isExpanded)
-              Text(
-                ' Enter=done Escape=cancel',
-                style: TextStyle(color: theme.outline),
-              ),
-            if (_feedback != null)
-              Text(_feedback!, style: TextStyle(color: theme.error)),
-          ],
-        ),
       ),
     );
   }
@@ -1183,12 +1364,15 @@ int _nextEnabledIndex<T>(
   return current.clamp(-1, options.length - 1);
 }
 
-String _optionText<T>(ChoiceOption<T> option) {
+String _optionText<T>(
+  ChoiceOption<T> option, {
+  String descriptionSeparator = ' — ',
+}) {
   final description = option.description;
   final suffix = option.disabled ? ' (unavailable)' : '';
   return description == null
       ? '${option.label}$suffix'
-      : '${option.label} — $description$suffix';
+      : '${option.label}$descriptionSeparator$description$suffix';
 }
 
 String _labelFor<T>(List<ChoiceOption<T>> options, T value) {
@@ -1204,14 +1388,144 @@ List<String> _labelsFor<T>(List<ChoiceOption<T>> options, Iterable<T> values) {
   return [for (final value in values) _labelFor(options, value)];
 }
 
+bool _isCheckboxMatrixSuitable<T>(List<ChoiceOption<T>> options) {
+  if (options.length < 4) {
+    return false;
+  }
+  for (final option in options) {
+    // Descriptions make cells wide and uneven, while non-ASCII terminal-width
+    // semantics make fixed grid padding unreliable. Both cases honestly use
+    // the neutral ASCII row arrangement instead of a misleading matrix.
+    if (option.description != null ||
+        option.label.runes.any((rune) => rune < 0x20 || rune > 0x7e)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+Component _checkboxMatrix<T>({
+  required AsciiChrome ascii,
+  required TuiThemeData theme,
+  required List<ChoiceOption<T>> options,
+  required bool Function(T value) isSelected,
+  required int highlightedIndex,
+  required bool focusActive,
+  required String descriptionSeparator,
+  required String focusMarker,
+  required Component fallback,
+}) {
+  final frame = ascii.skin.controlFrame;
+  final cellTexts = <String>[
+    for (var i = 0; i < options.length; i++)
+      '${focusActive && i == highlightedIndex ? focusMarker : ' '} '
+          '${isSelected(options[i].value) ? ascii.skin.checkboxChecked : ascii.skin.checkboxUnchecked} '
+          '${_optionText(options[i], descriptionSeparator: descriptionSeparator)}',
+  ];
+  var maxTextWidth = 0;
+  for (final text in cellTexts) {
+    if (text.length > maxTextWidth) {
+      maxTextWidth = text.length;
+    }
+  }
+  final cellWidth = maxTextWidth + 2;
+
+  return LayoutBuilder(
+    builder: (context, constraints) {
+      final availableWidth = constraints.hasBoundedWidth
+          ? constraints.maxWidth.floor()
+          : cellWidth * 2 + 3;
+      var columns = ((availableWidth - 1) ~/ (cellWidth + 1)).clamp(1, 3);
+      if (columns > options.length) {
+        columns = options.length;
+      }
+      if (columns < 2) {
+        return fallback;
+      }
+      final rows = (options.length + columns - 1) ~/ columns;
+      columns = (options.length + rows - 1) ~/ rows;
+      if (columns < 2) {
+        return fallback;
+      }
+
+      String rule(String left, String junction, String right) {
+        return left +
+            List<String>.generate(
+              columns,
+              (_) => frame.horizontal * cellWidth,
+            ).join(junction) +
+            right;
+      }
+
+      final borderStyle = TextStyle(color: theme.outlineVariant);
+      final junction = frame.topLeft;
+      final topRule = rule(frame.topLeft, junction, frame.topRight);
+      final middleRule = rule(junction, junction, junction);
+      final bottomRule = rule(frame.bottomLeft, junction, frame.bottomRight);
+      final children = <Component>[Text(topRule, style: borderStyle)];
+
+      for (var row = 0; row < rows; row++) {
+        children.add(
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(frame.vertical, style: borderStyle),
+              for (var column = 0; column < columns; column++) ...[
+                () {
+                  final index = column * rows + row;
+                  final hasOption = index < options.length;
+                  final text = hasOption
+                      ? cellTexts[index].padRight(cellWidth)
+                      : ' ' * cellWidth;
+                  final disabled = hasOption && options[index].disabled;
+                  final highlighted =
+                      hasOption && focusActive && index == highlightedIndex;
+                  return SizedBox(
+                    width: cellWidth.toDouble(),
+                    child: Text(
+                      text,
+                      maxLines: 1,
+                      style: TextStyle(
+                        color: disabled
+                            ? theme.outline
+                            : highlighted
+                            ? theme.onPrimary
+                            : theme.onSurface,
+                        backgroundColor: highlighted ? theme.primary : null,
+                        fontWeight: highlighted
+                            ? FontWeight.bold
+                            : FontWeight.normal,
+                      ),
+                    ),
+                  );
+                }(),
+                Text(frame.vertical, style: borderStyle),
+              ],
+            ],
+          ),
+        );
+        children.add(
+          Text(row == rows - 1 ? bottomRule : middleRule, style: borderStyle),
+        );
+      }
+
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: children,
+      );
+    },
+  );
+}
+
 Component _optionLine<T>(
   TuiThemeData theme,
   bool highlighted,
   String text, {
   bool disabled = false,
+  String focusMarker = '>',
 }) {
   return Text(
-    '${highlighted ? '>' : ' '} $text',
+    '${highlighted ? focusMarker : ' '} $text',
     style: TextStyle(
       color: disabled
           ? theme.outline
