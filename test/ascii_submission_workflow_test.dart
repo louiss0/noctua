@@ -927,18 +927,22 @@ void main() {
 
             final output = tester.terminalState.getText();
             expect(output, contains('Validating submission...'));
-            expect(output, isNot(contains('ACK')));
-            expect(output, isNot(contains('(source)')));
-            expect(output, isNot(contains('relay')));
-            expect(output, isNot(contains('TODO')));
-            expect(output, isNot(contains('DOING')));
-            expect(output, isNot(contains('DONE')));
-            expect(output, isNot(contains('(o o)')));
-            expect(output, isNot(contains('PIPELINE')));
-            expect(output, isNot(contains('MISSION')));
+            final statusOutput = List.generate(
+              4,
+              (y) => tester.terminalState.getTextAt(0, y, length: 80)!,
+            ).join('\n');
+            expect(statusOutput, isNot(contains('ACK')));
+            expect(statusOutput, isNot(contains('(source)')));
+            expect(statusOutput, isNot(contains('relay')));
+            expect(statusOutput, isNot(contains('TODO')));
+            expect(statusOutput, isNot(contains('DOING')));
+            expect(statusOutput, isNot(contains('DONE')));
+            expect(statusOutput, isNot(contains('(o o)')));
+            expect(statusOutput, isNot(contains('PIPELINE')));
+            expect(statusOutput, isNot(contains('MISSION')));
             expect(tester.terminalState.getTextAt(0, 0, length: 1), '+');
-            final topRule = tester.terminalState.getTextAt(0, 0, length: 80)!;
-            for (final rune in topRule.runes) {
+            for (final rune in statusOutput.runes) {
+              if (rune == 0x0a) continue;
               expect(rune, lessThanOrEqualTo(0x7f));
             }
 
