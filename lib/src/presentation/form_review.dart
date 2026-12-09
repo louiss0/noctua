@@ -1,5 +1,7 @@
 import 'package:nocterm/nocterm.dart';
 
+import '../ascii/ascii_chrome.dart';
+import '../ascii/ascii_treatments.dart';
 import '../core/form_action.dart';
 import '../core/form_controller.dart';
 import '../core/form_interaction.dart';
@@ -31,6 +33,10 @@ typedef FormReviewGroupBuilder = Component Function(
   String? groupLabel,
   List<FormReviewRow> rows,
 );
+
+const _compatibilityMaskedValue = '••••••••';
+const _asciiMaskedValueLength = 8;
+const _signatureBlank = '______________________';
 
 /// One immutable row of display-ready review data.
 final class FormReviewRow {
@@ -71,7 +77,7 @@ class FormReview extends StatefulComponent {
     this.controller,
     this.heading = 'Review',
     this.emptyMarker = '(empty)',
-    this.maskedValue = '••••••••',
+    String? maskedValue,
     this.valueFormatter,
     this.rowBuilder,
     this.groupRows,
@@ -81,7 +87,8 @@ class FormReview extends StatefulComponent {
     this.fieldSetEditing = false,
     this.editLabel = 'Edit',
     this.submitLabel,
-  }) : fixedValues = null;
+  }) : _maskedValue = maskedValue, // ignore: prefer_initializing_formals
+       fixedValues = null;
 
   /// Creates a review for values captured in an earlier submission.
   factory FormReview.fixed({
@@ -89,7 +96,7 @@ class FormReview extends StatefulComponent {
     required Map<String, Object?> values,
     String? heading = 'Review',
     String emptyMarker = '(empty)',
-    String maskedValue = '••••••••',
+    String? maskedValue,
     FormReviewValueFormatter? valueFormatter,
     FormReviewRowBuilder? rowBuilder,
     FormReviewGrouping? groupRows,
@@ -137,14 +144,15 @@ class FormReview extends StatefulComponent {
     required this.fixedValues,
     required this.heading,
     required this.emptyMarker,
-    required this.maskedValue,
+    required String? maskedValue,
     required this.valueFormatter,
     required this.rowBuilder,
     required this.groupRows,
     required this.groupBuilder,
     required this.contextLabel,
     required this.sensitiveLabels,
-  }) : controller = null,
+  }) : _maskedValue = maskedValue, // ignore: prefer_initializing_formals
+       controller = null,
        fieldSetEditing = false,
        editLabel = 'Edit',
        submitLabel = null;
@@ -165,7 +173,14 @@ class FormReview extends StatefulComponent {
   final String emptyMarker;
 
   /// Display mask for sensitive nonempty answers.
-  final String maskedValue;
+  ///
+  /// When the constructor parameter is omitted this remains the Unicode
+  /// compatibility mask outside an ASCII scope. Inside an ASCII scope the
+  /// active skin supplies the default mask instead. An explicitly supplied
+  /// value is host-controlled presentation and is always used unchanged.
+  String get maskedValue => _maskedValue ?? _compatibilityMaskedValue;
+
+  final String? _maskedValue;
 
   /// Host-supplied value formatting seam.
   final FormReviewValueFormatter? valueFormatter;
@@ -279,7 +294,19 @@ class _FormReviewState extends State<FormReview> {
     return true;
   }
 
-  FormReviewRow _liveRow(FormFieldView field) {
+  String _maskedDisplayValue(BuildContext context) {
+    final configuredMask = component._maskedValue;
+    if (configuredMask != null) {
+      return configuredMask;
+    }
+    final skin = AsciiChrome.skinOf(context);
+    if (skin != null) {
+      return skin.passwordMask * _asciiMaskedValueLength;
+    }
+    return _compatibilityMaskedValue;
+  }
+
+  FormReviewRow _liveRow(BuildContext context, FormFieldView field) {
     final value = field.value;
     final sensitive =
         field.isSensitive || component.sensitiveLabels.contains(field.label);
@@ -288,7 +315,7 @@ class _FormReviewState extends State<FormReview> {
         : (component.valueFormatter?.call(field, value) ??
               field.formatValue(value));
     final display = sensitive && _shouldMaskSensitive(value)
-        ? component.maskedValue
+        ? _maskedDisplayValue(context)
         : (custom ?? _formatScalar(value));
     return FormReviewRow(
       label: field.label,
@@ -299,14 +326,14 @@ class _FormReviewState extends State<FormReview> {
     );
   }
 
-  FormReviewRow _fixedRow(String label, Object? value) {
+  FormReviewRow _fixedRow(BuildContext context, String label, Object? value) {
     final sensitive = component.sensitiveLabels.contains(label);
     final pseudoField = FormFieldView(label: label, readValue: () => value);
     final custom = sensitive
         ? null
         : component.valueFormatter?.call(pseudoField, value);
     final display = sensitive && _shouldMaskSensitive(value)
-        ? component.maskedValue
+        ? _maskedDisplayValue(context)
         : (custom ?? _formatScalar(value));
     return FormReviewRow(
       label: label,
@@ -349,19 +376,130 @@ class _FormReviewState extends State<FormReview> {
     );
   }
 
+  /// Returns the chrome for a Review Spine document when this review uses
+  /// Noctua's default row and group presentation. Host replacement builders
+  /// remain authoritative and receive neutral ASCII review chrome instead.
+  AsciiChrome? _reviewSpineChrome(BuildContext context) {
+    final chrome = AsciiChrome.maybeOf(context);
+    if (chrome == null ||
+        chrome.profile.shellTreatment != AsciiShellTreatment.reviewSpine ||
+        component.rowBuilder != null ||
+        component.groupBuilder != null) {
+      return null;
+    }
+    return chrome;
+  }
+
+  int _reviewLabelWidth(List<FormReviewRow> rows) {
+    var width = 0;
+    for (final row in rows) {
+      if (row.label.length > width) {
+        width = row.label.length;
+      }
+    }
+    return width;
+  }
+
+  Component _spineRow(
+    BuildContext context,
+    AsciiChrome chrome,
+    FormReviewRow row,
+    int labelWidth,
+  ) {
+    final theme = TuiTheme.of(context);
+    return Text(
+      '${row.label.padRight(labelWidth)} '
+      '${chrome.skin.verticalDivider} ${row.displayValue}',
+      style: TextStyle(color: theme.onSurface),
+      softWrap: false,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+    );
+  }
+
+  Component _spineGroup(
+    BuildContext context,
+    AsciiChrome chrome,
+    String? groupLabel,
+    List<FormReviewRow> rows,
+    int labelWidth,
+  ) {
+    final theme = TuiTheme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (groupLabel != null)
+          chrome.horizontalRule(label: groupLabel, color: theme.secondary),
+        for (final row in rows) _spineRow(context, chrome, row, labelWidth),
+      ],
+    );
+  }
+
+  /// Builds the decorative signature line. This is intentionally plain text:
+  /// it is not a field, does not register a focus participant, and never
+  /// contributes a signature key or value to the submission map.
+  Component _signatureLine(BuildContext context) {
+    final theme = TuiTheme.of(context);
+    final signature = Text(
+      'SIGNATURE: $_signatureBlank',
+      style: TextStyle(color: theme.onSurface),
+      softWrap: false,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+    );
+    if (component.submitLabel case final label?) {
+      return Row(
+        children: [
+          Expanded(child: signature),
+          const SizedBox(width: 4),
+          FormSubmitAction(label: label),
+        ],
+      );
+    }
+    return signature;
+  }
+
+  Component _reviewSpineDocument(
+    BuildContext context,
+    AsciiChrome chrome, {
+    required String? headingText,
+    required List<Component> children,
+  }) {
+    final theme = TuiTheme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        chrome.shellFrame(
+          title: headingText,
+          titleStyle: TextStyle(
+            color: theme.primary,
+            fontWeight: FontWeight.bold,
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 1),
+          expandWidth: true,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: children,
+          ),
+        ),
+        _signatureLine(context),
+      ],
+    );
+  }
+
   @override
   Component build(BuildContext context) {
     final rows = <FormReviewRow>[];
     final fixed = component.fixedValues;
     if (fixed != null) {
       for (final entry in fixed.entries) {
-        rows.add(_fixedRow(entry.key, entry.value));
+        rows.add(_fixedRow(context, entry.key, entry.value));
       }
     } else {
       final controller = component.controller ?? FormScope.maybeOf(context);
       if (controller != null) {
         for (final field in controller.fieldViews) {
-          rows.add(_liveRow(field));
+          rows.add(_liveRow(context, field));
         }
       }
     }
@@ -373,16 +511,35 @@ class _FormReviewState extends State<FormReview> {
         : null;
     final contextLabel =
         component.contextLabel ?? liveController?.activeFieldSetName;
+    final headingText = heading == null
+        ? null
+        : contextLabel == null
+        ? heading
+        : '$heading ($contextLabel)';
+    final reviewSpine = _reviewSpineChrome(context);
+    final labelWidth = _reviewLabelWidth(rows);
 
     if (component.fieldSetEditing && fixed == null) {
+      if (reviewSpine != null) {
+        return _reviewSpineDocument(
+          context,
+          reviewSpine,
+          headingText: headingText,
+          children: _editableGroups(
+            context,
+            rows,
+            liveController,
+            useReviewSpine: true,
+            labelWidth: labelWidth,
+          ),
+        );
+      }
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (heading != null)
+          if (headingText != null)
             Text(
-              contextLabel == null
-                  ? heading
-                  : '$heading ($contextLabel)',
+              headingText,
               style: TextStyle(
                 color: theme.primary,
                 fontWeight: FontWeight.bold,
@@ -396,12 +553,29 @@ class _FormReviewState extends State<FormReview> {
     }
 
     final groups = component.groupRows?.call(rows) ?? {null: rows};
+    if (reviewSpine != null) {
+      return _reviewSpineDocument(
+        context,
+        reviewSpine,
+        headingText: headingText,
+        children: [
+          for (final group in groups.entries)
+            _spineGroup(
+              context,
+              reviewSpine,
+              group.key,
+              group.value,
+              labelWidth,
+            ),
+        ],
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (heading != null)
+        if (headingText != null)
           Text(
-            contextLabel == null ? heading : '$heading ($contextLabel)',
+            headingText,
             style: TextStyle(color: theme.primary, fontWeight: FontWeight.bold),
           ),
         for (final group in groups.entries)
@@ -422,8 +596,10 @@ class _FormReviewState extends State<FormReview> {
   List<Component> _editableGroups(
     BuildContext context,
     List<FormReviewRow> rows,
-    FormController? controller,
-  ) {
+    FormController? controller, {
+    bool useReviewSpine = false,
+    int labelWidth = 0,
+  }) {
     final names =
         FormStructureScope.maybeOf(context)?.describe().fieldSetNames ??
         const <String>[];
@@ -433,7 +609,15 @@ class _FormReviewState extends State<FormReview> {
     }
     return [
       for (final entry in byIndex.entries)
-        _editableGroup(context, entry.key, entry.value, names, controller),
+        _editableGroup(
+          context,
+          entry.key,
+          entry.value,
+          names,
+          controller,
+          useReviewSpine: useReviewSpine,
+          labelWidth: labelWidth,
+        ),
     ];
   }
 
@@ -442,15 +626,57 @@ class _FormReviewState extends State<FormReview> {
     int? fieldSetIndex,
     List<FormReviewRow> rows,
     List<String> names,
-    FormController? controller,
-  ) {
+    FormController? controller, {
+    bool useReviewSpine = false,
+    int labelWidth = 0,
+  }) {
     final theme = TuiTheme.of(context);
     final name = fieldSetIndex != null && fieldSetIndex < names.length
         ? names[fieldSetIndex]
         : null;
-    final header = name ?? (fieldSetIndex != null
-        ? 'Field set ${fieldSetIndex + 1}'
-        : null);
+    final header =
+        name ??
+        (fieldSetIndex != null ? 'Field set ${fieldSetIndex + 1}' : null);
+
+    if (useReviewSpine) {
+      final chrome = AsciiChrome.maybeOf(context)!;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (fieldSetIndex != null)
+            Row(
+              children: [
+                if (header != null)
+                  Expanded(
+                    child: Text(
+                      header,
+                      style: TextStyle(
+                        color: theme.secondary,
+                        fontWeight: FontWeight.bold,
+                      ),
+                      softWrap: false,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  )
+                else
+                  const Spacer(),
+                const SizedBox(width: 2),
+                FormAction(
+                  label: component.editLabel,
+                  surface: FormActionSurface.canvas,
+                  onActivated: () =>
+                      controller?.setActiveFieldSet(fieldSetIndex, name),
+                ),
+              ],
+            )
+          else if (header != null)
+            chrome.horizontalRule(label: header, color: theme.secondary),
+          for (final row in rows) _spineRow(context, chrome, row, labelWidth),
+        ],
+      );
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
