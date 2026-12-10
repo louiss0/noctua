@@ -14,13 +14,11 @@ const _shiftTab = KeyboardEvent(
 /// focus on the following frame.
 Future<void> settleSwitch(NoctermTester tester) => tester.pump();
 
-/// Traversal order for the minimal shell is selector -> Previous -> Next
-/// -> fields -> Submit. From the first field, three Shift+Tabs walk back
-/// to the name strip.
-Future<void> focusNameStrip(NoctermTester tester) async {
-  for (var i = 0; i < 3; i++) {
-    await tester.sendKeyEvent(_shiftTab);
-  }
+/// From the first field, one Shift+Tab reaches the nearest preceding name
+/// action. Because name actions are registered in selector order before the
+/// body, that is the last visible name in the fixed field-set sequence.
+Future<void> focusLastNameAction(NoctermTester tester) async {
+  await tester.sendKeyEvent(_shiftTab);
 }
 
 RotatingForm rotatingFixture(
@@ -101,7 +99,7 @@ TuiThemeData alternateThemeData() => TuiThemeData.light.copyWith(
 );
 
 /// Whether the first rendered occurrence of [text] carries the underline
-/// decoration the strip uses to mark its keyboard highlight.
+/// decoration a name action uses to mark keyboard focus.
 bool isUnderlined(NoctermTester tester, String text) {
   final matches = tester.terminalState.findText(text);
   if (matches.isEmpty) {
@@ -272,15 +270,17 @@ void main() {
       });
     });
 
-    test('rotation and submit actions use skin action delimiters', () async {
+    test('name and submit actions use skin action delimiters', () async {
       await testNocterm('ascii action delimiters', (tester) async {
         await tester.pumpComponent(
           scoped(AsciiThemePresets.caretGate, rotatingFixture((_) {})),
         );
 
-        expect(tester.terminalState.containsText('< Previous form >'), isTrue);
-        expect(tester.terminalState.containsText('< Next form >'), isTrue);
+        expect(tester.terminalState.containsText('< Account >'), isTrue);
+        expect(tester.terminalState.containsText('< Contact >'), isTrue);
         expect(tester.terminalState.containsText('< Submit >'), isTrue);
+        expect(tester.terminalState.containsText('Previous form'), isFalse);
+        expect(tester.terminalState.containsText('Next form'), isFalse);
         expect(tester.terminalState.containsText('[ Submit ]'), isFalse);
       });
     });
@@ -291,73 +291,79 @@ void main() {
           scoped(AsciiThemePresets.bracketEngine, rotatingFixture((_) {})),
         );
 
-        expect(tester.terminalState.containsText('[[ Next form ]]'), isTrue);
+        expect(tester.terminalState.containsText('[[ Account ]]'), isTrue);
+        expect(tester.terminalState.containsText('[[ Contact ]]'), isTrue);
         expect(tester.terminalState.containsText('[[ Submit ]]'), isTrue);
       });
     });
   });
 
   group('name strip chrome', () {
-    test('the active name is bracketed with skin action delimiters', () async {
-      await testNocterm('ascii active name brackets', (tester) async {
+    test('every name is bracketed with skin action delimiters', () async {
+      await testNocterm('ascii name brackets', (tester) async {
         await tester.pumpComponent(
           scoped(AsciiThemePresets.classicPlus, rotatingFixture((_) {})),
         );
 
         expect(tester.terminalState.containsText('[ Account ]'), isTrue);
-        // The inactive name keeps its plain padded form.
-        expect(tester.terminalState.containsText('[ Contact ]'), isFalse);
-        expect(tester.terminalState.containsText('Contact'), isTrue);
+        expect(tester.terminalState.containsText('[ Contact ]'), isTrue);
       });
     });
 
-    test('active-name brackets follow the skin delimiter characters', () async {
-      await testNocterm('ascii caret active name', (tester) async {
+    test('name brackets follow the skin delimiter characters', () async {
+      await testNocterm('ascii caret names', (tester) async {
         await tester.pumpComponent(
           scoped(AsciiThemePresets.caretGate, rotatingFixture((_) {})),
         );
 
         expect(tester.terminalState.containsText('< Account >'), isTrue);
+        expect(tester.terminalState.containsText('< Contact >'), isTrue);
         expect(tester.terminalState.containsText('[ Account ]'), isFalse);
+        expect(tester.terminalState.containsText('[ Contact ]'), isFalse);
+      });
+    });
+
+    test('the active visual treatment moves to the newly active name after a committed switch', () async {
+      await testNocterm('ascii active treatment moves on switch', (
+        tester,
+      ) async {
+        await tester.pumpComponent(
+          scoped(AsciiThemePresets.classicPlus, rotatingFixture((_) {})),
+        );
+
+        final contactBefore = cellAtText(tester.terminalState, 'Contact');
+        final contact = tester.terminalState.findText('[ Contact ]').first;
+        await tester.tap(contact.x + 2, contact.y);
+        await settleSwitch(tester);
+
+        final contactAfter = cellAtText(tester.terminalState, 'Contact');
+        expect(
+          contactAfter.style.backgroundColor,
+          isNot(contactBefore.style.backgroundColor),
+        );
+        expect(tester.terminalState.containsText('[ Contact ]'), isTrue);
+        expect(tester.terminalState.containsText('[ Account ]'), isTrue);
+        expect(tester.terminalState.containsText('> email'), isTrue);
       });
     });
 
     test(
-      'brackets move to the newly active name after a committed switch',
+      'keyboard focus keeps its underline affordance in ASCII mode',
       () async {
-        await testNocterm('ascii brackets move on switch', (tester) async {
+        await testNocterm('ascii name focus underline', (tester) async {
           await tester.pumpComponent(
             scoped(AsciiThemePresets.classicPlus, rotatingFixture((_) {})),
           );
 
-          final next = tester.terminalState.findText('[ Next form ]').first;
-          await tester.tap(next.x + 2, next.y);
-          await settleSwitch(tester);
+          await focusLastNameAction(tester);
 
-          expect(tester.terminalState.containsText('[ Contact ]'), isTrue);
-          expect(tester.terminalState.containsText('[ Account ]'), isFalse);
+          expect(isUnderlined(tester, '[ Contact ]'), isTrue);
         });
       },
     );
 
-    test(
-      'keyboard highlight keeps its underline affordance in ASCII mode',
-      () async {
-        await testNocterm('ascii strip underline', (tester) async {
-          await tester.pumpComponent(
-            scoped(AsciiThemePresets.classicPlus, rotatingFixture((_) {})),
-          );
-
-          await focusNameStrip(tester);
-          await tester.sendArrowRight();
-
-          expect(isUnderlined(tester, 'Contact'), isTrue);
-        });
-      },
-    );
-
-    test('a single field set keeps its noninteractive name label', () async {
-      await testNocterm('ascii single name label', (tester) async {
+    test('a single field set keeps its name as an inert action', () async {
+      await testNocterm('ascii single name action', (tester) async {
         await tester.pumpComponent(
           scoped(
             AsciiThemePresets.classicPlus,
@@ -373,7 +379,9 @@ void main() {
           ),
         );
 
-        expect(tester.terminalState.containsText('Solo'), isTrue);
+        expect(tester.terminalState.containsText('[ Solo ]'), isTrue);
+        await tester.sendKeyEvent(_shiftTab);
+        expect(isUnderlined(tester, '[ Solo ]'), isTrue);
         expect(tester.terminalState.containsText('Previous form'), isFalse);
         expectStrictAsciiChrome(tester);
       });
@@ -627,15 +635,15 @@ void main() {
         await tester.enterText('ada');
         expect(tester.terminalState.containsText('"ada"'), isTrue);
 
-        // Commit a switch forward and back.
-        await focusNameStrip(tester);
-        await tester.sendArrowRight();
+        // Commit a switch to Contact and back to Account through their
+        // individually focused name actions.
+        await focusLastNameAction(tester);
         await tester.sendEnter();
         await settleSwitch(tester);
         expect(tester.terminalState.containsText('> email'), isTrue);
 
-        await focusNameStrip(tester);
-        await tester.sendArrowRight();
+        await tester.sendKeyEvent(_shiftTab); // email -> Contact name action
+        await tester.sendKeyEvent(_shiftTab); // Contact -> Account action
         await tester.sendEnter();
         await settleSwitch(tester);
 
@@ -646,9 +654,9 @@ void main() {
     });
 
     test(
-      'strip keyboard commit, escape revert, and focus order are unchanged',
+      'name keyboard focus, inert arrows, and commit survive ASCII chrome',
       () async {
-        await testNocterm('ascii strip keyboard contract', (tester) async {
+        await testNocterm('ascii name keyboard contract', (tester) async {
           final changes = <RotatingFormChange>[];
           await tester.pumpComponent(
             scoped(
@@ -657,23 +665,18 @@ void main() {
             ),
           );
 
-          // Arrow highlight does not commit: the active body and the active
-          // name brackets stay on Account while the strip owns focus.
-          await focusNameStrip(tester);
+          // Focus moves directly to Contact. Arrow keys do not create a
+          // separate highlight or commit a destructive switch.
+          await focusLastNameAction(tester);
+          expect(isUnderlined(tester, '[ Contact ]'), isTrue);
           await tester.sendArrowRight();
           expect(changes.length, 0);
           expect(tester.terminalState.containsText('username'), isTrue);
           expect(tester.terminalState.containsText('email'), isFalse);
           expect(tester.terminalState.containsText('[ Account ]'), isTrue);
-          expect(tester.terminalState.containsText('[ Contact ]'), isFalse);
+          expect(tester.terminalState.containsText('[ Contact ]'), isTrue);
 
-          // Escape reverts the highlight without committing.
-          await tester.sendKey(LogicalKey.escape);
-          await tester.sendEnter();
-          expect(changes.length, 0);
-
-          // Arrow then Enter commits.
-          await tester.sendArrowRight();
+          // Enter commits the focused name action.
           await tester.sendEnter();
           await settleSwitch(tester);
           expect(changes, hasLength(1));
@@ -726,9 +729,10 @@ void main() {
             ),
           );
 
-          expect(tester.terminalState.containsText('[ Next form ]'), isTrue);
-          final next = tester.terminalState.findText('[ Next form ]').first;
-          await tester.tap(next.x + 2, next.y);
+          expect(tester.terminalState.containsText('[ Contact ]'), isTrue);
+          expect(tester.terminalState.containsText('Next form'), isFalse);
+          final contact = tester.terminalState.findText('[ Contact ]').first;
+          await tester.tap(contact.x + 2, contact.y);
           await tester.pump();
 
           expect(changes.length, 0);
@@ -737,61 +741,57 @@ void main() {
       },
     );
 
-    test(
-      'per-field-set overrides for label, structure, and width survive',
-      () async {
-        await testNocterm(
-          'ascii per-set overrides',
-          size: const Size(100, 30),
-          (tester) async {
-            await tester.pumpComponent(
-              scoped(
-                AsciiThemePresets.classicPlus,
-                rotatingFixture(
-                  (_) {},
-                  fieldSets: [
-                    const FieldSet(
-                      name: 'Plain',
-                      children: [TestTextField(label: 'plainField')],
-                    ),
-                    const FieldSet(
-                      name: 'Themed',
-                      submitLabel: 'Finish',
-                      structureTheme: RotatingFormStructureTheme.inverseBands,
-                      width: RotatingFormWidth.compact,
-                      children: [TestTextField(label: 'themedField')],
-                    ),
-                  ],
+    test('per-field-set overrides for label, structure, and width survive', () async {
+      await testNocterm('ascii per-set overrides', size: const Size(100, 30), (
+        tester,
+      ) async {
+        await tester.pumpComponent(
+          scoped(
+            AsciiThemePresets.classicPlus,
+            rotatingFixture(
+              (_) {},
+              fieldSets: [
+                const FieldSet(
+                  name: 'Plain',
+                  children: [TestTextField(label: 'plainField')],
                 ),
-              ),
-            );
-
-            expect(tester.terminalState.containsText('[ Submit ]'), isTrue);
-
-            int nextFormX() =>
-                tester.terminalState.findText('[ Next form ]').first.x;
-            final fullX = nextFormX();
-
-            // Next form is one Shift+Tab back from the first field.
-            await tester.sendKeyEvent(_shiftTab);
-            await tester.sendEnter();
-            await settleSwitch(tester);
-
-            expect(tester.terminalState.containsText('[ Finish ]'), isTrue);
-            expect(tester.terminalState.containsText('[ Submit ]'), isFalse);
-            // The compact width override still resizes the shell on switch.
-            expect(nextFormX(), lessThan(fullX));
-
-            // inverseBands traversal: field -> Submit -> Previous form.
-            await tester.sendTab();
-            await tester.sendTab();
-            await tester.sendEnter();
-            await settleSwitch(tester);
-            expect(tester.terminalState.containsText('> plainField'), isTrue);
-          },
+                const FieldSet(
+                  name: 'Themed',
+                  submitLabel: 'Finish',
+                  structureTheme: RotatingFormStructureTheme.inverseBands,
+                  width: RotatingFormWidth.compact,
+                  children: [TestTextField(label: 'themedField')],
+                ),
+              ],
+            ),
+          ),
         );
-      },
-    );
+
+        expect(tester.terminalState.containsText('[ Submit ]'), isTrue);
+
+        int activeNameX(String label) =>
+            tester.terminalState.findText('[ $label ]').first.x;
+        final fullX = activeNameX('Plain');
+
+        // The Themed name action is one Shift+Tab back from the first field.
+        await tester.sendKeyEvent(_shiftTab);
+        await tester.sendEnter();
+        await settleSwitch(tester);
+
+        expect(tester.terminalState.containsText('[ Finish ]'), isTrue);
+        expect(tester.terminalState.containsText('[ Submit ]'), isFalse);
+        // The compact width override still resizes the shell on switch.
+        expect(activeNameX('Themed'), greaterThan(fullX));
+
+        // inverseBands traversal wraps field -> Submit -> Plain name action.
+        await tester.sendTab();
+        await tester.sendTab();
+        expect(isUnderlined(tester, '[ Plain ]'), isTrue);
+        await tester.sendEnter();
+        await settleSwitch(tester);
+        expect(tester.terminalState.containsText('> plainField'), isTrue);
+      });
+    });
 
     test('all structure and width combinations remain operable', () async {
       for (final structure in RotatingFormStructureTheme.values) {
@@ -811,8 +811,8 @@ void main() {
             );
             expect(tester.terminalState.containsText('> username'), isTrue);
 
-            final next = tester.terminalState.findText('[ Next form ]').first;
-            await tester.tap(next.x + 2, next.y);
+            final contact = tester.terminalState.findText('[ Contact ]').first;
+            await tester.tap(contact.x + 2, contact.y);
             await settleSwitch(tester);
 
             final state = tester.terminalState;
@@ -888,7 +888,7 @@ void main() {
 
   group('compatibility mode', () {
     test(
-      'no scope preserves Unicode frames, dividers, and unbracketed names',
+      'no scope preserves Unicode frames and bracketed name actions',
       () async {
         await testNocterm('compat rotating chrome', (tester) async {
           await tester.pumpComponent(
@@ -901,8 +901,8 @@ void main() {
           final output = tester.terminalState.getText();
           expect(output, contains('╭'));
           expect(output, contains('─'));
-          expect(output, isNot(contains('[ Account ]')));
-          expect(output, contains('Account'));
+          expect(output, contains('[ Account ]'));
+          expect(output, contains('[ Contact ]'));
         });
       },
     );

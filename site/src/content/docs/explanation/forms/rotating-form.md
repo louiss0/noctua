@@ -11,17 +11,17 @@ description: The runtime workflow of independent named form bodies.
 
 ## Ownership: only the active body is mounted
 
-The rotating form validates its fixed sequence, selects `initialIndex`, and mounts only that active field set. Its fields register with the controller, and the first field receives focus when registration completes. The other named field sets are represented in the rotation controls but are not mounted as editing state.
+The rotating form validates its fixed sequence, selects `initialIndex`, and mounts only that active field set. Its fields register with the controller, and the first field receives focus when registration completes. The other named field sets are represented as name actions but are not mounted as editing state.
 
 Editing behaves like a small self-contained form. The focused field owns its answer, Tab and Shift+Tab traverse the active body's fields and actions, and Submit would emit only this active body's values.
 
 The inactive names are contexts the user can move to; they are not hidden steps retaining answers.
 
-## Navigation: rotation is explored before it is committed
+## Navigation: names are the rotation actions
 
-The name strip is one composite focus stop. Arrow keys move a highlight across names without switching the active body. Enter or Space commits the highlighted name. Escape or focus loss reverts an uncommitted highlight.
+Every visible name in the strip is an independently focusable action. Tab and Shift+Tab move through those names just as they move through fields and Submit. Enter or Space commits the focused name; clicking a name commits it directly. There are no Previous or Next rotation buttons because the names themselves are the complete set of rotation actions.
 
-This two-stage interaction prevents destructive context switching from happening merely because the user browsed the available names. Clicking a name, or activating Previous or Next, commits a switch directly when rotation is enabled.
+Arrow keys do not create a separate selection highlight in the strip. This keeps destructive context switching explicit: the user commits a named action rather than accidentally browsing into a state reset.
 
 When a switch is committed, the outgoing field set is unmounted. Its field components unregister and their editing state is discarded. The incoming field set is then mounted from its configuration, its initial values seed new field state, and focus moves to its first field.
 

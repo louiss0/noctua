@@ -99,26 +99,25 @@ Page bodies lay out exactly like single-form bodies: a bounded column with no in
 
 ## 7. Rotating form
 
-A rotating form presents a fixed sequence of named entries. Each entry is an independent single-form-like body with its own field components; exactly one entry is active at a time.
+A rotating form presents a fixed sequence of named field sets. Each field set is an independent single-form-like body with its own field components; exactly one field set is active at a time.
 
 Rotation behavior:
 
-- entries are fixed after mount and their names are required, nonblank after trimming, unique case-sensitively on the trimmed name, and used in trimmed form;
-- every entry contains at least one direct field component, and duplicate labels are illegal within one entry but allowed across entries because only the active form is aggregated;
-- Previous and Next rotate circularly through the fixed entry order with the fixed labels `Previous form` and `Next form`;
-- a horizontal name strip provides direct named selection: it is one composite Tab stop where arrow keys move a highlight without committing, Enter or Space commits the highlighted entry, and Escape or focus loss reverts the highlight to the active entry;
-- the strip scrolls horizontally when names overflow the available width, and mouse clicks on names, actions, and Submit are additive to the keyboard paths;
-- with exactly one entry the shell shows the name as a noninteractive label and hides the rotation actions.
+- field sets are fixed after mount and their names are required, nonblank after trimming, unique case-sensitively on the trimmed name, and used in trimmed form;
+- every field set contains at least one direct field component, and duplicate labels are illegal within one field set but allowed across field sets because only the active form is aggregated;
+- a horizontal name strip provides direct named selection through one independently focusable name action per field set; Enter, Space, or a click commits that field set, and activating the already-active field set is a no-op;
+- the strip scrolls horizontally when names overflow the available width, and mouse clicks on names and Submit are additive to the keyboard paths;
+- with exactly one field set the sole name action remains focusable and clickable, but activation is a no-op because there is no rotation target.
 
-Switching is destructive. A committed switch unmounts the outgoing form, discards its field state, and mounts the incoming form fresh; returning to an entry restores its initial/default values. Rotating to the already-active entry never resets state and emits no change event. After a switch, focus starts on the new form's first field, matching initial mount.
+Switching is destructive. A committed switch unmounts the outgoing form, discards its field state, and mounts the incoming form fresh; returning to a field set restores its initial/default values. Rotating to the already-active field set never resets state and emits no change event. After a switch, focus starts on the new form's first field, matching initial mount.
 
-Each entry may override the rotating-level defaults for `submitLabel`, `structureTheme`, `width`, and `theme`. A structural or width override rearranges or resizes the entire navigation shell on switching, not merely the body. Focus traversal follows visual order and is therefore theme-dependent: top-control arrangements traverse selector → Previous → Next → fields → Submit, while `inverseBands` traverses selector → fields → Submit → Previous → Next.
+Each field set may override the rotating-level defaults for `submitLabel`, `structureTheme`, `width`, and `theme`. A structural or width override rearranges or resizes the entire navigation shell on switching, not merely the body. Name actions are registered in selector order before the active body, so Tab traversal visits each visible name action, then the fields, then Submit in every structural arrangement.
 
-An entry's optional `TuiThemeData` wraps only that entry's active body — fields, presentation children, and Submit. The navigation shell always resolves colors from the outer ambient theme. This is the single narrow exception to the color-blind forms rule recorded in the ambient-theme ADR; `SingleForm` and `PaginatedForm` remain color-blind.
+A field set's optional `TuiThemeData` wraps only that field set's active body — fields, presentation children, and Submit. The navigation shell always resolves colors from the outer ambient theme. As recorded in ADR-0002, per-field-set ambient color overrides apply to active bodies in both paginated and rotating forms; `SingleForm` remains color-blind.
 
-Entry bodies lay out exactly like single-form bodies: a bounded column with no internal scrolling, so flex children such as `Spacer` or `Expanded` behave identically and oversized content is the host layout's responsibility to scroll or clip.
+Field set bodies lay out exactly like single-form bodies: a bounded column with no internal scrolling, so flex children such as `Spacer` or `Expanded` behave identically and oversized content is the host layout's responsibility to scroll or clip.
 
-Submit emits a rotating-form submission identifying the source entry through `formName` and `formIndex` alongside the active form's label-keyed values, fixed at activation. `onFormChanged` is notification-only and fires only after an actual committed transition, never for the initial form. There is no public rotating controller and no imperative rotation API; consuming applications choose only `initialIndex`.
+Submit emits a rotating-form submission identifying the source field set through `formName` and `formIndex` alongside the active form's label-keyed values, fixed at activation. `onFormChanged` is notification-only and fires only after an actual committed transition, never for the initial form. There is no public rotating controller and no imperative rotation API; consuming applications choose only `initialIndex`.
 
 ## 8. Keyboard and focus
 
@@ -128,7 +127,7 @@ When a form or page becomes active, focus starts on its first field. If a page h
 
 Enter or Space activates a focused action. Field components own their local editing keys. In multiline text, plain Enter inserts a newline rather than submitting or changing pages.
 
-Next, Back, and Submit are explicit focusable actions. V1 does not reserve global keyboard shortcuts for them.
+Paginated Next/Back, rotating field-set names, and Submit are explicit focusable actions. V1 does not reserve global keyboard shortcuts for pagination or submission.
 
 ## 9. Component catalog
 
@@ -158,7 +157,7 @@ The architecture is accepted when tests and a runnable example demonstrate that:
 - a paginated form retains field state when moving backward and forward;
 - inactive pages cannot receive focus;
 - a final-page submission includes values from every page;
-- a rotating form resets the outgoing entry's state on a committed switch;
-- duplicate labels across rotating entries do not conflict;
+- a rotating form resets the outgoing field set's state on a committed switch;
+- duplicate labels across rotating field sets do not conflict;
 - the rotating name strip navigates by keyboard and mouse;
 - the form emits without performing validation.

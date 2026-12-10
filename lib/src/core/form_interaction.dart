@@ -410,7 +410,7 @@ class _FormInteractionShellState extends State<FormInteractionShell> {
         ]);
       case FormStructureKind.rotating:
         yield _sectionText(theme, 'Field sets and navigation', [
-          'Field sets are independent forms, not wizard steps.',
+          'Name actions switch directly; field sets are independent forms.',
           'Navigation mode Left/Right rotate field sets with wrapping.',
           'Switching field sets discards the outgoing field set state.',
           'Submit emits only the active field set as a RotatingFormSubmission.',

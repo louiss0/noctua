@@ -238,7 +238,8 @@ void main() {
 
             var output = tester.terminalState.getText();
             expect(output, contains('Alpha'));
-            expect(output, contains('[ Next form ]'));
+            expect(output, contains('[ Beta ]'));
+            expect(output, isNot(contains('Next form')));
             expect(output, isNot(contains('TODO')));
             expect(output, isNot(contains('DOING')));
             expect(output, isNot(contains('DONE')));
@@ -249,8 +250,8 @@ void main() {
               reason: '${treatment.name} fallback emitted non-ASCII chrome',
             );
 
-            final next = tester.terminalState.findText('[ Next form ]').first;
-            await tester.tap(next.x + 2, next.y);
+            final beta = tester.terminalState.findText('[ Beta ]').first;
+            await tester.tap(beta.x + 2, beta.y);
             await tester.pump();
             output = tester.terminalState.getText();
             expect(output, contains('beta value'));
@@ -408,8 +409,8 @@ void main() {
               ),
             );
 
-            final next = tester.terminalState.findText('[ Next form ]').first;
-            await tester.tap(next.x + 2, next.y);
+            final beta = tester.terminalState.findText('[ Beta ]').first;
+            await tester.tap(beta.x + 2, beta.y);
             await tester.pump();
             expect(tester.terminalState.containsText('beta value'), isTrue);
             _expectPrintableAscii(tester.terminalState.getText());

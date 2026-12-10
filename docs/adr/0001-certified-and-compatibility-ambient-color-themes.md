@@ -15,7 +15,7 @@ A metadata-rich runtime catalog, generated structural permutations, mutable them
 The exception is deliberately bounded:
 
 - it applies only to `RotatingFormEntry.theme`;
-- it wraps only the active entry body — the name selector, Previous/Next actions, bands, borders, and all other shell chrome always resolve colors from the outer ambient theme;
+- it wraps only the active entry body — the name selector, bands, borders, and all other shell chrome always resolve colors from the outer ambient theme;
 - `SingleForm` and `PaginatedForm` remain color-blind and gain no color parameters;
 - structural themes (`RotatingFormStructureTheme`) still select arrangement only and carry no palette.
 

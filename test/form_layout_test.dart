@@ -251,7 +251,7 @@ void main() {
   );
 
   test(
-    'rotating form-level action alignment positions previous and next actions',
+    'rotating form-level action alignment positions the submit action',
     () async {
       await testNocterm(
         'rotating shell action alignment',
@@ -276,10 +276,8 @@ void main() {
             ),
           );
 
-          final previous = tester.terminalState
-              .findText('[ Previous form ]')
-              .first;
-          expect(previous.x, lessThan(8));
+          final submit = tester.terminalState.findText('[ Submit ]').first;
+          expect(submit.x, lessThan(8));
         },
       );
     },

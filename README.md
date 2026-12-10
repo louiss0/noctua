@@ -140,7 +140,7 @@ Run the paginated registration example with application-owned Zema validation:
 dart run example/registration_example.dart [cardShell|minimal|summaryAside|stepperHeader|modalFrame|inverseBands] [dark|light|nord|dracula|catppuccinMocha|gruvboxDark]
 ```
 
-Run the rotating form example. Each field set is an independent form: Previous/Next actions, the name strip, or a click on a name switch between them, and switching discards the outgoing field set's state. The example demonstrates per-field-set overrides — Preferences rearranges the shell, and Security applies its own ambient color theme to its body only:
+Run the rotating form example. Each field set is an independent form: Tab or Shift+Tab to a field-set name action and press Enter or Space, or click a name directly. Switching discards the outgoing field set's state. The example demonstrates per-field-set overrides — Preferences rearranges the shell, and Security applies its own ambient color theme to its body only:
 
 ```sh
 dart run example/rotating_form_example.dart [minimal|cardShell|modalFrame|inverseBands] [compact|wide|full] [dark|light|nord|dracula|catppuccinMocha|gruvboxDark]

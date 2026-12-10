@@ -29,7 +29,10 @@ One named, independently aggregated body of field components and presentation ch
 _Avoid_: Page, entry
 
 **Name strip**:
-The rotating form's horizontal selector showing every field set name. It is one composite Tab stop: arrows move a highlight without committing, Enter or Space commits, and Escape or focus loss reverts.
+The rotating form's horizontal selector showing every field set name as a name action.
+
+**Name action**:
+One independently focusable and clickable field-set name in the rotating form's name strip. Enter, Space, or a click commits that named field set; activating the active field set's name is a no-op. There is no separate highlight or Previous/Next control.
 
 **Submission map**:
 The fixed label-keyed map emitted when Submit is activated. The consuming application validates and acts on it.

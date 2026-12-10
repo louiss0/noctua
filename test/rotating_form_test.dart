@@ -42,17 +42,15 @@ const _shiftTab = KeyboardEvent(
   modifiers: ModifierKeys(shift: true),
 );
 
-/// Traversal order for the minimal shell is selector -> Previous -> Next
-/// -> fields -> Submit. From the first field, three Shift+Tabs walk back
-/// to the name strip.
-Future<void> focusNameStrip(NoctermTester tester) async {
-  for (var i = 0; i < 3; i++) {
-    await tester.sendKeyEvent(_shiftTab);
-  }
+/// From the first field, one Shift+Tab reaches the nearest preceding name
+/// action. Because name actions are registered in selector order before the
+/// body, that is the last visible name in the fixed field-set sequence.
+Future<void> focusLastNameAction(NoctermTester tester) async {
+  await tester.sendKeyEvent(_shiftTab);
 }
 
 /// Whether the first rendered occurrence of [text] carries the underline
-/// decoration the strip uses to mark its keyboard highlight.
+/// decoration a name action uses to mark keyboard focus.
 bool isUnderlined(NoctermTester tester, String text) {
   final matches = tester.terminalState.findText(text);
   if (matches.isEmpty) {
@@ -143,6 +141,28 @@ void main() {
     });
   });
 
+  test('field set names are individual tab actions without previous or next actions', () async {
+    await testNocterm('name tab actions', (tester) async {
+      await tester.pumpComponent(buildRotatingForm((_) {}));
+
+      expect(tester.terminalState.containsText('[ Account ]'), isTrue);
+      expect(tester.terminalState.containsText('[ Contact ]'), isTrue);
+      expect(tester.terminalState.containsText('Previous form'), isFalse);
+      expect(tester.terminalState.containsText('Next form'), isFalse);
+
+      // Traversal registration order is Account action, Contact action,
+      // then fields. From the initial first field, Shift+Tab therefore
+      // reaches the Contact name action directly.
+      await tester.sendKeyEvent(_shiftTab);
+      expect(isUnderlined(tester, '[ Contact ]'), isTrue);
+      expect(isUnderlined(tester, '[ Account ]'), isFalse);
+
+      await tester.sendKeyEvent(_shiftTab);
+      expect(isUnderlined(tester, '[ Account ]'), isTrue);
+      expect(isUnderlined(tester, '[ Contact ]'), isFalse);
+    });
+  });
+
   test('submit emits the active form name, index, and values', () async {
     await testNocterm('submission identity', (tester) async {
       RotatingFormSubmission? submission;
@@ -168,8 +188,7 @@ void main() {
       await tester.pumpComponent(buildRotatingForm((s) => submission = s));
 
       // Edit Account, switch to Contact, submit there. Shift+Tab from the
-      // first field reaches Next form (selector -> Previous -> Next ->
-      // fields -> Submit wraps backwards).
+      // first field reaches the Contact name action.
       await tester.enterText('ada');
       await tester.sendKeyEvent(
         const KeyboardEvent(
@@ -177,7 +196,7 @@ void main() {
           modifiers: ModifierKeys(shift: true),
         ),
       );
-      await tester.sendEnter(); // Next form -> Contact
+      await tester.sendEnter(); // Contact name action
       await settleSwitch(tester);
 
       await tester.enterText('ada@example.com');
@@ -191,37 +210,6 @@ void main() {
     });
   });
 
-  test('next and previous rotate circularly through the fieldSets', () async {
-    await testNocterm('circular rotation', (tester) async {
-      await tester.pumpComponent(buildRotatingForm((_) {}));
-
-      // Focus starts on username. Tab order: username -> age -> Previous ->
-      // Next -> Submit is not the order; the shell controls come first in
-      // traversal, so Shift+Tab walks back to them.
-      await tester.sendKeyEvent(
-        const KeyboardEvent(
-          logicalKey: LogicalKey.tab,
-          modifiers: ModifierKeys(shift: true),
-        ),
-      );
-      // Now on Next form (traversal wraps: ... -> Next -> username).
-      await tester.sendEnter();
-      await settleSwitch(tester);
-      expect(tester.terminalState.containsText('> email'), isTrue);
-
-      // Next from the last field set wraps to the first.
-      await tester.sendKeyEvent(
-        const KeyboardEvent(
-          logicalKey: LogicalKey.tab,
-          modifiers: ModifierKeys(shift: true),
-        ),
-      );
-      await tester.sendEnter();
-      await settleSwitch(tester);
-      expect(tester.terminalState.containsText('> username'), isTrue);
-    });
-  });
-
   test('switching away and back restores initial field values', () async {
     await testNocterm('state reset', (tester) async {
       await tester.pumpComponent(buildRotatingForm((_) {}));
@@ -230,8 +218,8 @@ void main() {
       await tester.sendTab();
       await tester.sendArrowUp(); // age -> 19
 
-      // Go to Contact via Next form. Focus is on age, so two Shift+Tabs
-      // back reach Next (age -> username -> next).
+      // Go to Contact through its name action. Focus is on age, so two
+      // Shift+Tabs back reach Contact (age -> username -> Contact).
       for (var i = 0; i < 2; i++) {
         await tester.sendKeyEvent(
           const KeyboardEvent(
@@ -262,50 +250,15 @@ void main() {
     });
   });
 
-  test('name strip is a single composite Tab stop', () async {
-    await testNocterm('strip tab stop', (tester) async {
-      await tester.pumpComponent(buildRotatingForm((_) {}));
-
-      await focusNameStrip(tester);
-
-      // The strip holds focus as one stop: the active name shows the
-      // highlight underline and no field or action is focused.
-      expect(isUnderlined(tester, 'Account'), isTrue);
-      expect(isUnderlined(tester, 'Contact'), isFalse);
-      expect(tester.terminalState.containsText('> username'), isFalse);
-    });
-  });
-
-  test('arrow keys move the highlight without committing', () async {
-    await testNocterm('strip arrows', (tester) async {
-      var changes = 0;
-      await tester.pumpComponent(
-        buildRotatingForm((_) {}, onFormChanged: (_) => changes++),
-      );
-
-      await focusNameStrip(tester);
-      await tester.sendArrowRight();
-
-      // Highlight moved to Contact but nothing committed: the Account
-      // body is still mounted, the Contact body is not, and no change
-      // was emitted.
-      expect(isUnderlined(tester, 'Contact'), isTrue);
-      expect(isUnderlined(tester, 'Account'), isFalse);
-      expect(tester.terminalState.containsText('username'), isTrue);
-      expect(tester.terminalState.containsText('email'), isFalse);
-      expect(changes, 0);
-    });
-  });
-
-  test('Enter commits the highlighted form', () async {
-    await testNocterm('strip enter commit', (tester) async {
+  test('Enter commits the focused name action', () async {
+    await testNocterm('name enter commit', (tester) async {
       final changes = <RotatingFormChange>[];
       await tester.pumpComponent(
         buildRotatingForm((_) {}, onFormChanged: changes.add),
       );
 
-      await focusNameStrip(tester);
-      await tester.sendArrowRight();
+      await focusLastNameAction(tester);
+      expect(isUnderlined(tester, '[ Contact ]'), isTrue);
       await tester.sendEnter();
       await settleSwitch(tester);
 
@@ -317,12 +270,11 @@ void main() {
     });
   });
 
-  test('Space commits the highlighted form', () async {
-    await testNocterm('strip space commit', (tester) async {
+  test('Space commits the focused name action', () async {
+    await testNocterm('name space commit', (tester) async {
       await tester.pumpComponent(buildRotatingForm((_) {}));
 
-      await focusNameStrip(tester);
-      await tester.sendArrowRight();
+      await focusLastNameAction(tester);
       await tester.sendKey(LogicalKey.space);
       await settleSwitch(tester);
 
@@ -330,54 +282,50 @@ void main() {
     });
   });
 
-  test('Escape reverts an uncommitted highlight', () async {
-    await testNocterm('strip escape', (tester) async {
+  test('arrow keys neither move name focus nor commit a switch', () async {
+    await testNocterm('name arrows inert', (tester) async {
       var changes = 0;
       await tester.pumpComponent(
         buildRotatingForm((_) {}, onFormChanged: (_) => changes++),
       );
 
-      await focusNameStrip(tester);
+      await focusLastNameAction(tester);
+      expect(isUnderlined(tester, '[ Contact ]'), isTrue);
+
       await tester.sendArrowRight();
-      expect(isUnderlined(tester, 'Contact'), isTrue);
+      await tester.sendArrowLeft();
 
-      await tester.sendEscape();
-
-      expect(isUnderlined(tester, 'Account'), isTrue);
-      expect(isUnderlined(tester, 'Contact'), isFalse);
-      expect(changes, 0);
+      expect(isUnderlined(tester, '[ Contact ]'), isTrue);
       expect(tester.terminalState.containsText('username'), isTrue);
       expect(tester.terminalState.containsText('email'), isFalse);
+      expect(changes, 0);
     });
   });
 
-  test('focus loss reverts an uncommitted highlight', () async {
-    await testNocterm('strip focus loss', (tester) async {
-      await tester.pumpComponent(buildRotatingForm((_) {}));
+  test('activating the focused active name action is a no-op', () async {
+    await testNocterm('active name keyboard no-op', (tester) async {
+      var changes = 0;
+      await tester.pumpComponent(
+        buildRotatingForm((_) {}, onFormChanged: (_) => changes++),
+      );
 
-      await focusNameStrip(tester);
-      await tester.sendArrowRight();
-      expect(isUnderlined(tester, 'Contact'), isTrue);
+      await tester.enterText('ada');
+      await focusLastNameAction(tester); // Contact
+      await tester.sendKeyEvent(_shiftTab); // Account
+      expect(isUnderlined(tester, '[ Account ]'), isTrue);
 
-      // Tab moves focus to Previous form; the highlight must snap back to
-      // the active Account field set.
-      await tester.sendTab();
-      expect(isUnderlined(tester, 'Contact'), isFalse);
-
-      // Returning to the strip shows Account highlighted, so committing
-      // the already-active form is a no-op: Account stays mounted and
-      // Contact never appears.
-      await tester.sendKeyEvent(_shiftTab);
-      expect(isUnderlined(tester, 'Account'), isTrue);
       await tester.sendEnter();
       await settleSwitch(tester);
+
+      expect(changes, 0);
       expect(tester.terminalState.containsText('username'), isTrue);
+      expect(tester.terminalState.containsText('"ada"'), isTrue);
       expect(tester.terminalState.containsText('email'), isFalse);
     });
   });
 
   test(
-    'long name strips scroll horizontally to reveal the highlight',
+    'long name strips scroll horizontally to reveal the focused action',
     () async {
       await testNocterm('strip scrolling', (tester) async {
         const names = [
@@ -401,18 +349,85 @@ void main() {
           ),
         );
 
-        // Walk the highlight to the last field set; the strip must scroll so
-        // the highlighted name stays visible.
-        await focusNameStrip(tester);
-        for (var i = 0; i < names.length - 1; i++) {
-          await tester.sendArrowRight();
-        }
+        // Shift+Tab from the first field focuses Zeta, the last registered
+        // name action. The strip must scroll so that focused action stays
+        // visible even though it initially overflows the available width.
+        await focusLastNameAction(tester);
         await tester.pump();
 
+        expect(isUnderlined(tester, '[ Zeta workflow ]'), isTrue);
         expect(
           tester.terminalState.containsText('Zeta workflow'),
           isTrue,
-          reason: 'highlighted name should be scrolled into view',
+          reason: 'focused name should be scrolled into view',
+        );
+      });
+    },
+  );
+
+  test('long name strips initially reveal the active name action', () async {
+    await testNocterm('strip initial active visibility', (tester) async {
+      const names = [
+        'Alpha workflow',
+        'Beta workflow',
+        'Gamma workflow',
+        'Delta workflow',
+        'Epsilon workflow',
+        'Zeta workflow',
+      ];
+      await tester.pumpComponent(
+        RotatingForm(
+          initialIndex: names.length - 1,
+          onSubmit: (_) {},
+          fieldSets: [
+            for (final name in names)
+              FieldSet(
+                name: name,
+                children: const [TestTextField(label: 'field')],
+              ),
+          ],
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+
+      expect(tester.terminalState.containsText('[ Zeta workflow ]'), isTrue);
+    });
+  });
+
+  test(
+    'long unicode name strips measure terminal cells when scrolling',
+    () async {
+      await testNocterm('strip unicode scrolling', (tester) async {
+        const names = [
+          '\u{4e00}\u{4e8c}\u{4e09}\u{4e94} workflow',
+          'Alpha workflow',
+          'Beta workflow',
+          'Gamma workflow',
+          'Delta workflow',
+          '\u{4e94}\u{516d}\u{4e03}\u{516b} workflow',
+        ];
+        await tester.pumpComponent(
+          RotatingForm(
+            initialIndex: names.length - 1,
+            onSubmit: (_) {},
+            fieldSets: [
+              for (final name in names)
+                FieldSet(
+                  name: name,
+                  children: const [TestTextField(label: 'field')],
+                ),
+            ],
+          ),
+        );
+        await tester.pump();
+        await tester.pump();
+
+        expect(
+          tester.terminalState.containsText(
+            '[ \u{4e94}\u{516d}\u{4e03}\u{516b} workflow ]',
+          ),
+          isTrue,
         );
       });
     },
@@ -622,9 +637,9 @@ void main() {
 
         // The shared label must not collide while switching: the outgoing
         // form unregisters before the incoming one registers. From the
-        // field, one Shift+Tab reaches Next form.
+        // field, one Shift+Tab reaches the Second name action.
         await tester.sendKeyEvent(_shiftTab);
-        await tester.sendEnter(); // Next form -> Second
+        await tester.sendEnter(); // Second name action
         await settleSwitch(tester);
         expect(tester.terminalState.containsText('> answer'), isTrue);
 
@@ -708,29 +723,31 @@ void main() {
       },
     );
 
-    test(
-      'single field set shows a name label and hides rotation actions',
-      () async {
-        await testNocterm('single field set shell', (tester) async {
-          await tester.pumpComponent(
-            RotatingForm(
-              onSubmit: (_) {},
-              fieldSets: const [
-                FieldSet(
-                  name: 'Only',
-                  children: [TestTextField(label: 'field')],
-                ),
-              ],
-            ),
-          );
+    test('single field set keeps its name as an inert action', () async {
+      await testNocterm('single field set shell', (tester) async {
+        await tester.pumpComponent(
+          RotatingForm(
+            onSubmit: (_) {},
+            fieldSets: const [
+              FieldSet(
+                name: 'Only',
+                children: [TestTextField(label: 'field')],
+              ),
+            ],
+          ),
+        );
 
-          expect(tester.terminalState.containsText('Only'), isTrue);
-          expect(tester.terminalState.containsText('Previous form'), isFalse);
-          expect(tester.terminalState.containsText('Next form'), isFalse);
-          expect(tester.terminalState.containsText('> field'), isTrue);
-        });
-      },
-    );
+        await tester.enterText('x');
+        await tester.sendKeyEvent(_shiftTab);
+        expect(isUnderlined(tester, '[ Only ]'), isTrue);
+
+        await tester.sendEnter();
+        await tester.pump();
+        expect(tester.terminalState.containsText('"x"'), isTrue);
+        expect(tester.terminalState.containsText('Previous form'), isFalse);
+        expect(tester.terminalState.containsText('Next form'), isFalse);
+      });
+    });
 
     test('field set bodies accept presentation and flex children', () async {
       final reported = <Object>[];
@@ -782,8 +799,8 @@ void main() {
           reason: 'no event for the initial form',
         );
 
-        // Next form via keyboard.
-        await tester.sendKeyEvent(_shiftTab); // -> Next form
+        // Commit Contact through its keyboard-focused name action.
+        await tester.sendKeyEvent(_shiftTab); // -> Contact name action
         await tester.sendEnter();
         await settleSwitch(tester);
         expect(changes, hasLength(1));
@@ -792,8 +809,8 @@ void main() {
         expect(changes.single.activeName, 'Contact');
         expect(tester.terminalState.containsText('> email'), isTrue);
 
-        // Previous form wraps back to Account: two Shift+Tabs from the
-        // email field reach Previous form.
+        // Commit Account through its name action: two Shift+Tabs from the
+        // email field pass Contact and reach Account.
         await tester.sendKeyEvent(_shiftTab);
         await tester.sendKeyEvent(_shiftTab);
         await tester.sendEnter();
@@ -812,16 +829,17 @@ void main() {
           buildRotatingForm((_) {}, onFormChanged: changes.add),
         );
 
-        // Edit the active form, then commit it through the strip: the
+        // Edit the active form, then commit its focused name action: the
         // no-op must neither emit a change nor destroy the edit.
         await tester.enterText('ada');
-        await focusNameStrip(tester);
-        await tester.sendEnter(); // highlight is the active Account field set
+        await focusLastNameAction(tester); // Contact
+        await tester.sendKeyEvent(_shiftTab); // Account
+        await tester.sendEnter();
         await settleSwitch(tester);
 
         expect(changes.isEmpty, isTrue);
-        // Focus stays on the strip and the edited value survives.
-        expect(isUnderlined(tester, 'Account'), isTrue);
+        // Focus stays on the active name action and the edited value survives.
+        expect(isUnderlined(tester, '[ Account ]'), isTrue);
         expect(tester.terminalState.containsText('"ada"'), isTrue);
       });
     });
@@ -834,9 +852,8 @@ void main() {
         await tester.pumpComponent(buildRotatingForm((s) => submission = s));
 
         await tester.enterText('ada');
-        // username -> age -> Submit is not the order; traversal is
-        // selector -> Previous -> Next -> fields -> Submit, so two Tabs
-        // from username reach age then Submit... age sits between.
+        // Name actions are registered before the body, so traversal from
+        // username proceeds through age and then Submit.
         await tester.sendTab(); // -> age
         await tester.sendTab(); // -> Submit
         await tester.sendEnter();
@@ -889,7 +906,7 @@ void main() {
     }
 
     Future<void> switchToThemed(NoctermTester tester) async {
-      // From the first field, Next form is one Shift+Tab away.
+      // From the first field, the Themed name action is one Shift+Tab away.
       await tester.sendKeyEvent(_shiftTab);
       await tester.sendEnter();
       await settleSwitch(tester);
@@ -957,14 +974,15 @@ void main() {
 
           // The navigation shell still uses the ambient theme. Themed
           // uses inverseBands, so the active name sits on the accent band
-          // as an ambient.primary/onPrimary chip, and the bottom-band
-          // Previous action pairs ambient onSurface text.
+          // as an ambient.primary/onPrimary chip, while the inactive name
+          // uses the ambient onPrimary/primary pair.
           final activeName = cellAtText(state, 'Themed');
           expect(activeName.style.backgroundColor, ambient.onPrimary);
           expect(activeName.style.color, ambient.primary);
 
-          final previous = cellAtText(state, '[ Previous form ]');
-          expect(previous.style.color, ambient.onSurface);
+          final inactiveName = cellAtText(state, 'Plain');
+          expect(inactiveName.style.color, ambient.onPrimary);
+          expect(inactiveName.style.backgroundColor, ambient.primary);
         });
       },
     );
@@ -1001,37 +1019,40 @@ void main() {
       });
     });
 
-    test('per-field set structureTheme rearranges traversal order', () async {
-      await testNocterm('inverse bands traversal', (tester) async {
-        await tester.pumpComponent(themedEntriesForm());
-        await switchToThemed(tester);
+    test(
+      'inverseBands traversal returns to the name actions after Submit',
+      () async {
+        await testNocterm('inverse bands traversal', (tester) async {
+          await tester.pumpComponent(themedEntriesForm());
+          await switchToThemed(tester);
 
-        // inverseBands order: selector -> fields -> Submit -> Previous ->
-        // Next. From the themed field, Tab reaches Submit, and Tab again
-        // reaches Previous form (not the selector as minimal would).
-        await tester.sendTab(); // themedField -> Submit
-        await tester.sendTab(); // Submit -> Previous form
-        await tester.sendEnter(); // Previous wraps back to Plain
-        await settleSwitch(tester);
+          // inverseBands has no bottom rotation actions. From the themed
+          // field, Tab reaches Submit and then wraps to the first name action.
+          await tester.sendTab(); // themedField -> Submit
+          await tester.sendTab(); // Submit -> Plain name action
+          expect(isUnderlined(tester, '[ Plain ]'), isTrue);
+          await tester.sendEnter();
+          await settleSwitch(tester);
 
-        expect(tester.terminalState.containsText('> plainField'), isTrue);
-      });
-    });
+          expect(tester.terminalState.containsText('> plainField'), isTrue);
+        });
+      },
+    );
 
     test('per-field set width override resizes the shell on switch', () async {
       await testNocterm('field set width override', (tester) async {
         await tester.pumpComponent(themedEntriesForm());
 
-        int nextFormX() =>
-            tester.terminalState.findText('[ Next form ]').first.x;
+        int activeNameX(String label) =>
+            tester.terminalState.findText('[ $label ]').first.x;
 
-        final fullX = nextFormX();
+        final fullX = activeNameX('Plain');
         await switchToThemed(tester);
-        final compactX = nextFormX();
+        final compactX = activeNameX('Themed');
 
-        // compact is 60% of the width, centered, so the right-edge
-        // controls move left.
-        expect(compactX, lessThan(fullX));
+        // compact is 60% of the width, centered, so the shell's leading
+        // edge and name actions move right.
+        expect(compactX, greaterThan(fullX));
       });
     });
   });
@@ -1069,11 +1090,11 @@ void main() {
           await testNocterm('traversal ${theme.name}', (tester) async {
             await tester.pumpComponent(themedForm(structureTheme: theme));
 
-            // Same order as minimal: selector -> Previous -> Next -> fields
-            // -> Submit, so three Shift+Tabs from the first field reach the
-            // strip and the strip commits the highlighted field set.
-            await focusNameStrip(tester);
-            await tester.sendArrowRight();
+            // Same order as minimal: the name actions precede fields, so
+            // one Shift+Tab from the first field reaches the trailing Beta
+            // name action and Enter commits it.
+            await focusLastNameAction(tester);
+            expect(isUnderlined(tester, '[ Beta ]'), isTrue);
             await tester.sendEnter();
             await settleSwitch(tester);
 
@@ -1088,10 +1109,10 @@ void main() {
         await testNocterm('theme ${theme.name}', (tester) async {
           await tester.pumpComponent(themedForm(structureTheme: theme));
           final state = tester.terminalState;
-          expect(state.containsText('Alpha'), isTrue);
-          expect(state.containsText('Beta'), isTrue);
-          expect(state.containsText('[ Previous form ]'), isTrue);
-          expect(state.containsText('[ Next form ]'), isTrue);
+          expect(state.containsText('[ Alpha ]'), isTrue);
+          expect(state.containsText('[ Beta ]'), isTrue);
+          expect(state.containsText('Previous form'), isFalse);
+          expect(state.containsText('Next form'), isFalse);
           expect(state.containsText('> a'), isTrue);
         });
       }
@@ -1110,8 +1131,8 @@ void main() {
               );
               expect(tester.terminalState.containsText('> a'), isTrue);
 
-              final next = tester.terminalState.findText('[ Next form ]').first;
-              await tester.tap(next.x + 2, next.y);
+              final beta = tester.terminalState.findText('[ Beta ]').first;
+              await tester.tap(beta.x + 2, beta.y);
               await settleSwitch(tester);
 
               final state = tester.terminalState;
@@ -1123,8 +1144,8 @@ void main() {
                     'the outgoing body must not remain visible after '
                     'switching ${theme.name}/${width.name}',
               );
-              expect(state.containsText('[ Previous form ]'), isTrue);
-              expect(state.containsText('[ Next form ]'), isTrue);
+              expect(state.containsText('[ Alpha ]'), isTrue);
+              expect(state.containsText('[ Beta ]'), isTrue);
             });
           }
         }
@@ -1132,24 +1153,24 @@ void main() {
     );
 
     test('width fractions size the shell', () async {
-      int nextFormX(NoctermTester tester) =>
-          tester.terminalState.findText('[ Next form ]').first.x;
+      int betaX(NoctermTester tester) =>
+          tester.terminalState.findText('[ Beta ]').first.x;
 
       final xs = <RotatingFormWidth, int>{};
       for (final width in RotatingFormWidth.values) {
         await testNocterm('width ${width.name}', (tester) async {
           await tester.pumpComponent(themedForm(width: width));
-          xs[width] = nextFormX(tester);
+          xs[width] = betaX(tester);
         });
       }
 
       expect(
         xs[RotatingFormWidth.compact]!,
-        lessThan(xs[RotatingFormWidth.wide]!),
+        greaterThan(xs[RotatingFormWidth.wide]!),
       );
       expect(
         xs[RotatingFormWidth.wide]!,
-        lessThan(xs[RotatingFormWidth.full]!),
+        greaterThan(xs[RotatingFormWidth.full]!),
       );
     });
 
@@ -1170,9 +1191,9 @@ void main() {
         expect(corner.style.color, ambient.outline);
         expect(corner.style.backgroundColor, ambient.surface);
 
-        // An unfocused action inside the card pairs onSurface text on the
-        // surface fill.
-        final action = cellAtText(state, '[ Next form ]');
+        // An unfocused inactive name action inside the card pairs onSurface
+        // text on the surface fill.
+        final action = cellAtText(state, '[ Beta ]');
         expect(action.style.color, ambient.onSurface);
         expect(action.style.backgroundColor, ambient.surface);
       });
@@ -1259,19 +1280,19 @@ void main() {
       });
     });
 
-    test('Previous, Next, and Submit are clickable', () async {
+    test('name actions and Submit are clickable', () async {
       RotatingFormSubmission? submission;
       await testNocterm('action taps', (tester) async {
         await tester.pumpComponent(buildRotatingForm((s) => submission = s));
 
-        // Tap Next form -> Contact.
-        var match = tester.terminalState.findText('[ Next form ]').first;
+        // Tap the Contact name action.
+        var match = tester.terminalState.findText('[ Contact ]').first;
         await tester.tap(match.x + 2, match.y);
         await settleSwitch(tester);
         expect(tester.terminalState.containsText('> email'), isTrue);
 
-        // Tap Previous form -> wraps back to Account.
-        match = tester.terminalState.findText('[ Previous form ]').first;
+        // Tap the Account name action.
+        match = tester.terminalState.findText('[ Account ]').first;
         await tester.tap(match.x + 2, match.y);
         await settleSwitch(tester);
         expect(tester.terminalState.containsText('> username'), isTrue);
@@ -1287,7 +1308,7 @@ void main() {
   });
 
   group('rotationEnabled interaction lock', () {
-    test('keeps controls visible while blocking keyboard, mouse, and traversal switches when false', () async {
+    test('keeps name actions visible while blocking mouse and traversal switches when false', () async {
       await testNocterm('rotation lock', (tester) async {
         late final _RotationLockHarnessState harness;
         await tester.pumpComponent(
@@ -1298,36 +1319,31 @@ void main() {
         await tester.pump();
 
         final state = tester.terminalState;
-        expect(state.containsText('Account'), isTrue);
-        expect(state.containsText('Contact'), isTrue);
-        expect(state.containsText('[ Previous form ]'), isTrue);
-        expect(state.containsText('[ Next form ]'), isTrue);
+        expect(state.containsText('[ Account ]'), isTrue);
+        expect(state.containsText('[ Contact ]'), isTrue);
+        expect(state.containsText('Previous form'), isFalse);
+        expect(state.containsText('Next form'), isFalse);
 
-        // Mouse tap on Contact name strip is ignored.
-        var match = tester.terminalState.findText('Contact').first;
+        // Mouse tap on the Contact name action is ignored.
+        var match = tester.terminalState.findText('[ Contact ]').first;
         await tester.tap(match.x + 1, match.y);
         await settleSwitch(tester);
         expect(tester.terminalState.containsText('> username'), isTrue);
 
-        // Mouse tap on Next form is ignored.
-        match = tester.terminalState.findText('[ Next form ]').first;
-        await tester.tap(match.x + 2, match.y);
-        await settleSwitch(tester);
-        expect(tester.terminalState.containsText('> username'), isTrue);
-
-        // Traversal + Enter on Previous/Next/NameStrip cannot commit.
-        await tester.sendTab(); // username -> Submit
-        await tester
-            .sendTab(); // Submit -> wraps back to username (rotation locked)
+        // Both names are skipped during traversal while rotation is locked,
+        // so neither can receive the keyboard focus needed to commit.
+        await tester.sendKeyEvent(_shiftTab);
+        expect(isUnderlined(tester, '[ Account ]'), isFalse);
+        expect(isUnderlined(tester, '[ Contact ]'), isFalse);
         await tester.sendEnter();
         await settleSwitch(tester);
-        expect(tester.terminalState.containsText('> username'), isTrue);
+        expect(tester.terminalState.containsText('email'), isFalse);
         expect(tester.terminalState.containsText('Ada'), isTrue);
 
         // Re-enable rotation and verify switching works again.
         harness.setRotationEnabled(true);
         await tester.pump();
-        match = tester.terminalState.findText('Contact').first;
+        match = tester.terminalState.findText('[ Contact ]').first;
         await tester.tap(match.x + 1, match.y);
         await settleSwitch(tester);
         expect(tester.terminalState.containsText('> email'), isTrue);

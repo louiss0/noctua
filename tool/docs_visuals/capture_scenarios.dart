@@ -120,8 +120,8 @@ const _shiftTab = KeyboardEvent(
   modifiers: ModifierKeys(shift: true),
 );
 
-Future<void> _focusNameStrip(NoctermTester tester) async {
-  for (var i = 0; i < 3; i++) {
+Future<void> _shiftFocusBack(NoctermTester tester, int count) async {
+  for (var i = 0; i < count; i++) {
     await tester.sendKeyEvent(_shiftTab);
   }
 }
@@ -214,18 +214,24 @@ Future<BehaviorCapture> captureRotatingForm() async {
     }
     await recorder.capture(600);
 
-    await _focusNameStrip(tester);
-    await recorder.capture(500);
-    await tester.sendArrowRight();
-    await recorder.capture(700);
+    // Shift+Tab walks backward through the individually focusable form
+    // names: Security, then Notifications. Enter commits Notifications.
+    await _shiftFocusBack(tester, 1);
+    await recorder.capture(350);
+    await _shiftFocusBack(tester, 1);
+    await recorder.capture(550);
     await tester.sendEnter();
     await tester.pump();
     await recorder.capture(1000);
 
-    await _focusNameStrip(tester);
-    await recorder.capture(500);
-    await tester.sendArrowLeft();
-    await recorder.capture(500);
+    // From the first Notifications field, Shift+Tab walks through Security
+    // and Notifications before reaching Profile. Enter commits the return.
+    await _shiftFocusBack(tester, 1);
+    await recorder.capture(300);
+    await _shiftFocusBack(tester, 1);
+    await recorder.capture(300);
+    await _shiftFocusBack(tester, 1);
+    await recorder.capture(450);
     await tester.sendEnter();
     await tester.pump();
     await recorder.capture(1900);

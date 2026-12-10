@@ -979,13 +979,6 @@ void main() {
           await tester.pump();
           expect(tester.terminalState.containsText('api-svc'), isTrue);
 
-          final nextMatch = tester.terminalState
-              .findText('[ Next form ]')
-              .first;
-          await tester.tap(nextMatch.x + 2, nextMatch.y);
-          await tester.pump();
-          expect(tester.terminalState.containsText('api-svc'), isTrue);
-
           validationCompleter.complete(
             const ValidationFailure([
               ValidationIssue(label: 'name', message: 'Reserved name'),

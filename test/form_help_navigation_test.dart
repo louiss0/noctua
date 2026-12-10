@@ -94,6 +94,10 @@ void main() {
         expect(tester.terminalState.containsText('Profile'), isTrue);
         expect(tester.terminalState.containsText('discards'), isTrue);
         expect(
+          tester.terminalState.containsText('Name actions switch directly'),
+          isTrue,
+        );
+        expect(
           tester.terminalState.containsText(
             'Submit emits only the active field set',
           ),

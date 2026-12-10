@@ -623,14 +623,10 @@ void main() {
           isTrue,
         );
 
-        // Rotation must be locked while validating (name strip & Previous/Next).
+        // Rotation must be locked while validating. The Production name
+        // action remains visible but cannot be committed.
         final prodMatch = tester.terminalState.findText('Production').first;
         await tester.tap(prodMatch.x + 1, prodMatch.y);
-        await tester.pump();
-        expect(tester.terminalState.containsText('api-svc'), isTrue);
-
-        final nextMatch = tester.terminalState.findText('[ Next form ]').first;
-        await tester.tap(nextMatch.x + 2, nextMatch.y);
         await tester.pump();
         expect(tester.terminalState.containsText('api-svc'), isTrue);
 

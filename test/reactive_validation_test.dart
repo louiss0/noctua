@@ -298,8 +298,8 @@ void main() {
           isTrue,
         );
 
-        final next = tester.terminalState.findText('[ Next form ]').first;
-        await tester.tap(next.x + 2, next.y);
+        final second = tester.terminalState.findText('[ Second ]').first;
+        await tester.tap(second.x + 2, second.y);
         await settle(tester);
 
         expect(tester.terminalState.containsText(' Second '), isTrue);

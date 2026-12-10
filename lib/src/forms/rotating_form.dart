@@ -1,7 +1,9 @@
 import 'package:nocterm/nocterm.dart';
+// Nocterm does not export its terminal-cell width measurement publicly.
+// ignore: implementation_imports
+import 'package:nocterm/src/utils/unicode_width.dart';
 
 import '../ascii/ascii_chrome.dart';
-import '../ascii/ascii_skin.dart';
 import '../ascii/ascii_theme_profile.dart';
 import '../ascii/ascii_treatments.dart';
 import '../core/form_action.dart';
@@ -16,8 +18,8 @@ import 'field_set.dart';
 /// The horizontal extent of a [RotatingForm] within the available width.
 typedef RotatingFormWidth = FormWidth;
 
-/// The fixed arrangement of a [RotatingForm]'s name selector, rotation
-/// actions, and active body.
+/// The fixed arrangement of a [RotatingForm]'s name selector and active
+/// body.
 ///
 /// A structural theme selects arrangement only; it carries no color palette
 /// or color-theme selection. Colors come from the ambient [TuiThemeData].
@@ -31,8 +33,7 @@ enum RotatingFormStructureTheme implements FormStructureTheme {
   /// A dialog-like frame with centered top controls.
   modalFrame,
 
-  /// Clickable names in a top accent band; rotation actions in a bottom
-  /// band.
+  /// Clickable names in a top accent band above the active body.
   inverseBands,
 }
 
@@ -104,10 +105,10 @@ class RotatingFormChange {
 /// independent workflows, not steps, and no positional metadata such as
 /// `2/5` is displayed.
 ///
-/// Rotation is internally owned: terminal users move through a clickable
-/// name strip, Previous/Next actions, or Tab traversal. There is no
-/// imperative rotation API; consuming applications may choose only
-/// [initialIndex].
+/// Rotation is internally owned: terminal users activate one of the
+/// clickable, individually focusable name actions, or use modal structural
+/// navigation. There is no imperative rotation API; consuming applications
+/// may choose only [initialIndex].
 ///
 /// ### Basic usage
 ///
@@ -225,11 +226,10 @@ class RotatingForm extends StatefulComponent {
   /// width.
   final RotatingFormWidth width;
 
-  /// Whether rotation controls (name strip, Previous, and Next) can commit
-  /// a switch to another field set.
+  /// Whether the name actions can commit a switch to another field set.
   ///
-  /// When `false`, rotation controls remain visible but cannot commit a
-  /// switch via keyboard, mouse, or traversal activation.
+  /// When `false`, the names remain visible but cannot commit a switch via
+  /// keyboard, mouse, or traversal activation.
   final bool rotationEnabled;
 
   /// Rotating-level body layout default and Submit alignment.
@@ -520,17 +520,12 @@ class _RotatingFormState extends State<RotatingForm> {
     };
   }
 
-  /// The horizontal name selector: a clickable strip for multiple field
-  /// sets, or a noninteractive label for a single field set.
-  Component _selector(
-    TuiThemeData theme, {
+  /// The horizontal name selector. Every field-set name is an action,
+  /// including a lone name whose activation is intentionally a no-op.
+  Component _selector({
     required FormActionSurface surface,
     bool onAccentBand = false,
   }) {
-    final fieldSets = component.fieldSets;
-    if (fieldSets.length == 1) {
-      return _nameLabel(theme, surface, onAccentBand);
-    }
     return _NameStrip(
       names: _names,
       activeIndex: _activeIndex,
@@ -538,50 +533,6 @@ class _RotatingFormState extends State<RotatingForm> {
       onAccentBand: onAccentBand,
       enabled: component.rotationEnabled,
       onCommit: _commitSwitch,
-    );
-  }
-
-  Component _nameLabel(
-    TuiThemeData theme,
-    FormActionSurface surface,
-    bool onAccentBand,
-  ) {
-    final color = onAccentBand
-        ? theme.onPrimary
-        : _onSurfaceForeground(theme, surface);
-    return Text(
-      ' ${_names[_activeIndex]} ',
-      style: TextStyle(color: color, fontWeight: FontWeight.bold),
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-    );
-  }
-
-  Component _previousAction({
-    FormActionSurface surface = FormActionSurface.surface,
-  }) {
-    return _navAction('Previous form', -1, surface: surface);
-  }
-
-  Component _nextAction({
-    FormActionSurface surface = FormActionSurface.surface,
-  }) {
-    return _navAction('Next form', 1, surface: surface);
-  }
-
-  Component _navAction(
-    String label,
-    int delta, {
-    required FormActionSurface surface,
-  }) {
-    return GestureDetector(
-      onTap: () => _rotate(delta),
-      child: FormAction(
-        label: label,
-        surface: surface,
-        focusableWhen: () => component.rotationEnabled,
-        onActivated: () => _rotate(delta),
-      ),
     );
   }
 
@@ -650,7 +601,7 @@ class _RotatingFormState extends State<RotatingForm> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const SizedBox(height: 1),
-          _controlsRow(theme, surface: FormActionSurface.canvas),
+          _controlsRow(surface: FormActionSurface.canvas),
           outlineRule(),
           _bodyArea(fieldSet, boundedHeight),
           outlineRule(),
@@ -670,7 +621,7 @@ class _RotatingFormState extends State<RotatingForm> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SizedBox(height: 1),
-        _controlsRow(theme, surface: FormActionSurface.surface),
+        _controlsRow(surface: FormActionSurface.surface),
         const SizedBox(height: 1),
         innerRule,
         _bodyArea(fieldSet, boundedHeight),
@@ -738,7 +689,7 @@ class _RotatingFormState extends State<RotatingForm> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SizedBox(height: 1),
-        _modalControls(theme),
+        _modalControls(),
         innerRule(),
         _bodyArea(fieldSet, boundedHeight),
         innerRule(),
@@ -778,75 +729,20 @@ class _RotatingFormState extends State<RotatingForm> {
     );
   }
 
-  /// Top control row shared by [minimal] and [cardShell]: selector first,
-  /// then Previous and Next, matching the theme's traversal order.
-  Component _controlsRow(
-    TuiThemeData theme, {
-    required FormActionSurface surface,
-  }) {
-    final selector = Expanded(child: _selector(theme, surface: surface));
-    if (component.fieldSets.length == 1) {
-      return Row(
-        children: [selector, const SizedBox(width: 1), const FormHelpHint()],
-      );
-    }
-    final actions = [
-      _previousAction(surface: surface),
-      const SizedBox(width: 1),
-      _nextAction(surface: surface),
-    ];
-    final alignment = component.layout.actionAlignment;
-    if (alignment != null) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              selector,
-              const SizedBox(width: 1),
-              const FormHelpHint(),
-            ],
-          ),
-          Row(mainAxisAlignment: alignment, children: actions),
-        ],
-      );
-    }
+  /// Top control row shared by [minimal] and [cardShell].
+  Component _controlsRow({required FormActionSurface surface}) {
     return Row(
       children: [
-        selector,
-        ...actions,
+        Expanded(child: _selector(surface: surface)),
         const SizedBox(width: 1),
         const FormHelpHint(),
       ],
     );
   }
 
-  /// [modalFrame] controls: the selector on its own row with Previous and
-  /// Next centered beneath it.
-  Component _modalControls(TuiThemeData theme) {
-    return Column(
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: _selector(theme, surface: FormActionSurface.surface),
-            ),
-            const SizedBox(width: 1),
-            const FormHelpHint(),
-          ],
-        ),
-        if (component.fieldSets.length > 1)
-          Row(
-            mainAxisAlignment:
-                component.layout.actionAlignment ?? MainAxisAlignment.center,
-            children: [
-              _previousAction(surface: FormActionSurface.surface),
-              const SizedBox(width: 1),
-              _nextAction(surface: FormActionSurface.surface),
-            ],
-          ),
-      ],
-    );
+  /// [modalFrame] controls: the selector on its own row.
+  Component _modalControls() {
+    return _controlsRow(surface: FormActionSurface.surface);
   }
 
   Component _inverseBands(
@@ -854,7 +750,6 @@ class _RotatingFormState extends State<RotatingForm> {
     FieldSet fieldSet,
     bool boundedHeight,
   ) {
-    final multi = component.fieldSets.length > 1;
     return Column(
       children: [
         Container(
@@ -865,7 +760,6 @@ class _RotatingFormState extends State<RotatingForm> {
             children: [
               Expanded(
                 child: _selector(
-                  theme,
                   surface: FormActionSurface.surface,
                   onAccentBand: true,
                 ),
@@ -876,28 +770,6 @@ class _RotatingFormState extends State<RotatingForm> {
           ),
         ),
         _bodyArea(fieldSet, boundedHeight),
-        if (multi)
-          Container(
-            width: double.infinity,
-            color: theme.surface,
-            padding: const EdgeInsets.symmetric(horizontal: 2),
-            child: component.layout.actionAlignment == null
-                ? Row(
-                    children: [
-                      _previousAction(surface: FormActionSurface.surface),
-                      const Spacer(),
-                      _nextAction(surface: FormActionSurface.surface),
-                    ],
-                  )
-                : Row(
-                    mainAxisAlignment: component.layout.actionAlignment!,
-                    children: [
-                      _previousAction(surface: FormActionSurface.surface),
-                      const SizedBox(width: 1),
-                      _nextAction(surface: FormActionSurface.surface),
-                    ],
-                  ),
-          ),
       ],
     );
   }
@@ -913,10 +785,10 @@ Color _onSurfaceForeground(TuiThemeData theme, FormActionSurface surface) {
 
 /// The clickable horizontal name selector for a [RotatingForm].
 ///
-/// The strip is a single composite Tab stop: arrow keys move a highlight
-/// without committing, Enter or Space commits the highlighted form, and
-/// Escape or focus loss reverts the highlight to the active form. Names
-/// scroll horizontally when they overflow the available width.
+/// Every name is an independent Tab stop and activation target. Enter,
+/// Space, or a click commits that named form; activating the already-active
+/// name is a no-op. Names scroll horizontally when they overflow the
+/// available width.
 class _NameStrip extends StatefulComponent {
   const _NameStrip({
     required this.names,
@@ -933,7 +805,7 @@ class _NameStrip extends StatefulComponent {
   /// The index of the currently active form.
   final int activeIndex;
 
-  /// Called with the highlighted index when the user commits a selection.
+  /// Called with the selected index when the user commits a name.
   final void Function(int index) onCommit;
 
   /// The surface the strip is rendered on, pairing normal name text with
@@ -943,7 +815,7 @@ class _NameStrip extends StatefulComponent {
   /// Whether the strip sits on a primary-filled accent band.
   final bool onAccentBand;
 
-  /// Whether the strip can receive focus or commit a switch.
+  /// Whether the names can receive focus or commit a switch.
   final bool enabled;
 
   @override
@@ -951,15 +823,145 @@ class _NameStrip extends StatefulComponent {
 }
 
 class _NameStripState extends State<_NameStrip> {
+  final _scrollController = ScrollController();
+
+  /// The combined width of the active action delimiters, cached during
+  /// build so scroll math outside the build phase stays correct.
+  var _delimiterWidth = 2;
+
+  @override
+  void initState() {
+    super.initState();
+    _scheduleEnsureVisible(component.activeIndex);
+  }
+
+  @override
+  void didUpdateComponent(covariant _NameStrip oldComponent) {
+    super.didUpdateComponent(oldComponent);
+    if (oldComponent.activeIndex != component.activeIndex) {
+      _scheduleEnsureVisible(component.activeIndex);
+    }
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  /// The terminal-cell width of one name action: the user-supplied name,
+  /// one space after each delimiter, and the delimiters themselves.
+  double _itemExtent(int index) {
+    return UnicodeWidth.stringWidth(component.names[index]) +
+        2.0 +
+        _delimiterWidth;
+  }
+
+  /// Scrolls a focused name into view after the current frame. Focus can
+  /// change while the terminal is midway through a traversal notification,
+  /// so scrolling is deliberately deferred rather than coupled to build.
+  void _scheduleEnsureVisible(int index, {bool Function()? when}) {
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      if (mounted && (when?.call() ?? true)) {
+        _ensureItemVisible(index);
+      }
+    });
+  }
+
+  /// Scrolls the strip just enough to keep the selected name visible.
+  /// Item offsets are computed from the deterministic strip layout: each
+  /// item renders as [_itemExtent] plus a one-cell separator.
+  void _ensureItemVisible(int index) {
+    var offset = 0.0;
+    for (var i = 0; i < index; i++) {
+      offset += _itemExtent(i) + 1;
+    }
+    _scrollController.ensureVisible(
+      itemOffset: offset,
+      itemExtent: _itemExtent(index),
+    );
+  }
+
+  @override
+  Component build(BuildContext context) {
+    final skin = AsciiChrome.skinOf(context);
+    _delimiterWidth = skin == null
+        ? 2
+        : skin.actionPrefix.length + skin.actionSuffix.length;
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      controller: _scrollController,
+      child: Row(
+        children: [
+          for (var i = 0; i < component.names.length; i++) ...[
+            _NameAction(
+              name: component.names[i],
+              index: i,
+              active: i == component.activeIndex,
+              surface: component.surface,
+              onAccentBand: component.onAccentBand,
+              enabled: component.enabled,
+              onCommit: component.onCommit,
+              onFocused: (stillFocused) =>
+                  _scheduleEnsureVisible(i, when: stillFocused),
+            ),
+            const SizedBox(width: 1),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// One independently focusable form-name action in a [_NameStrip].
+///
+/// This is intentionally not a plain [FormAction]: the active form must
+/// remain visually selected even while it is unfocused, while focus still
+/// needs an independent underline treatment for keyboard traversal.
+class _NameAction extends StatefulComponent {
+  const _NameAction({
+    required this.name,
+    required this.index,
+    required this.active,
+    required this.onCommit,
+    required this.onFocused,
+    this.surface = FormActionSurface.canvas,
+    this.onAccentBand = false,
+    this.enabled = true,
+  });
+
+  /// The user-supplied field set name displayed inside action delimiters.
+  final String name;
+
+  /// This name's fixed index in selector order.
+  final int index;
+
+  /// Whether this name identifies the currently active field set.
+  final bool active;
+
+  /// Called with [index] when the user activates this name.
+  final void Function(int index) onCommit;
+
+  /// Called when controller focus moves to this action. The callback receives
+  /// a live focus query so deferred scrolling cannot respond to stale focus.
+  final void Function(bool Function() stillFocused) onFocused;
+
+  /// The surface the action is rendered on.
+  final FormActionSurface surface;
+
+  /// Whether the action sits on a primary-filled accent band.
+  final bool onAccentBand;
+
+  /// Whether the action can receive focus or commit a switch.
+  final bool enabled;
+
+  @override
+  State<_NameAction> createState() => _NameActionState();
+}
+
+class _NameActionState extends State<_NameAction> {
   FormController? _controller;
   int? _token;
-  final _scrollController = ScrollController();
-  late int _highlight = component.activeIndex;
-
-  /// The combined width of the active skin's action delimiters, cached
-  /// during build so scroll math outside the build phase stays correct.
-  /// Zero in compatibility mode, where names render unbracketed.
-  var _activeDelimiterWidth = 0;
 
   // `mounted` stays true while the element is inactive (deactivated but
   // not yet unmounted); controller notifications can arrive in that
@@ -989,22 +991,6 @@ class _NameStripState extends State<_NameStrip> {
   }
 
   @override
-  void initState() {
-    super.initState();
-    _highlight = component.activeIndex;
-    _scheduleEnsureVisible();
-  }
-
-  @override
-  void didUpdateComponent(covariant _NameStrip oldComponent) {
-    super.didUpdateComponent(oldComponent);
-    if (oldComponent.activeIndex != component.activeIndex) {
-      _highlight = component.activeIndex;
-      _scheduleEnsureVisible();
-    }
-  }
-
-  @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     final controller = FormScope.maybeOf(context);
@@ -1016,6 +1002,7 @@ class _NameStripState extends State<_NameStrip> {
     if (controller != null) {
       _token = controller.registerAction(
         focusableWhen: () => component.enabled,
+        activate: _activate,
       );
       controller.addListener(_handleControllerChange);
     }
@@ -1024,7 +1011,6 @@ class _NameStripState extends State<_NameStrip> {
   @override
   void dispose() {
     _unregister();
-    _scrollController.dispose();
     super.dispose();
   }
 
@@ -1043,75 +1029,16 @@ class _NameStripState extends State<_NameStrip> {
     if (!mounted || !_elementActive) {
       return;
     }
-    if (!_isFocused && _highlight != component.activeIndex) {
-      _highlight = component.activeIndex;
-    }
     setState(() {});
-    _scheduleEnsureVisible();
+    if (_isFocused) {
+      component.onFocused(() => mounted && _elementActive && _isFocused);
+    }
   }
 
-  bool _handleKey(KeyboardEvent event) {
-    if (!component.enabled) {
-      return false;
+  void _activate() {
+    if (component.enabled) {
+      component.onCommit(component.index);
     }
-    final key = event.logicalKey;
-    if (key == LogicalKey.arrowLeft || key == LogicalKey.arrowRight) {
-      final count = component.names.length;
-      setState(() {
-        _highlight =
-            (_highlight + (key == LogicalKey.arrowRight ? 1 : -1) + count) %
-            count;
-      });
-      _ensureHighlightVisible();
-      return true;
-    }
-    if (key == LogicalKey.enter || key == LogicalKey.space) {
-      component.onCommit(_highlight);
-      return true;
-    }
-    if (key == LogicalKey.escape) {
-      setState(() => _highlight = component.activeIndex);
-      _ensureHighlightVisible();
-      return true;
-    }
-    return false;
-  }
-
-  /// Scrolls the highlight into view after the current frame, covering
-  /// focus gain, Escape/focus-loss reverts, and the initial mount where
-  /// the active name may start off-screen.
-  void _scheduleEnsureVisible() {
-    SchedulerBinding.instance.addPostFrameCallback((_) {
-      if (mounted && _elementActive) {
-        _ensureHighlightVisible();
-      }
-    });
-  }
-
-  /// The terminal-cell width of one strip item. In compatibility mode each
-  /// name renders as `' name '`; in ASCII mode the active item additionally
-  /// carries the skin's action delimiters, so its extent grows by exactly
-  /// their combined width.
-  double _itemExtent(int index) {
-    var extent = component.names[index].length + 2.0;
-    if (index == component.activeIndex) {
-      extent += _activeDelimiterWidth;
-    }
-    return extent;
-  }
-
-  /// Scrolls the strip just enough to keep the highlighted name visible.
-  /// Item offsets are computed from the deterministic strip layout: each
-  /// item renders as [_itemExtent] plus a one-cell separator.
-  void _ensureHighlightVisible() {
-    var offset = 0.0;
-    for (var i = 0; i < _highlight; i++) {
-      offset += _itemExtent(i) + 1;
-    }
-    _scrollController.ensureVisible(
-      itemOffset: offset,
-      itemExtent: _itemExtent(_highlight),
-    );
   }
 
   Color _normalColor(TuiThemeData theme) {
@@ -1121,25 +1048,19 @@ class _NameStripState extends State<_NameStrip> {
     return _onSurfaceForeground(theme, component.surface);
   }
 
-  Component _nameItem(
-    TuiThemeData theme,
-    int index,
-    int highlight,
-    bool stripFocused,
-    AsciiSkin? skin,
-  ) {
-    final isActive = index == component.activeIndex;
-    final isHighlightTarget = stripFocused && index == highlight;
-    final isHighlight = isHighlightTarget && !isActive;
-    final Color? foreground;
+  @override
+  Component build(BuildContext context) {
+    final theme = TuiTheme.of(context);
+    final focused = _isFocused;
+    final Color foreground;
     final Color? background;
     final FontWeight weight;
-    if (isActive) {
+    if (component.active) {
       foreground = component.onAccentBand ? theme.primary : theme.onPrimary;
       background = component.onAccentBand ? theme.onPrimary : theme.primary;
       weight = FontWeight.bold;
-    } else if (isHighlight) {
-      foreground = component.onAccentBand ? theme.onPrimary : theme.secondary;
+    } else if (focused) {
+      foreground = component.onAccentBand ? theme.onPrimary : theme.primary;
       background = null;
       weight = FontWeight.bold;
     } else {
@@ -1147,50 +1068,27 @@ class _NameStripState extends State<_NameStrip> {
       background = null;
       weight = FontWeight.normal;
     }
-    // In ASCII mode the active item additionally carries the skin's action
-    // delimiters, so the active form remains identifiable without relying
-    // on color alone. The user-supplied name itself is never rewritten.
-    final name = component.names[index];
-    final text = skin != null && isActive
-        ? '${skin.actionPrefix} $name ${skin.actionSuffix}'
-        : ' $name ';
     return GestureDetector(
-      onTap: component.enabled ? () => component.onCommit(index) : null,
-      child: Text(
-        text,
-        style: TextStyle(
-          color: foreground,
-          backgroundColor: background,
-          fontWeight: weight,
-          decoration: isHighlightTarget ? TextDecoration.underline : null,
-        ),
-        maxLines: 1,
-      ),
-    );
-  }
-
-  @override
-  Component build(BuildContext context) {
-    final theme = TuiTheme.of(context);
-    final skin = AsciiChrome.skinOf(context);
-    _activeDelimiterWidth = skin == null
-        ? 0
-        : skin.actionPrefix.length + skin.actionSuffix.length;
-    final focused = _isFocused;
-    final highlight = focused ? _highlight : component.activeIndex;
-    return Focusable(
-      focused: focused,
-      onKeyEvent: _handleKey,
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        controller: _scrollController,
-        child: Row(
-          children: [
-            for (var i = 0; i < component.names.length; i++) ...[
-              _nameItem(theme, i, highlight, focused, skin),
-              const SizedBox(width: 1),
-            ],
-          ],
+      onTap: component.enabled ? _activate : null,
+      child: Focusable(
+        focused: focused,
+        onKeyEvent: (event) {
+          if (event.logicalKey == LogicalKey.enter ||
+              event.logicalKey == LogicalKey.space) {
+            _activate();
+            return true;
+          }
+          return false;
+        },
+        child: Text(
+          AsciiChrome.actionLabel(context, component.name),
+          style: TextStyle(
+            color: foreground,
+            backgroundColor: background,
+            fontWeight: weight,
+            decoration: focused ? TextDecoration.underline : null,
+          ),
+          maxLines: 1,
         ),
       ),
     );
