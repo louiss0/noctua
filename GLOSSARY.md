@@ -103,3 +103,7 @@ The unpainted terminal area beneath a paginated form's structural elements. A st
 
 **Semantic color role**:
 A named color on the ambient color theme (`TuiThemeData`) that a structural theme applies to a structural region or metadata element — for example `surface` for a filled panel, `outline` for a separator, or `primary`/`onPrimary` as a paired foreground/background for a filled accent region. Structural themes choose where roles are used; the ambient color theme decides what each role looks like.
+
+**Presentation scenario**:
+A realistic documentation or example situation that gives a component or form meaningful labels, options, sample input, and intent without changing its interaction or submission semantics.
+_Avoid_: theme

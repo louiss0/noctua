@@ -29,6 +29,18 @@ The three form containers differ less in what they render than in what movement 
 
 These distinctions matter because similar visuals can imply different promises. A Back button in a sequence implies that earlier work still exists. A name in a rotating selector implies a separate kind of work. Noctua makes that difference explicit rather than leaving it as a styling accident.
 
+## Reading the behavior captures
+
+The single, paginated, and rotating form explanations each begin with a short looping capture. Read those captures as behavioral evidence, not as demonstrations of color or decoration.
+
+- In the [SingleForm capture](/explanation/forms/single-form/), watch the fields while focus moves. Every answer remains visible because the form has one continuous body and movement is ordinary focus traversal.
+- In the [PaginatedForm capture](/explanation/forms/paginated-form/), watch the typed display name. The user moves forward and then back; the answer is still present because inactive field sets remain mounted.
+- In the [RotatingForm capture](/explanation/forms/rotating-form/), watch the typed profile input. The user switches away and then returns; the body has been recreated from its initial configuration because rotation is destructive.
+
+The important contrast is not the motion itself. All three interfaces involve movement. The contrast is what that movement promises about the user's work: shared continuity in a single form, preservation in pagination, and disposal in rotation.
+
+The captures use realistic presentation scenarios and distinct dark certified ambient color themes so each terminal is legible. Their colors are presentation choices, not the behavioral lesson.
+
 ## Forms do not validate
 
 Noctua's forms emit answers; they do not decide whether those answers are good. This is not missing functionality. It is the boundary that keeps the form reusable.
