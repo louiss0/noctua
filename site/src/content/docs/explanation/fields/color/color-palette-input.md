@@ -6,22 +6,70 @@ sidebar:
   order: 2
 ---
 
-`ColorPaletteInput` is a color input built from curated swatches. Like every Noctua field, it owns its editing state and exposes its current answer without deciding whether that answer is valid for the application.
+`ColorPaletteInput` is the curated-choice color editing model. Instead of asking the user to write notation, the application offers a closed grid of swatches and the answer is a typed `RgbColor` chosen from that set.
 
-## Why it exists
+Imagine a status-dashboard single form. The user focuses `status color` and moves through a small grid—ok, warn, error, info—selecting one. The application never receives novel colors, because the palette is the world of the answer, just as a choice field's options are the world of its answer.
 
-Use it when the application wants users to choose among deliberate colors rather than enter arbitrary notation.
+## What it expresses
 
-## How to think about it
+The answer is a typed `RgbColor`—immutable red, green, blue channels with optional alpha—or `null` before anything is selected. `RgbColor` is independent of the terminal's UI color type, so the answer is plain application data with a canonical hex serialization.
 
-A palette encodes design intent. Constraint is the point: the application decides which colors belong in the experience.
+Every color cell pairs its swatch with a readable name, canonical hex, and numeric channels. Color is never the sole carrier of meaning, because terminals, themes, and eyes all differ.
 
-Color fields balance direct notation with curated choice. They produce application data rather than merely selecting a display color.
+## How it behaves in a single form
 
-## Illustration
+The palette is one focus stop in Tab traversal. Arrow keys move through the swatch grid—Left and Right along rows, Up and Down by the column stride. Enter or Space selects the highlighted swatch and commits its typed color. Movement alone does not select; selection is a deliberate activation.
+
+F1 identifies the control as `color palette` and lists the navigation keys.
+
+## How its features are accessed
+
+A minimal usage uses the small terminal-safe default palette:
 
 ```dart
-ColorPaletteInput(label: 'theme color', swatches: defaultColorSwatches)
+SingleForm(
+  onSubmit: (values) {},
+  children: const [
+    ColorPaletteInput(label: 'brand color'),
+  ],
+)
 ```
 
-The example illustrates the component's role rather than its complete API. In a form, the label also becomes the submission key; validation and side effects remain application-owned.
+`initialValue` pre-selects a typed color:
+
+```dart
+ColorPaletteInput(
+  label: 'brand color',
+  initialValue: RgbColor(102, 51, 153),
+)
+```
+
+`swatches` supplies the curated choices in display order, `columns` sets the grid shape and the Up/Down stride, and `width` divides terminal space across columns:
+
+```dart
+ColorPaletteInput(
+  label: 'status color',
+  swatches: [
+    ColorSwatch('ok', RgbColor(0, 160, 80)),
+    ColorSwatch('warn', RgbColor(220, 160, 0)),
+    ColorSwatch('error', RgbColor(210, 50, 50)),
+    ColorSwatch('info', RgbColor(40, 120, 220)),
+  ],
+  columns: 2,
+  width: 40,
+)
+```
+
+Inside a `SingleForm`, `standaloneFocused` is ignored.
+
+## What Submit emits
+
+Submit emits the selected `RgbColor`, or `null` when nothing is selected:
+
+```dart
+// If the label is 'status color':
+final answer = values['status color'] as RgbColor?;
+answer?.toHex(); // canonical '#rrggbb' serialization
+```
+
+The pair of color fields mirrors the wider design: `ColorTextInput` preserves what the user wrote; `ColorPaletteInput` commits what the user chose from a closed set.

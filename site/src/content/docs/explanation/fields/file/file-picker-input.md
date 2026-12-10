@@ -6,22 +6,57 @@ sidebar:
   order: 3
 ---
 
-`FilePickerInput` is a single-path filesystem browser. Like every Noctua field, it owns its editing state and exposes its current answer without deciding whether that answer is valid for the application.
+`FilePickerInput` is the filesystem-discovery editing model. Instead of asking the user to transcribe a path from memory, it renders a navigable listing of real directories and lets the user walk the filesystem to a selection.
 
-## Why it exists
+Imagine an import single form. The user focuses `input file`, sees entries of the current directory, opens a subdirectory, highlights a file, and selects it. The answer is a path that demonstrably existed where the user navigated—quite different from typed input, where the path is merely claimed.
 
-Use it when the user needs to discover or navigate the filesystem rather than recall a path exactly.
+## What it expresses
 
-## How to think about it
+The answer is a `FilePathValue` for the selected entry, or `null` before anything is selected. Because selection happens against the live listing, the path is real at selection time—but the field still never loads file contents, and `expectedKind` records intent rather than guaranteeing permanence. Files can be moved or deleted after selection; validation of what the application requires remains its own responsibility.
 
-The picker makes selection convenient but does not turn selection into validation. The application still decides whether the path is usable.
+`selectionKind` shapes what may be selected: files, directories, or anything. Non-selectable entries can still be opened for navigation when they are directories.
 
-File fields represent paths, not file contents or filesystem policy. They preserve exactly where the user says something is.
+## How it behaves in a single form
 
-## Illustration
+The picker is one focus stop in Tab traversal, showing up to `maxEntries` directory entries at a time. Up and Down move through the listing. Enter opens a directory or selects a selectable file. Space selects the highlighted entry. Backspace or Left opens the parent directory.
+
+F1 identifies the control by its selection kind and lists the navigation keys, making the browsing model discoverable without leaving the form.
+
+## How its features are accessed
+
+A minimal usage starts browsing at the current directory:
 
 ```dart
-FilePickerInput(label: 'output directory')
+SingleForm(
+  onSubmit: (values) {},
+  children: const [
+    FilePickerInput(label: 'input file'),
+  ],
+)
 ```
 
-The example illustrates the component's role rather than its complete API. In a form, the label also becomes the submission key; validation and side effects remain application-owned.
+`startDirectory` chooses where navigation begins, `selectionKind` constrains what may be selected, `maxEntries` sizes the visible listing, and `initialValue` seeds a selection:
+
+```dart
+FilePickerInput(
+  label: 'project directory',
+  startDirectory: '.',
+  selectionKind: FileSelectionKind.directory,
+  maxEntries: 7,
+  width: 52,
+)
+```
+
+Inside a `SingleForm`, `standaloneFocused` is ignored.
+
+## What Submit emits
+
+Submit emits a `FilePathValue` or `null` under the label:
+
+```dart
+// If the label is 'input file':
+final answer = values['input file'] as FilePathValue?;
+answer?.path; // the navigated-to path
+```
+
+The contrast with `FilePathInput` is the conceptual heart of the pair: typing expresses what the user claims; picking expresses what the user found.

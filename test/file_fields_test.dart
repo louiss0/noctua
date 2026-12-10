@@ -78,6 +78,32 @@ void main() {
   );
 
   test(
+    'Ctrl+U clears only the multi typed draft advertised in key help',
+    () async {
+      await testNocterm('multi typed file path clear', (tester) async {
+        await tester.pumpComponent(
+          const MultiFilePathInput(
+            label: 'attachments',
+            initialValues: ['committed.txt'],
+          ),
+        );
+
+        await tester.enterText('draft.txt');
+        await tester.sendKeyEvent(
+          const KeyboardEvent(
+            logicalKey: LogicalKey.keyU,
+            modifiers: ModifierKeys(ctrl: true),
+          ),
+        );
+
+        final state = tester.findState<MultiFilePathInputState>();
+        expect(state.draft, '');
+        expect(state.paths, ['committed.txt']);
+      });
+    },
+  );
+
+  test(
     'keyboard picker navigates parent and child then selects a file path',
     () async {
       final root = Directory.systemTemp.createTempSync('file-picker-test-');

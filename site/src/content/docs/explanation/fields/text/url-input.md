@@ -6,22 +6,63 @@ sidebar:
   order: 5
 ---
 
-`UrlInput` is a semantic single-line control for URL-like text. Like every Noctua field, it owns its editing state and exposes its current answer without deciding whether that answer is valid for the application.
+`UrlInput` is exact text with a URL-shaped intention. It exists when a single form needs a location the user can type or paste, while the application remains responsible for deciding what kind of location is acceptable.
 
-## Why it exists
+Imagine an integration-setup form. The user focuses `webhook`, pastes an endpoint, edits a path segment, and submits it. The field carries the endpoint text faithfully; it does not prove that the endpoint exists, uses HTTPS, or is reachable.
 
-Use it when a user is expected to enter a web address or URL-shaped value. The field preserves exactly what was typed so application validation can decide which URL forms are acceptable.
+## What it expresses
 
-## How to think about it
+The answer is the exact current `String`. The field does not parse the URL, normalize a scheme, encode characters, resolve redirects, append a trailing slash, or reject malformed input. Even a partially typed address remains exact text.
 
-A URL is more domain-specific than it appears. One application may require a scheme, another may accept a host name, and another may normalize later.
+This is important because “URL” is often domain policy rather than mere syntax. One application may require absolute HTTPS URLs, another may accept host names, local network paths, or application-specific schemes. The control expresses the user's intended location text without deciding those rules.
 
-Text fields preserve the act of typing. They are appropriate when exact characters, partial input, or free expression matter more than immediate domain correctness.
+## How it behaves in a single form
 
-## Illustration
+Tab and Shift+Tab move focus through the form. While the field is focused, printable keys insert text and Backspace deletes it. Plain Enter is consumed by the single-line editor and does not activate Submit.
+
+No inline validation appears merely because the input lacks a scheme or contains malformed punctuation. F1 opens generated help, where the control is identified as `URL text`; that label communicates intent while preserving the validation boundary.
+
+## How its features are accessed
+
+A minimal form usage looks like any other single-line semantic text input:
 
 ```dart
-UrlInput(label: 'documentation URL')
+SingleForm(
+  onSubmit: (values) {},
+  children: const [
+    UrlInput(label: 'webhook'),
+  ],
+)
 ```
 
-The example illustrates the component's role rather than its complete API. In a form, the label also becomes the submission key; validation and side effects remain application-owned.
+`initialValue` seeds a known endpoint or editable starting point:
+
+```dart
+UrlInput(
+  label: 'repository',
+  initialValue: 'https://example.com/noctua',
+)
+```
+
+`placeholder` can show the shape the application expects, and `width` can accommodate long URLs:
+
+```dart
+UrlInput(
+  label: 'webhook',
+  placeholder: 'https://hooks.example.com/notify',
+  width: 52,
+)
+```
+
+These features communicate and shape editing; they do not validate or normalize the result. `standaloneFocused` affects standalone use only and is ignored by a `SingleForm`.
+
+## What Submit emits
+
+Submit emits the exact URL text as a `String` under the label:
+
+```dart
+// If the label is 'webhook':
+values['webhook'] // type: String
+```
+
+The application decides whether to parse it, whether a scheme is required, whether the host is permitted, and whether reachability matters. Noctua's responsibility ends with faithful preservation and aggregation.

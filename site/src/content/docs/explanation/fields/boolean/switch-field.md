@@ -6,22 +6,53 @@ sidebar:
   order: 2
 ---
 
-`SwitchField` is a strict boolean control with switch presentation. Like every Noctua field, it owns its editing state and exposes its current answer without deciding whether that answer is valid for the application.
+`SwitchField` is the strict boolean editing model dressed as a switch. Its answer semantics are identical to `CheckboxField`; what differs is the metaphor the user sees.
 
-## Why it exists
+Imagine a server-configuration single form. The user reaches `enabled`, sees a switch in the off position, and presses Space to flip it on. A switch suggests a state that takes effect as a mode of the system, rather than a box being ticked on a list.
 
-Use it for persistent settings that feel turned off or on. Its answer is the same strict boolean model as a checkbox.
+## What it expresses
 
-## How to think about it
+The answer is a non-nullable `bool`. Like the checkbox, `false` is a real answer: off means off. The control never produces `null`, so the application cannot use it to detect whether the user engaged with the question.
 
-The switch metaphor is about continuity and state. It communicates a setting rather than a one-time acknowledgement.
+The choice between checkbox and switch is presentational and rhetorical, not semantic. A switch reads naturally for enablement and activation; a checkbox reads naturally for agreement and inclusion in a list.
 
-Boolean fields are small but opinionated: some represent definite state, while yes/no input can preserve the difference between negative intent and no answer.
+## How it behaves in a single form
 
-## Illustration
+The switch is one focus stop in the form's Tab traversal. Enter or Space toggles between on and off. There is no intermediate editing state: the visual position is the answer.
+
+F1 identifies the control as `switch` in generated help and lists the toggle keys, so the interaction is discoverable without reading documentation.
+
+## How its features are accessed
+
+A minimal form usage supplies only the label:
 
 ```dart
-SwitchField(label: 'enable notifications')
+SingleForm(
+  onSubmit: (values) {},
+  children: const [
+    SwitchField(label: 'enabled'),
+  ],
+)
 ```
 
-The example illustrates the component's role rather than its complete API. In a form, the label also becomes the submission key; validation and side effects remain application-owned.
+`initialValue` seeds the starting position. Seeding `true` presents the feature as already on, and the user can flip it off before submitting:
+
+```dart
+SwitchField(
+  label: 'telemetry',
+  initialValue: true,
+)
+```
+
+The visual difference from a checkbox does not change the submission contract. `standaloneFocused` is ignored inside a form.
+
+## What Submit emits
+
+Submit emits a non-nullable `bool` under the label:
+
+```dart
+// If the label is 'telemetry':
+values['telemetry'] // type: bool, never null
+```
+
+Because the answer can never be absent, application validation rarely has anything to check on this control itself; the interesting rules usually concern how the boolean combines with other answers.

@@ -6,22 +6,63 @@ sidebar:
   order: 3
 ---
 
-`YesNoField` is a nullable affirmative/negative control. Like every Noctua field, it owns its editing state and exposes its current answer without deciding whether that answer is valid for the application.
+`YesNoField` is the nullable confirmation editing model. It exists for questions where "the user never answered" is meaningfully different from both yes and no.
 
-## Why it exists
+Imagine a destructive-action confirmation in a single form. The user reaches `proceed with deletion`. If the form submits `null`, the application knows the user did not engage with the question—very different from an explicit no. A strict boolean cannot express that distinction.
 
-Use it when the user must explicitly decide yes or no and null meaningfully represents no answer yet.
+## What it expresses
 
-## How to think about it
+The answer is `bool?`: `true` for yes, `false` for no, or `null` for unanswered. The tri-state is the whole point. Where `CheckboxField` treats unchecked as a real answer, `YesNoField` treats silence as evidence that the question was never decided.
 
-Yes/no input is about intent. False means the user answered negatively; null means they have not committed.
+This makes the control appropriate for consent, confirmation, and any question whose default the application refuses to presume.
 
-Boolean fields are small but opinionated: some represent definite state, while yes/no input can preserve the difference between negative intent and no answer.
+## How it behaves in a single form
 
-## Illustration
+The control is one focus stop in Tab traversal, displayed as adjacent `Yes` and `No` cells. Left and Right move the highlight between them. Enter or Space commits the highlighted answer. Typing `Y` or `N` answers directly without moving a highlight first.
+
+Ctrl+U clears the answer back to `null`, restoring the unanswered state. F1 identifies the control as `yes/no` and lists these keys, including the direct-letter shortcut.
+
+## How its features are accessed
+
+A minimal form usage supplies the question as the label:
 
 ```dart
-YesNoField(label: 'delete backup')
+SingleForm(
+  onSubmit: (values) {},
+  children: const [
+    YesNoField(label: 'proceed with deletion'),
+  ],
+)
 ```
 
-The example illustrates the component's role rather than its complete API. In a form, the label also becomes the submission key; validation and side effects remain application-owned.
+`initialValue` seeds a starting answer. When the application wants the question genuinely open, it simply omits the seed and the control starts as `null`:
+
+```dart
+YesNoField(
+  label: 'overwrite existing file',
+  initialValue: false,
+)
+```
+
+`yesLabel` and `noLabel` rename the two cells when yes/no is not the natural language of the question, without changing the boolean semantics:
+
+```dart
+YesNoField(
+  label: 'visibility',
+  yesLabel: 'Public',
+  noLabel: 'Private',
+)
+```
+
+Inside a `SingleForm`, `standaloneFocused` is ignored.
+
+## What Submit emits
+
+Submit emits `bool?` under the label:
+
+```dart
+// If the label is 'proceed with deletion':
+values['proceed with deletion'] // type: bool? — true, false, or null
+```
+
+The application decides what `null` means in context: it might block submission, treat it as no, or ask again. The field's job is only to preserve the distinction honestly.

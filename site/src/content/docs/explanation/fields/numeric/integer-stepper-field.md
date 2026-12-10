@@ -6,22 +6,65 @@ sidebar:
   order: 2
 ---
 
-`IntegerStepperField` is a typed integer adjustment control. Like every Noctua field, it owns its editing state and exposes its current answer without deciding whether that answer is valid for the application.
+`IntegerStepperField` is the adjustment numeric editing model for whole numbers. Instead of transcribing what the user types, the control maintains a valid integer at all times and lets the user nudge it by well-defined increments.
 
-## Why it exists
+Imagine a batch-processing single form. The user reaches `batch size` showing `100`, taps Up twice, and the answer becomes `110` in steps of five. There is no moment in which the control holds invalid or partial input.
 
-Use it when the user tunes a whole-number value and the control can own stepping, snapping, and bounds.
+## What it expresses
 
-## How to think about it
+The answer is a non-nullable `int`. It always exists: the initial value defaults to `minimum` when configured, otherwise zero, and is snapped to the step grid. Because the user cannot type freely, the control never needs the application to parse or reject malformed input—the malformed-input problem is removed by design.
 
-A stepper is not for transcribing numeric text. It produces an int because the interaction itself is numeric.
+The trade-off is expressive range: the user cannot enter values off the step grid or outside the bounds. Choosing a stepper is choosing that constraint.
 
-Numeric fields divide exact numeric text from controls that adjust typed numeric values. That distinction prevents premature coercion.
+## How it behaves in a single form
 
-## Illustration
+The stepper is one focus stop in Tab traversal. Up and Right increment by `step`; Down and Left decrement. PageUp and PageDown move by `pageStep`, which defaults to ten steps. When inclusive `minimum` or `maximum` bounds are configured, Home and End jump directly to them, and all movement clamps at the bounds.
+
+F1 identifies the control as `integer stepper` and lists the stepping keys, making the adjustment model discoverable in the running form.
+
+## How its features are accessed
+
+A minimal usage starts at zero with unit steps:
 
 ```dart
-IntegerStepperField(label: 'workers')
+SingleForm(
+  onSubmit: (values) {},
+  children: const [
+    IntegerStepperField(label: 'batch size'),
+  ],
+)
 ```
 
-The example illustrates the component's role rather than its complete API. In a form, the label also becomes the submission key; validation and side effects remain application-owned.
+`initialValue`, `minimum`, and `maximum` define where the answer starts and how far it can travel:
+
+```dart
+IntegerStepperField(
+  label: 'retries',
+  initialValue: 3,
+  minimum: 0,
+  maximum: 10,
+)
+```
+
+`step` and `pageStep` shape the increments the user can feel under the keys:
+
+```dart
+IntegerStepperField(
+  label: 'batch size',
+  step: 5,
+  pageStep: 25,
+)
+```
+
+Inside a `SingleForm`, `standaloneFocused` is ignored.
+
+## What Submit emits
+
+Submit emits a non-nullable `int` under the label:
+
+```dart
+// If the label is 'batch size':
+values['batch size'] // type: int, never null, always on the step grid
+```
+
+Application validation can still reject the number—for example, because it conflicts with another answer—but it never needs to parse or defend against malformed text.

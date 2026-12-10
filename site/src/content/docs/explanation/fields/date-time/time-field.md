@@ -6,22 +6,62 @@ sidebar:
   order: 4
 ---
 
-`TimeField` is a segmented input for a zoneless time of day. Like every Noctua field, it owns its editing state and exposes its current answer without deciding whether that answer is valid for the application.
+`TimeField` is the segmented civil editing model for a time of day. It answers questions like "when should the backup run" with a wall-clock time, deliberately unconnected to any date or time zone.
 
-## Why it exists
+Imagine an operations single form. The user focuses `backup time`, types `02` for the hour and `30` for the minute, and submits. The answer means two-thirty in the morning as a civil idea; converting it into a real moment is the application's job.
 
-Use it for alarms, opening hours, schedules, and other clock times independent of a particular date or zone.
+## What it expresses
 
-## How to think about it
+The answer is a `SegmentedCivilValue<Time>`: raw segment state plus a zoneless `Time` when the segments are complete and correct. Hour, minute, and optional second segments each clamp to their own ranges, while partial input is preserved with `value` as `null` inside the segmented answer.
 
-A time of day is not a duration and not an instant. It becomes meaningful in a schedule or zone only when the application supplies that context.
+The zoneless nature matters: 02:30 does not exist twice or zero times here, because there is no daylight-saving interpretation at all. The civil time is exactly what the user typed, and the application decides later how it maps onto real moments.
 
-Date and time fields construct zoneless civil values through segments. They preserve partial entry and avoid pretending that civil time is a timestamp.
+## How it behaves in a single form
 
-## Illustration
+The editor is one focus stop in Tab traversal with the shared segmented vocabulary: digits type into the focused segment and auto-advance at fixed width, Left and Right move between segments, Up and Down adjust the focused segment clamped to its range, and Backspace erases digits while deliberately permitting partial input.
+
+F1 identifies the control as `time` and lists the segment keys.
+
+## How its features are accessed
+
+A minimal usage starts blank with hour and minute segments:
 
 ```dart
-TimeField(label: 'start time')
+SingleForm(
+  onSubmit: (values) {},
+  children: const [
+    TimeField(label: 'backup time'),
+  ],
+)
 ```
 
-The example illustrates the component's role rather than its complete API. In a form, the label also becomes the submission key; validation and side effects remain application-owned.
+`initialValue` seeds a complete time, and `includeSeconds` adds a third segment when second precision matters:
+
+```dart
+TimeField(
+  label: 'backup time',
+  initialValue: Time(2, 30),
+)
+```
+
+```dart
+TimeField(
+  label: 'maintenance start',
+  initialValue: Time(23, 59, 30),
+  includeSeconds: true,
+)
+```
+
+Inside a `SingleForm`, `standaloneFocused` is ignored.
+
+## What Submit emits
+
+Submit emits the segmented answer under the label:
+
+```dart
+// If the label is 'backup time':
+final answer = values['backup time'] as SegmentedCivilValue<Time>;
+answer.value; // Time(2, 30) when complete, null when partial
+```
+
+The application interprets the civil time—attaching it to a date, a zone, a schedule—after receiving both the parsed value and the preserved segments.

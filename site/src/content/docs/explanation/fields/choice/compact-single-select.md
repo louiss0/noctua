@@ -6,22 +6,81 @@ sidebar:
   order: 2
 ---
 
-`CompactSingleSelect` is a collapsed single-choice control. Like every Noctua field, it owns its editing state and exposes its current answer without deciding whether that answer is valid for the application.
+`CompactSingleSelect` is the space-conscious single-choice editing model. It keeps the closed-set promise of a radio list while hiding the possibilities until the user asks to inspect them.
 
-## Why it exists
+Imagine a license-selection single form. The collapsed control shows `Select…` beside `license`. The user opens it, scans the options, and either commits one or closes the list without disturbing the previous answer.
 
-Use it when one value must be chosen but the full option list does not need constant visibility. The collapsed row emphasizes the current answer or placeholder.
+## What it expresses
 
-## How to think about it
+The answer is one typed option value or `null`. As with `RadioList`, option labels are presentation while option values are application data. The compact form adds an important distinction between the committed answer and temporary highlight movement: moving through the expanded list does not by itself change the answer.
 
-The compact form trades scanability for density. Opening the list is a temporary exploration; choosing an option closes it.
+The placeholder is only empty-state presentation. It is not submitted as a value.
 
-Choice fields are appropriate when the application owns the set of meaningful answers. They separate user-facing option language from typed application values.
+## How it behaves in a single form
 
-## Illustration
+The compact select is one focus stop in the form's Tab and Shift+Tab traversal. Collapsed, Enter or Space expands the option list. Expanded, Up and Down move the highlight; Enter or Space chooses the highlighted enabled option and collapses the list.
+
+Escape closes the list without changing the committed answer. Tab or focus loss also discards the expansion rather than treating it as a selection. Ctrl+U clears the answer to `null` and closes the list. F1 identifies the control as `single select` and exposes these interactions through generated help.
+
+## How its features are accessed
+
+A minimal usage supplies the closed set:
 
 ```dart
-CompactSingleSelect<String>(label: 'region', options: [ChoiceOption(value: 'eu', label: 'Europe')])
+SingleForm(
+  onSubmit: (values) {},
+  children: [
+    CompactSingleSelect<String>(
+      label: 'license',
+      options: const [
+        ChoiceOption(value: 'mit', label: 'MIT'),
+        ChoiceOption(value: 'apache', label: 'Apache-2.0'),
+      ],
+    ),
+  ],
+)
 ```
 
-The example illustrates the component's role rather than its complete API. In a form, the label also becomes the submission key; validation and side effects remain application-owned.
+`initialValue` seeds the committed answer, while `placeholder` controls the collapsed empty-state prompt:
+
+```dart
+CompactSingleSelect<String>(
+  label: 'severity',
+  initialValue: 'sev2',
+  placeholder: 'Choose severity…',
+  options: const [
+    ChoiceOption(value: 'sev1', label: 'SEV1 - critical'),
+    ChoiceOption(value: 'sev2', label: 'SEV2 - major'),
+  ],
+)
+```
+
+Option descriptions and disabled state remain available even though the list is hidden until expansion:
+
+```dart
+CompactSingleSelect<String>(
+  label: 'support tier',
+  options: const [
+    ChoiceOption(value: 'community', label: 'Community'),
+    ChoiceOption(
+      value: 'enterprise',
+      label: 'Enterprise',
+      description: 'Requires a contract',
+    ),
+    ChoiceOption(value: 'legacy', label: 'Legacy', disabled: true),
+  ],
+)
+```
+
+Inside a `SingleForm`, `standaloneFocused` is ignored because the controller owns focus.
+
+## What Submit emits
+
+Submit emits the committed typed value as `T`, or `null` when no selection has been committed:
+
+```dart
+// If the label is 'license' and MIT was selected:
+values['license'] // 'mit', type: String in this example
+```
+
+Uncommitted exploration never appears in the submission map. Only the last committed selection—or `null` after Ctrl+U—is read by the form.

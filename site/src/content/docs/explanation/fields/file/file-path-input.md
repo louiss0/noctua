@@ -6,22 +6,57 @@ sidebar:
   order: 1
 ---
 
-`FilePathInput` is a single typed filesystem path input. Like every Noctua field, it owns its editing state and exposes its current answer without deciding whether that answer is valid for the application.
+`FilePathInput` is the typed file path editing model. The user writes a path as text, and the field carries it exactly as written—never loading the file, never resolving the path, never correcting separators.
 
-## Why it exists
+Imagine a build-configuration single form. The user focuses `config file` and types `config/noctua.yaml`. Whether that file exists, is readable, or is really a file at all is the application's concern; the field's concern is fidelity.
 
-Use it when users know, paste, or generate a path. The exact string is preserved inside a FilePathValue together with the expected entity kind.
+## What it expresses
 
-## How to think about it
+The answer is a `FilePathValue` wrapping the exact path string, or `null` when the text is empty. Empty means unanswered; non-empty text is emitted verbatim, including unfinished or malformed input. `FilePathValue.expectedKind` records what the application intended—file, directory, or anything—but nothing is enforced: the field never inspects the filesystem.
 
-Typed path input favors precision. It does not prove existence, type, readability, or suitability for the operation.
+This separation keeps a typed path honest. The user may be describing a file that does not exist yet, on a machine the form is not running on.
 
-File fields represent paths, not file contents or filesystem policy. They preserve exactly where the user says something is.
+## How it behaves in a single form
 
-## Illustration
+The field is one focus stop in Tab traversal. Printable keys insert text, Backspace deletes it, and Ctrl+U clears the whole path. Plain Enter is consumed by the single-line editor rather than activating Submit.
+
+F1 identifies the control as `file path` and lists Ctrl+U, so the clearing affordance is discoverable in the running form.
+
+## How its features are accessed
+
+A minimal usage supplies the label:
 
 ```dart
-FilePathInput(label: 'config file')
+SingleForm(
+  onSubmit: (values) {},
+  children: const [
+    FilePathInput(label: 'config file'),
+  ],
+)
 ```
 
-The example illustrates the component's role rather than its complete API. In a form, the label also becomes the submission key; validation and side effects remain application-owned.
+`initialValue` seeds path text, `selectionKind` records the intended entity kind in the answer, and `width` shapes the editing surface:
+
+```dart
+FilePathInput(
+  label: 'output directory',
+  initialValue: 'build/',
+  selectionKind: FileSelectionKind.directory,
+  width: 48,
+)
+```
+
+Inside a `SingleForm`, `standaloneFocused` is ignored.
+
+## What Submit emits
+
+Submit emits a `FilePathValue` or `null` under the label:
+
+```dart
+// If the label is 'config file':
+final answer = values['config file'] as FilePathValue?;
+answer?.path; // exact text, e.g. 'config/noctua.yaml'
+answer?.expectedKind; // the configured selectionKind
+```
+
+If the user should browse the filesystem instead of typing, `FilePickerInput` expresses that different editing model.

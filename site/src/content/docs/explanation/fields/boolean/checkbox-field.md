@@ -6,22 +6,53 @@ sidebar:
   order: 1
 ---
 
-`CheckboxField` is a strict boolean control with checkbox presentation. Like every Noctua field, it owns its editing state and exposes its current answer without deciding whether that answer is valid for the application.
+`CheckboxField` is the strict boolean editing model. It expresses a two-state answer that is never absent: either the box is checked or it is not.
 
-## Why it exists
+Imagine a project single form. The user reaches `public`, sees an unchecked box, presses Space, and the project is now marked public. There is no third state hiding inside the control—unchecked is itself an answer.
 
-Use it for independent acknowledgements or selections that are naturally false or true. It always has a boolean answer.
+## What it expresses
 
-## How to think about it
+The answer is a non-nullable `bool`. This is the central semantic choice: `false` is a real answer, not a lack of answer. A checkbox claims that the application does not need to distinguish "the user said no" from "the user never addressed the question," because the initial state already means something.
 
-A checkbox is appropriate when false is a legitimate state, not when the application must distinguish false from unanswered.
+If that distinction matters, `YesNoField` is the honest control. The checkbox is for settings, flags, and toggles where a default state is a legitimate answer.
 
-Boolean fields are small but opinionated: some represent definite state, while yes/no input can preserve the difference between negative intent and no answer.
+## How it behaves in a single form
 
-## Illustration
+Tab and Shift+Tab move focus through the form; the checkbox is one focus stop. Enter or Space toggles the value. There are no other editing keys because there is no intermediate state to edit: the answer is the toggle state itself.
+
+F1 opens generated help, where the control appears as `checkbox` with the toggle keys listed. Because the state is fully visible, the user can always predict what Submit will emit.
+
+## How its features are accessed
+
+A minimal form usage supplies the label:
 
 ```dart
-CheckboxField(label: 'subscribe')
+SingleForm(
+  onSubmit: (values) {},
+  children: const [
+    CheckboxField(label: 'public'),
+  ],
+)
 ```
 
-The example illustrates the component's role rather than its complete API. In a form, the label also becomes the submission key; validation and side effects remain application-owned.
+`initialValue` seeds the starting state. Unchecked is the default, so an application that wants an opt-out checkbox seeds `true`:
+
+```dart
+CheckboxField(
+  label: 'public',
+  initialValue: true,
+)
+```
+
+The seed is a starting point, not a binding: the user's toggles replace it. Inside a `SingleForm`, `standaloneFocused` is ignored because focus belongs to the form controller.
+
+## What Submit emits
+
+Submit emits a non-nullable `bool` under the label:
+
+```dart
+// If the label is 'public':
+values['public'] // type: bool, never null
+```
+
+The form never emits `null` for this control. If the application needs to know whether the user actively confirmed the setting, it must model that as a separate question or use `YesNoField`.

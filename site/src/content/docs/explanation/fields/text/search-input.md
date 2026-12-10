@@ -6,22 +6,63 @@ sidebar:
   order: 3
 ---
 
-`SearchInput` is a single-line control shaped around search-style editing. Like every Noctua field, it owns its editing state and exposes its current answer without deciding whether that answer is valid for the application.
+`SearchInput` is exact free text with a search-shaped editing affordance. It is appropriate when a single form needs a query, filter, or pattern whose precise characters matter but whose usefulness often depends on being easy to clear and replace.
 
-## Why it exists
+Imagine a package-browser setup form. The user focuses `filter`, types `status:open`, realizes the query should be restarted, and clears it without carefully selecting and deleting every character.
 
-Use it when users repeatedly type, clear, and replace query text. Its interaction emphasizes quick correction and clearing rather than semantic validation.
+## What it expresses
 
-## How to think about it
+The answer is the exact current `String`. Search input does not parse operators, validate query syntax, tokenize words, or decide whether the search matched anything. `status:open` is simply the text the user wrote.
 
-A search box is still text input. It does not know what makes a query valid; it preserves the query so the application can interpret it.
+That restraint matters because search languages are application-specific. One application may treat `:` as structured syntax; another may treat it as ordinary text. The field expresses the query as entered and leaves interpretation to the consumer.
 
-Text fields preserve the act of typing. They are appropriate when exact characters, partial input, or free expression matter more than immediate domain correctness.
+## How it behaves in a single form
 
-## Illustration
+Within a `SingleForm`, Tab and Shift+Tab move focus to and away from the search editor. Printable keys insert text and Backspace deletes it. Plain Enter is consumed by the single-line editor rather than activating Submit.
+
+The component-specific affordance is Ctrl+U: it clears the entire current search text and places the cursor at the start. This makes the control feel like a query box without changing its answer model. F1 opens generated help, where the field appears as `search text` and Ctrl+U is listed.
+
+## How its features are accessed
+
+The basic form usage is deliberately small:
 
 ```dart
-SearchInput(label: 'search packages')
+SingleForm(
+  onSubmit: (values) {},
+  children: const [
+    SearchInput(label: 'filter'),
+  ],
+)
 ```
 
-The example illustrates the component's role rather than its complete API. In a form, the label also becomes the submission key; validation and side effects remain application-owned.
+`initialValue` seeds a starting query, while `placeholder` can communicate the query language or expected shape while the field is empty:
+
+```dart
+SearchInput(
+  label: 'filter',
+  initialValue: 'status:open',
+  placeholder: 'Search packages...',
+)
+```
+
+`width` gives a longer query room to breathe in the terminal:
+
+```dart
+SearchInput(
+  label: 'filter',
+  width: 50,
+)
+```
+
+These features shape editing and presentation only. The application still decides whether the query is valid and what it searches. `standaloneFocused` is ignored inside a form because focus belongs to the form controller.
+
+## What Submit emits
+
+Submit emits the exact query as a `String` under the field label:
+
+```dart
+// If the label is 'filter':
+values['filter'] // type: String
+```
+
+Clearing the field with Ctrl+U means the submitted value is `''`. It does not become `null`, and it does not mean “no filter was ever shown.” If that distinction matters, the application must model it in its own validation or state.

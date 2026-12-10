@@ -9,6 +9,9 @@ Reusable state-owned terminal field components and forms that emit label-keyed s
 **Field component**:
 A standalone class that presents one prompt/control, owns its editing and answer state, and exposes its current value.
 
+**Editing model**:
+The way a field component turns user interaction into its current answer: the control's keyboard behavior, intermediate editing state, commitment or cancellation boundaries, and the type, nullability, and shape of the answer exposed to a form.
+
 **Label**:
 The unique string that identifies a field component within a form, appears as the component's default visible label, and becomes its key in the submission map.
 

@@ -73,9 +73,9 @@ Existence and permissions are domain rules. An input file usually must exist; an
 
 Color input has two competing pressures. Users may need the precision of color notation, while applications often want choices constrained to a deliberate palette.
 
-`RgbColor` is the common immutable answer type. It represents red, green, blue, and optional alpha independently of Nocterm's rendering color type. It can parse bounded CSS-inspired notation, including hex forms, RGB/RGBA functions, HSL/HSLA functions, and named colors.
+`RgbColor` is the shared immutable color type. It represents red, green, blue, and optional alpha independently of Nocterm's rendering color type. It can parse bounded CSS-inspired notation, including hex forms, RGB/RGBA functions, HSL/HSLA functions, and named colors.
 
-`ColorTextInput` favors expressiveness: the user can enter notation directly. `ColorPaletteInput` favors intentional choice: the application presents curated swatches. Neither is universally better. Free notation is powerful but permissive; palettes are clear but restrictive. The right model depends on whether the application is collecting an exact color or guiding a designed choice.
+`ColorTextInput` favors expressiveness: the user can enter notation directly, parsing powers a live preview, and the answer remains the exact typed text. `ColorPaletteInput` favors intentional choice: the application presents curated swatches and the answer is a typed `RgbColor`. Neither is universally better. Free notation is powerful but permissive; palettes are clear but restrictive. The right model depends on whether the application is collecting an exact color or guiding a designed choice.
 
 
 ## Individual component explanations

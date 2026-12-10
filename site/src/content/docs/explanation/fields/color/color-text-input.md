@@ -6,22 +6,54 @@ sidebar:
   order: 1
 ---
 
-`ColorTextInput` is a color input driven by typed color notation. Like every Noctua field, it owns its editing state and exposes its current answer without deciding whether that answer is valid for the application.
+`ColorTextInput` is the free-notation color editing model. The user writes a color in whatever notation they know—hex, rgb, hsl, or a named color—and the field shows a live preview while preserving the exact text as the answer.
 
-## Why it exists
+Imagine a theme-configuration single form. The user focuses `accent color`, types `rebeccapurple`, and sees a preview swatch with canonical hex and numeric channels beside the editor. The preview interprets; the answer does not.
 
-Use it when users need expressive color entry such as hex, RGB/RGBA, HSL/HSLA, or named colors. Supported notation can become an RgbColor answer.
+## What it expresses
 
-## How to think about it
+The answer is the exact current `String`, including unfinished or malformed notation. This is the crucial contract: parsing exists to power the preview, never to rewrite or gate the answer. `#663399`, `rebeccapurple`, and a half-typed `rgb(102, 51` are all preserved verbatim, and empty text submits as `''`.
 
-ColorTextInput favors precision and freedom. It is suited to advanced configuration, design tools, and theme authoring.
+The design keeps interpretation visible but non-destructive. When the text parses, the preview always pairs the swatch with canonical text and numeric channels, because a terminal color alone is not accessible information. When it does not parse, nothing is rejected—the application receives the text and validates it with full knowledge of its own color pipeline.
 
-Color fields balance direct notation with curated choice. They produce application data rather than merely selecting a display color.
+## How it behaves in a single form
 
-## Illustration
+The field is one focus stop in Tab traversal. Printable keys insert text, Backspace deletes it, and Ctrl+U clears the color text. Plain Enter is consumed by the single-line editor rather than activating Submit. The preview updates as the text changes.
+
+F1 identifies the control as `color text` and lists Ctrl+U, so the clearing affordance is discoverable in the running form.
+
+## How its features are accessed
+
+A minimal usage supplies the label:
 
 ```dart
-ColorTextInput(label: 'accent color')
+SingleForm(
+  onSubmit: (values) {},
+  children: const [
+    ColorTextInput(label: 'accent color'),
+  ],
+)
 ```
 
-The example illustrates the component's role rather than its complete API. In a form, the label also becomes the submission key; validation and side effects remain application-owned.
+`initialValue` seeds exact notation text, and `width` shapes the editing surface:
+
+```dart
+ColorTextInput(
+  label: 'accent color',
+  initialValue: '#663399',
+  width: 42,
+)
+```
+
+Inside a `SingleForm`, `standaloneFocused` is ignored.
+
+## What Submit emits
+
+Submit emits the exact text as a `String` under the label—not a parsed color object:
+
+```dart
+// If the label is 'accent color':
+values['accent color'] // type: String, e.g. 'rebeccapurple'
+```
+
+If the application wants a typed color answer rather than notation text, `ColorPaletteInput` expresses that different contract.

@@ -6,22 +6,68 @@ sidebar:
   order: 1
 ---
 
-`NumericTextField` is a numeric-shaped text input that emits exact text. Like every Noctua field, it owns its editing state and exposes its current answer without deciding whether that answer is valid for the application.
+`NumericTextField` is the transcription numeric editing model: a text editor that expects digits but refuses to guess what the user meant. It exists because numeric input often passes through states—`-`, `.`, `1.`, leading zeroes—that are not valid numbers yet must not be destroyed mid-edit.
 
-## Why it exists
+Imagine a service-configuration single form. The user focuses `port` and types `080`. Should that become `80`? The field refuses to decide. The application owns that rule, so the field preserves the exact text.
 
-Use it when the application owns parsing or when representation details such as leading zeroes and unfinished input matter. Optional stepping can interpret the text, but typing remains text.
+## What it expresses
 
-## How to think about it
+The answer is the exact typed `String`, including signs, leading zeroes, malformed input, and unfinished input. Numeric mode, minimum, maximum, and step are never validation gates: they influence optional keyboard stepping only and never block typing or submission.
 
-This is numeric-shaped writing, not a typed number control. It preserves uncertainty instead of coercing it away.
+This is the deep difference from steppers and ranges. A numeric text field expresses *what the user typed*; a stepper expresses *a number the control itself maintains*.
 
-Numeric fields divide exact numeric text from controls that adjust typed numeric values. That distinction prevents premature coercion.
+## How it behaves in a single form
 
-## Illustration
+The field is one focus stop in Tab traversal. Printable keys insert text and Backspace deletes it, exactly like other single-line text editors; plain Enter is consumed by the editor and does not activate Submit. Ctrl+U clears the entire value, making it easy to restart a numeric answer.
+
+When `keyboardStepping` is enabled, Up and Down adjust the current text numerically: the text is parsed according to `mode`, snapped to `step` increments anchored at `minimum` (or zero), clamped to the configured bounds, and written back as text. Unparseable text cannot be stepped. F1 identifies the control as `numeric text`.
+
+## How its features are accessed
+
+A minimal usage is an exact-text numeric answer:
 
 ```dart
-NumericTextField(label: 'port')
+SingleForm(
+  onSubmit: (values) {},
+  children: const [
+    NumericTextField(label: 'port'),
+  ],
+)
 ```
 
-The example illustrates the component's role rather than its complete API. In a form, the label also becomes the submission key; validation and side effects remain application-owned.
+`initialValue` seeds text, while `placeholder` and `width` shape the editing surface:
+
+```dart
+NumericTextField(
+  label: 'port',
+  initialValue: '8080',
+  placeholder: 'e.g. 8080',
+  width: 12,
+)
+```
+
+`keyboardStepping` opts into arrow-key adjustment, using `mode`, `minimum`, `maximum`, and `step`—still without validating typed input:
+
+```dart
+NumericTextField(
+  label: 'discount',
+  mode: NumericTextMode.decimal,
+  keyboardStepping: true,
+  minimum: 0,
+  maximum: 50,
+  step: 0.5,
+)
+```
+
+Inside a `SingleForm`, `standaloneFocused` is ignored.
+
+## What Submit emits
+
+Submit emits the exact text as a `String` under the label:
+
+```dart
+// If the label is 'port':
+values['port'] // type: String, possibly '080', '-', or ''
+```
+
+The application parses and validates. If the answer should always be a typed number instead, a stepper or range expresses that contract more honestly.

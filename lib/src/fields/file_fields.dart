@@ -363,6 +363,12 @@ class MultiFilePathInputState extends FormFieldState<MultiFilePathInput> {
   }
 
   bool _handleEditorKey(KeyboardEvent event) {
+    if (event.matches(LogicalKey.keyU, ctrl: true)) {
+      _controller.text = '';
+      _controller.selection = const TextSelection.collapsed(offset: 0);
+      setState(() {});
+      return true;
+    }
     if (event.logicalKey == LogicalKey.enter) {
       _addDraft();
       return true;

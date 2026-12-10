@@ -6,22 +6,63 @@ sidebar:
   order: 1
 ---
 
-`TextInput` is the baseline single-line text control. Like every Noctua field, it owns its editing state and exposes its current answer without deciding whether that answer is valid for the application.
+`TextInput` is Noctua's plain exact-text editing model. It is the field to imagine when a single form needs the user's characters as written, not a number, choice, path, color, or typed interpretation.
 
-## Why it exists
+Imagine a project-setup single form. The user tabs to `project name`, types a working title, corrects it, and later submits the form. The important promise is fidelity: the field does not clean up, complete, validate, or reinterpret the text.
 
-Use it when the application needs free exact text and no more specialized editing model applies. It preserves whitespace, punctuation, blank input, and unfinished input exactly as typed.
+## What it expresses
 
-## How to think about it
+The answer is the exact current `String`. Whitespace, punctuation, capitalization, leading zeroes, unfinished words, and empty input all survive exactly as text. An empty answer is therefore `''`, not `null`; the user was presented with a text control and the text currently contains no characters.
 
-TextInput is the control against which the semantic text inputs should be understood: those inputs communicate intent, but this one makes no additional promise.
+This fidelity is deliberate. The field cannot know whether spaces are meaningful, whether a project name may be blank, or whether a partial word is an error. It preserves the evidence of editing so the consuming application can apply its own rules.
 
-Text fields preserve the act of typing. They are appropriate when exact characters, partial input, or free expression matter more than immediate domain correctness.
+## How it behaves in a single form
 
-## Illustration
+In a `SingleForm`, Tab and Shift+Tab move focus through the fields and Submit action. When `TextInput` is focused, printable keys insert text and the ordinary text-editing keys move or delete within the editor. Backspace deletes text. Plain Enter is consumed by the single-line editor: it neither inserts a newline nor activates Submit.
+
+Because the control is single-line, pasted text containing a newline or carriage return is rejected rather than being flattened into a different value. The visible label remains the same label that will be used as the submission key. Pressing F1 opens the form's generated help, where the field appears as `text` together with its editing keys.
+
+## How its features are accessed
+
+The smallest form usage gives the field its identity and lets the rest default:
 
 ```dart
-TextInput(label: 'project name')
+SingleForm(
+  onSubmit: (values) {},
+  children: const [
+    TextInput(label: 'project name'),
+  ],
+)
 ```
 
-The example illustrates the component's role rather than its complete API. In a form, the label also becomes the submission key; validation and side effects remain application-owned.
+`initialValue` seeds the field's independently owned state. It is a starting point for editing, not a live binding that continues to control the answer:
+
+```dart
+TextInput(
+  label: 'project name',
+  initialValue: 'noctua',
+)
+```
+
+`placeholder` is visible only while the editor is empty, and `width` shapes how much terminal space the editor occupies. Neither changes the type or meaning of the answer:
+
+```dart
+TextInput(
+  label: 'project name',
+  placeholder: 'lowercase package name',
+  width: 32,
+)
+```
+
+`standaloneFocused` is not part of the single-form model. Inside a form, the form controller decides which participant is focused.
+
+## What Submit emits
+
+When the user activates Submit, the form reads the field once and places the exact string in the label-keyed map:
+
+```dart
+// If the label is 'project name':
+values['project name'] // type: String
+```
+
+The emitted value may be empty, malformed for the application's purpose, or different from what the placeholder suggested. That is not a failure of the field. It is the accurate input artifact that application-owned validation receives.
