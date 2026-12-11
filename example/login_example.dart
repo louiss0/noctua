@@ -29,7 +29,7 @@ class _Example extends StatelessComponent {
         width: SingleFormWidth.compact,
         onSubmit: submit,
         children: const [
-          EmailInput(label: 'email', placeholder: 'ada@example.com', width: 32),
+          TextInput(label: 'email', placeholder: 'ada@example.com', width: 32),
           PasswordInput(label: 'password'),
           CheckboxField(label: 'remember me'),
         ],

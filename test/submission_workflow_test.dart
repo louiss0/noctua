@@ -416,7 +416,7 @@ void main() {
               onSubmit: submit,
               children: const [
                 TextInput(label: 'name'),
-                EmailInput(label: 'email'),
+                TextInput(label: 'email'),
               ],
             ),
           ),
@@ -492,7 +492,7 @@ void main() {
                   name: 'Account',
                   children: [
                     TextInput(label: 'username'),
-                    EmailInput(label: 'email'),
+                    TextInput(label: 'email'),
                   ],
                 ),
                 FieldSet(

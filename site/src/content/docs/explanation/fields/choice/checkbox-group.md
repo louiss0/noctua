@@ -6,6 +6,8 @@ sidebar:
   order: 3
 ---
 
+![CheckboxGroup example](/assets/fields/checkbox-group.png)
+
 `CheckboxGroup` is the always-visible multiple-choice editing model. It is for answers in which several independent options may be true at once and comparing those options side by side helps the user understand the set being built.
 
 Imagine a notification single form. The user focuses `channels`, sees Email, Slack, and Webhook, and turns several of them on. The group expresses a collection of selections rather than one mutually exclusive choice.
@@ -54,12 +56,11 @@ CheckboxGroup<String>(
 )
 ```
 
-`minSelections` declares the application's expected minimum, but the control does not validate it. `maxSelections` is enforced during toggling. `horizontal` changes presentation and arrow direction:
+`maxSelections` is enforced during toggling; minimum counts belong to application validation. `horizontal` changes presentation and arrow direction:
 
 ```dart
 CheckboxGroup<String>(
   label: 'top priorities',
-  minSelections: 1,
   maxSelections: 2,
   horizontal: true,
   options: const [

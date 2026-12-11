@@ -196,8 +196,8 @@ void main() {
           ),
         );
 
-        expect(terminalLine(tester, 1, 16), '+==============+');
-        expect(terminalLine(tester, 3, 16), '+==============+');
+        expect(terminalLine(tester, 2, 16), '+==============+');
+        expect(terminalLine(tester, 4, 16), '+==============+');
         expect(tester.terminalState.containsText('Ada'), isTrue);
         expect(tester.terminalState.containsText('╭'), isFalse);
         expect(tester.terminalState.containsText('┏'), isFalse);
@@ -218,8 +218,8 @@ void main() {
           ),
         );
 
-        expect(terminalLine(tester, 1, 16), '+--------------+');
-        expect(terminalLine(tester, 3, 16), '+--------------+');
+        expect(terminalLine(tester, 2, 16), '+--------------+');
+        expect(terminalLine(tester, 4, 16), '+--------------+');
       });
     });
 
@@ -241,12 +241,12 @@ void main() {
             ),
           );
 
-          final row = terminalLine(tester, 1, 16);
+          final row = terminalLine(tester, 2, 16);
           expect(row[0], '|');
           expect(row[15], '|');
           expect(row.substring(2, 5), 'Ada');
           expect(row.contains('+'), isFalse);
-          expect(terminalLine(tester, 2, 16).trim(), equals(''));
+          expect(terminalLine(tester, 3, 16).trim(), equals(''));
         });
       },
     );
@@ -268,7 +268,7 @@ void main() {
             ),
           );
 
-          final row = terminalLine(tester, 1, 16);
+          final row = terminalLine(tester, 2, 16);
           if (arrangement == AsciiControlBorderArrangement.leftRail) {
             expect(row[0], '|');
             expect(row[15], isNot('|'));
@@ -299,7 +299,7 @@ void main() {
             ),
           );
 
-          expect(terminalLine(tester, 2, 16), '================');
+          expect(terminalLine(tester, 3, 16), '================');
           expect(tester.terminalState.containsText('╭'), isFalse);
         });
       },

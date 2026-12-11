@@ -33,8 +33,8 @@ class _Example extends StatelessComponent {
             name: 'Guests',
             children: const [
               TextInput(label: 'lead guest', width: 36),
-              EmailInput(label: 'contact email', width: 36),
-              IntegerStepperField(label: 'guests', minimum: 1, maximum: 8),
+              TextInput(label: 'contact email', width: 36),
+              IntegerField(label: 'guests', minimum: 1, maximum: 8),
             ],
           ),
           FieldSet(

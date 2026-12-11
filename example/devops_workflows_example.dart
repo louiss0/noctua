@@ -31,7 +31,7 @@ class _Example extends StatelessComponent {
             name: 'Deploy',
             submitLabel: 'Deploy now',
             children: [
-              CompactSingleSelect<String>(
+              RadioList<String>(
                 label: 'environment',
                 options: const [
                   ChoiceOption(value: 'staging', label: 'Staging'),
@@ -63,7 +63,7 @@ class _Example extends StatelessComponent {
             name: 'Retro',
             submitLabel: 'Save retro',
             children: [
-              IntegerRangeField(label: 'how did it go', minimum: 1, maximum: 5),
+              IntegerField(label: 'how did it go', minimum: 1, maximum: 5),
               const MultilineTextInput(label: 'notes', width: 48, maxLines: 4),
             ],
           ),

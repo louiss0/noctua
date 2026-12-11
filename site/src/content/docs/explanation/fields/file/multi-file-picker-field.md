@@ -1,12 +1,14 @@
 ---
-title: About MultiFilePickerInput
-description: The conceptual role of MultiFilePickerInput in Noctua.
+title: About MultiFilePickerField
+description: The conceptual role of MultiFilePickerField in Noctua.
 sidebar:
-  label: MultiFilePickerInput
+  label: MultiFilePickerField
   order: 4
 ---
 
-`MultiFilePickerInput` is the filesystem-discovery editing model for multiple selections. The user navigates real directories as in the single picker, but selections accumulate: entries can be toggled across directories until the set is complete.
+![MultiFilePickerField example](/assets/fields/multi-file-picker-field.png)
+
+`MultiFilePickerField` is the filesystem-discovery editing model for multiple selections. The user navigates real directories as in the single picker, but selections accumulate: entries can be toggled across directories until the set is complete.
 
 Imagine a dataset-configuration single form. The user focuses `input files`, descends into one directory and selects two files, backs out, enters another directory, and selects a third. The selection set survives navigation because it belongs to the control, not to the listing currently on screen.
 
@@ -30,7 +32,7 @@ A minimal usage starts browsing at the current directory:
 SingleForm(
   onSubmit: (values) {},
   children: const [
-    MultiFilePickerInput(label: 'input files'),
+    MultiFilePickerField(label: 'input files'),
   ],
 )
 ```
@@ -38,7 +40,7 @@ SingleForm(
 `startDirectory`, `selectionKind`, `maxEntries`, and `initialValues` shape where browsing begins, what may be selected, how much is visible, and what is pre-selected:
 
 ```dart
-MultiFilePickerInput(
+MultiFilePickerField(
   label: 'source directories',
   startDirectory: '.',
   selectionKind: FileSelectionKind.directory,
@@ -59,4 +61,4 @@ final answer = values['input files'] as List<FilePathValue>;
 answer.map((v) => v.path); // the selected paths
 ```
 
-The pair of multi file controls mirrors the pair of single ones: `MultiFilePathInput` accumulates what the user claims; `MultiFilePickerInput` accumulates what the user found.
+`MultiFilePickerField` accumulates what the user found in the filesystem.

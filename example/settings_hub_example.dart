@@ -35,7 +35,7 @@ class _Example extends StatelessComponent {
             theme: TuiThemeData.nord,
             children: [
               TextInput(label: 'display name', width: 32),
-              EmailInput(label: 'email', width: 36),
+              TextInput(label: 'email', width: 36),
               MultilineTextInput(label: 'bio', width: 44, maxLines: 3),
             ],
           ),

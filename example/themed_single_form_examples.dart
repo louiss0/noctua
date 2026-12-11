@@ -153,12 +153,12 @@ List<Component> cliProjectSetupFields() {
       placeholder: 'prompt-forge',
       width: 42,
     ),
-    const UrlInput(
+    const TextInput(
       label: 'repository url',
       placeholder: 'https://github.com/example/prompt-forge',
       width: 42,
     ),
-    CompactSingleSelect<String>(
+    RadioList<String>(
       label: 'license',
       initialValue: 'mit',
       options: const [
@@ -180,7 +180,7 @@ List<Component> cliProjectSetupFields() {
 List<Component> teamAccessInviteFields() {
   return [
     const TextInput(label: 'full name', placeholder: 'Ada Lovelace', width: 42),
-    const EmailInput(
+    const TextInput(
       label: 'work email',
       placeholder: 'ada@example.com',
       width: 42,
@@ -207,9 +207,8 @@ List<Component> incidentTriageFields() {
       placeholder: 'Elevated API error rate',
       width: 48,
     ),
-    CompactSingleSelect<String>(
+    RadioList<String>(
       label: 'severity',
-      placeholder: 'Choose severity…',
       options: const [
         ChoiceOption(value: 'sev1', label: 'SEV1 - critical'),
         ChoiceOption(value: 'sev2', label: 'SEV2 - major'),
@@ -226,7 +225,7 @@ List<Component> incidentTriageFields() {
         TextSuggestion(label: 'Infrastructure'),
       ],
     ),
-    CompactMultiSelect<String>(
+    CheckboxGroup<String>(
       label: 'notification channels',
       initialValues: const ['status-page'],
       maxSelections: 3,
@@ -252,7 +251,7 @@ List<Component> releaseDeploymentFields() {
       placeholder: 'billing-api',
       width: 42,
     ),
-    CompactSingleSelect<String>(
+    RadioList<String>(
       label: 'environment',
       initialValue: 'staging',
       options: const [
@@ -267,7 +266,7 @@ List<Component> releaseDeploymentFields() {
       width: 30,
     ),
     const SwitchField(label: 'dry run', initialValue: true),
-    const FilePathInput(
+    const SingleFilePickerField(
       label: 'rollback plan',
       selectionKind: FileSelectionKind.file,
       width: 48,
@@ -287,13 +286,13 @@ List<Component> databaseBackupFields() {
         TextSuggestion(label: 'archive'),
       ],
     ),
-    const FilePathInput(
+    const SingleFilePickerField(
       label: 'backup destination',
       selectionKind: FileSelectionKind.directory,
       width: 48,
     ),
     const TimeField(label: 'backup time'),
-    const IntegerStepperField(
+    const IntegerField(
       label: 'retention days',
       initialValue: 30,
       minimum: 1,
@@ -313,14 +312,13 @@ List<Component> issueReportFields() {
       placeholder: 'Autocomplete closes unexpectedly',
       width: 48,
     ),
-    const UrlInput(
+    const TextInput(
       label: 'reference url',
       placeholder: 'https://example.com/reproduction',
       width: 48,
     ),
-    CompactSingleSelect<String>(
+    RadioList<String>(
       label: 'impact',
-      placeholder: 'Choose impact…',
       options: const [
         ChoiceOption(value: 'blocker', label: 'Blocks work'),
         ChoiceOption(value: 'annoying', label: 'Slows work'),
@@ -344,16 +342,12 @@ List<Component> eventRegistrationFields() {
       placeholder: 'Grace Hopper',
       width: 42,
     ),
-    const EmailInput(
+    const TextInput(
       label: 'email',
       placeholder: 'grace@example.com',
       width: 42,
     ),
-    const TelephoneInput(
-      label: 'telephone',
-      placeholder: '+1 555 0100',
-      width: 34,
-    ),
+    const TextInput(label: 'telephone', placeholder: '+1 555 0100', width: 34),
     const DateField(label: 'attendance date'),
     const MultilineTextInput(
       label: 'dietary notes',
@@ -366,7 +360,7 @@ List<Component> eventRegistrationFields() {
 
 List<Component> customerFeedbackFields() {
   return [
-    const IntegerStepperField(
+    const IntegerField(
       label: 'overall rating',
       initialValue: 4,
       minimum: 1,
@@ -388,7 +382,7 @@ List<Component> customerFeedbackFields() {
       width: 52,
       maxLines: 2,
     ),
-    const EmailInput(
+    const TextInput(
       label: 'follow-up email',
       placeholder: 'you@example.com',
       width: 42,
@@ -404,8 +398,8 @@ List<Component> editorialPlanningFields() {
       placeholder: 'Designing calm terminal tools',
       width: 48,
     ),
-    const MonthField(label: 'publication month'),
-    CompactSingleSelect<String>(
+    const DateField(label: 'publication month'),
+    RadioList<String>(
       label: 'section',
       initialValue: 'engineering',
       options: const [
@@ -414,14 +408,14 @@ List<Component> editorialPlanningFields() {
         ChoiceOption(value: 'operations', label: 'Operations'),
       ],
     ),
-    const IntegerStepperField(
+    const IntegerField(
       label: 'target word count',
       initialValue: 800,
       minimum: 100,
       maximum: 5000,
       step: 100,
     ),
-    const FilePathInput(
+    const SingleFilePickerField(
       label: 'draft file',
       selectionKind: FileSelectionKind.file,
       width: 48,
@@ -436,8 +430,11 @@ List<Component> appPreferencesFields() {
       placeholder: 'Terminal Operator',
       width: 42,
     ),
-    const ColorTextInput(label: 'accent color', initialValue: '#0f68a0'),
-    CompactSingleSelect<String>(
+    const ColorInput(
+      label: 'accent color',
+      initialValue: RgbColor(0x0f, 0x68, 0xa0),
+    ),
+    RadioList<String>(
       label: 'landing page',
       initialValue: 'dashboard',
       options: const [

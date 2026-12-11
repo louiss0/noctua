@@ -82,7 +82,7 @@ Component buildQuestionnaireForm({
 List<Component> profileFields() {
   return const [
     TextInput(label: 'full name', placeholder: 'Ada Lovelace', width: 42),
-    EmailInput(label: 'email', placeholder: 'ada@example.com', width: 42),
+    TextInput(label: 'email', placeholder: 'ada@example.com', width: 42),
   ];
 }
 

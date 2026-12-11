@@ -28,7 +28,7 @@ class _Example extends StatelessComponent {
         onSubmit: submit,
         children: const [
           TextInput(label: 'name', width: 32),
-          EmailInput(label: 'email', width: 36),
+          TextInput(label: 'email', width: 36),
           SuggestedTextInput(
             label: 'topic',
             suggestions: [

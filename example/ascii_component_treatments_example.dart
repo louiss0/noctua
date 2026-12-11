@@ -93,13 +93,13 @@ NoctermApp buildAsciiComponentTreatmentsExample({
               label: 'Component treatment',
               maxLines: 2,
             ),
-            const IntegerStepperField(
+            const IntegerField(
               label: 'volume',
               minimum: 0,
               maximum: 100,
               initialValue: 50,
             ),
-            const IntegerRangeField(
+            const IntegerField(
               label: 'tolerance',
               initialValue: 60,
               trackWidth: 10,
@@ -121,7 +121,7 @@ NoctermApp buildAsciiComponentTreatmentsExample({
             ),
             AsciiThemeScope(
               profile: nestedProfile,
-              child: const IntegerRangeField(
+              child: const IntegerField(
                 label: 'nested gain',
                 initialValue: 80,
                 trackWidth: 10,

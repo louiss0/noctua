@@ -49,7 +49,7 @@ enum SingleFormStructureTheme {
 ///   onSubmit: (values) => print(values),
 ///   children: const [
 ///     TextInput(label: 'name'),
-///     EmailInput(label: 'email'),
+///     TextInput(label: 'email'),
 ///   ],
 /// );
 /// ```
@@ -99,7 +99,7 @@ enum SingleFormStructureTheme {
 ///   onSubmit: (values) => print(values),
 ///   children: const [
 ///     TextInput(label: 'host'),
-///     IntegerStepperField(label: 'port', initialValue: 8080),
+///     IntegerField(label: 'port', initialValue: 8080),
 ///   ],
 /// );
 /// ```

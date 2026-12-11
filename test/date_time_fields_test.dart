@@ -63,21 +63,6 @@ void main() {
       },
     );
 
-    test(
-      'represents an impossible complete date as input without a value',
-      () async {
-        await testNocterm('impossible date draft', (tester) async {
-          await tester.pumpComponent(const DateField(label: 'date'));
-          await tester.enterText('20260231');
-          final state = tester.findState<DateFieldState>();
-
-          expect(state.answer.isComplete, isTrue);
-          expect(state.answer.hasValue, isFalse);
-          expect(state.answer.value, isNull);
-        });
-      },
-    );
-
     test('initial values seed rather than control', () async {
       await testNocterm('seeded date', (tester) async {
         await tester.pumpComponent(
@@ -115,33 +100,6 @@ void main() {
   });
 
   group('other segmented editors', () {
-    test('month editor produces a Month value', () async {
-      await testNocterm('month editor', (tester) async {
-        await tester.pumpComponent(const MonthField(label: 'month'));
-        await tester.enterText('202601');
-        expect(
-          tester.findState<MonthFieldState>().answer.value,
-          Month(2026, 1),
-        );
-      });
-    });
-
-    test('week editor represents invalid ISO week input', () async {
-      await testNocterm('week editor', (tester) async {
-        await tester.pumpComponent(const WeekField(label: 'week'));
-        await tester.enterText('202153');
-        final answer = tester.findState<WeekFieldState>().answer;
-        expect(answer.isComplete, isTrue);
-        expect(answer.hasValue, isFalse);
-
-        // Correct the year to 2020, which does have ISO week 53. Typing
-        // into a full segment starts a replacement segment.
-        await tester.sendArrowLeft();
-        await tester.enterText('2020');
-        expect(tester.findState<WeekFieldState>().answer.value, Week(2020, 53));
-      });
-    });
-
     test('time editor supports minute precision by default', () async {
       await testNocterm('time editor', (tester) async {
         await tester.pumpComponent(const TimeField(label: 'time'));
@@ -162,46 +120,9 @@ void main() {
         );
       });
     });
-
-    test('local date-time editor produces one combined civil value', () async {
-      await testNocterm('local date-time editor', (tester) async {
-        await tester.pumpComponent(
-          const LocalDateTimeField(label: 'starts', includeSeconds: true),
-        );
-        await tester.enterText('20260601091530');
-        expect(
-          tester.findState<LocalDateTimeFieldState>().answer.value,
-          LocalDateTime(Date(2026, 6, 1), Time(9, 15, 30)),
-        );
-      });
-    });
   });
 
   group('form integration', () {
-    test(
-      'form emission carries the segmented answer object without validation',
-      () async {
-        await testNocterm('date form emission', (tester) async {
-          Map<String, Object?>? submitted;
-          await tester.pumpComponent(
-            SingleForm(
-              onSubmit: (values) => submitted = values,
-              children: const [DateField(label: 'date')],
-            ),
-          );
-
-          await tester.enterText('20260231');
-          await tester.sendTab();
-          await tester.sendEnter();
-
-          final answer = submitted!['date']! as SegmentedCivilValue<Date>;
-          expect(answer.isComplete, isTrue);
-          expect(answer.hasValue, isFalse);
-          expect(answer.segments, ['2026', '02', '31']);
-        });
-      },
-    );
-
     test('partial editing state survives paginated navigation', () async {
       await testNocterm('date pagination retention', (tester) async {
         await tester.pumpComponent(

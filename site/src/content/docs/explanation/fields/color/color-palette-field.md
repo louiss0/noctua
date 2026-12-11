@@ -1,12 +1,14 @@
 ---
-title: About ColorPaletteInput
-description: The conceptual role of ColorPaletteInput in Noctua.
+title: About ColorPaletteField
+description: The conceptual role of ColorPaletteField in Noctua.
 sidebar:
-  label: ColorPaletteInput
+  label: ColorPaletteField
   order: 2
 ---
 
-`ColorPaletteInput` is the curated-choice color editing model. Instead of asking the user to write notation, the application offers a closed grid of swatches and the answer is a typed `RgbColor` chosen from that set.
+![ColorPaletteField example](/assets/fields/color-palette-field.png)
+
+`ColorPaletteField` is the curated-choice color editing model. Instead of asking the user to write notation, the application offers a closed grid of swatches and the answer is a typed `RgbColor` chosen from that set.
 
 Imagine a status-dashboard single form. The user focuses `status color` and moves through a small grid—ok, warn, error, info—selecting one. The application never receives novel colors, because the palette is the world of the answer, just as a choice field's options are the world of its answer.
 
@@ -30,7 +32,7 @@ A minimal usage uses the small terminal-safe default palette:
 SingleForm(
   onSubmit: (values) {},
   children: const [
-    ColorPaletteInput(label: 'brand color'),
+    ColorPaletteField(label: 'brand color'),
   ],
 )
 ```
@@ -38,7 +40,7 @@ SingleForm(
 `initialValue` pre-selects a typed color:
 
 ```dart
-ColorPaletteInput(
+ColorPaletteField(
   label: 'brand color',
   initialValue: RgbColor(102, 51, 153),
 )
@@ -47,7 +49,7 @@ ColorPaletteInput(
 `swatches` supplies the curated choices in display order, `columns` sets the grid shape and the Up/Down stride, and `width` divides terminal space across columns:
 
 ```dart
-ColorPaletteInput(
+ColorPaletteField(
   label: 'status color',
   swatches: [
     ColorSwatch('ok', RgbColor(0, 160, 80)),
@@ -72,4 +74,4 @@ final answer = values['status color'] as RgbColor?;
 answer?.toHex(); // canonical '#rrggbb' serialization
 ```
 
-The pair of color fields mirrors the wider design: `ColorTextInput` preserves what the user wrote; `ColorPaletteInput` commits what the user chose from a closed set.
+The pair of color fields mirrors the wider design: `ColorInput` preserves what the user wrote; `ColorPaletteField` commits what the user chose from a closed set.

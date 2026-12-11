@@ -32,7 +32,7 @@ void main() {
             onSubmit: (values) => submitted = values,
             children: const [
               TextInput(label: 'name'),
-              EmailInput(label: 'email', initialValue: 'ada@example'),
+              TextInput(label: 'email', initialValue: 'ada@example'),
             ],
           ),
         );
@@ -58,9 +58,9 @@ void main() {
           SingleForm(
             onSubmit: (values) => submitted = values,
             children: const [
-              EmailInput(label: 'email'),
-              UrlInput(label: 'url'),
-              TelephoneInput(label: 'phone'),
+              TextInput(label: 'email'),
+              TextInput(label: 'url'),
+              TextInput(label: 'phone'),
             ],
           ),
         );
@@ -175,24 +175,7 @@ void main() {
     );
   });
 
-  group('search input', () {
-    test('Ctrl+U clears the current exact search text', () async {
-      await testNocterm('search clear', (tester) async {
-        await tester.pumpComponent(
-          const SearchInput(label: 'search', initialValue: 'forms'),
-        );
-
-        expect(tester.findState<TextInputState>().text, 'forms');
-        await tester.sendKeyEvent(
-          const KeyboardEvent(
-            logicalKey: LogicalKey.keyU,
-            modifiers: ModifierKeys(ctrl: true),
-          ),
-        );
-        expect(tester.findState<TextInputState>().text, '');
-      });
-    });
-  });
+  group('search input', () {});
 
   group('suggested text input', () {
     test(

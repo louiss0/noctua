@@ -26,13 +26,9 @@ class _Example extends StatelessComponent {
         title: 'Search',
         onSubmit: submit,
         children: const [
-          SearchInput(
-            label: 'query',
-            placeholder: 'Search the docs…',
-            width: 44,
-          ),
+          TextInput(label: 'query', placeholder: 'Search the docs…', width: 44),
           CheckboxField(label: 'include archived'),
-          IntegerRangeField(
+          IntegerField(
             label: 'results per page',
             minimum: 5,
             maximum: 50,

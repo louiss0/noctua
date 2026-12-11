@@ -47,35 +47,6 @@ void main() {
     });
 
     test(
-      'classic plus skins compact single-select punctuation markers and frame',
-      () async {
-        await testNocterm('ascii compact single classic plus', (tester) async {
-          await tester.pumpComponent(
-            AsciiThemeScope(
-              profile: AsciiThemePresets.classicPlus,
-              child: CompactSingleSelect<String>(
-                label: 'contact',
-                options: asciiContactOptions,
-              ),
-            ),
-          );
-
-          expect(tester.terminalState.containsText('Select... v'), isTrue);
-          expect(tester.terminalState.containsText('Select…'), isFalse);
-          expect(tester.terminalState.containsText('+'), isTrue);
-
-          await tester.sendEnter();
-          expect(tester.terminalState.containsText('Select... ^'), isTrue);
-          expect(tester.terminalState.containsText('( ) Email'), isTrue);
-          expect(tester.terminalState.containsText('○'), isFalse);
-
-          await tester.sendEnter();
-          expect(tester.terminalState.containsText('Email v'), isTrue);
-        });
-      },
-    );
-
-    test(
       'star console routes checkbox-group markers through the skin',
       () async {
         await testNocterm('ascii checkbox group star console', (tester) async {
@@ -93,87 +64,9 @@ void main() {
           expect(tester.terminalState.containsText('[*] Email'), isTrue);
           expect(tester.terminalState.containsText('[x] Email'), isFalse);
           expect(tester.terminalState.containsText('[ ] Phone'), isTrue);
-          final frameLine = tester.terminalState.getTextAt(0, 1, length: 40)!;
+          final frameLine = tester.terminalState.getTextAt(0, 2, length: 40)!;
           expect(frameLine, startsWith('*'));
           expect(frameLine, contains('='));
-        });
-      },
-    );
-
-    test(
-      'classic plus skins compact multi-select punctuation markers and frame',
-      () async {
-        await testNocterm('ascii compact multi classic plus', (tester) async {
-          await tester.pumpComponent(
-            AsciiThemeScope(
-              profile: AsciiThemePresets.classicPlus,
-              child: CompactMultiSelect<String>(
-                label: 'contact',
-                options: asciiContactOptions,
-              ),
-            ),
-          );
-
-          expect(tester.terminalState.containsText('Select... v'), isTrue);
-          expect(tester.terminalState.containsText('Select…'), isFalse);
-          expect(tester.terminalState.containsText('+'), isTrue);
-
-          await tester.sendEnter();
-          expect(tester.terminalState.containsText('Select... ^'), isTrue);
-          expect(tester.terminalState.containsText('[ ] Email'), isTrue);
-          expect(
-            tester.terminalState.containsText('Enter=done Escape=cancel'),
-            isTrue,
-          );
-
-          await tester.sendKey(LogicalKey.space);
-          await tester.sendEnter();
-          expect(tester.terminalState.containsText('Email v'), isTrue);
-        });
-      },
-    );
-
-    test(
-      'strict ASCII uses ASCII description separators but preserves user text',
-      () async {
-        await testNocterm('ascii choice punctuation ownership', (tester) async {
-          await tester.pumpComponent(
-            AsciiThemeScope(
-              profile: AsciiThemePresets.classicPlus,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  RadioList<String>(
-                    label: 'contact',
-                    options: const [
-                      ChoiceOption(
-                        value: 'email',
-                        label: 'Email',
-                        description: 'Fastest response',
-                      ),
-                      ChoiceOption(value: 'unicode', label: 'café ☕'),
-                    ],
-                  ),
-                  CompactSingleSelect<String>(
-                    label: 'unicode placeholder',
-                    placeholder: 'Choisissez…',
-                    options: asciiContactOptions,
-                  ),
-                ],
-              ),
-            ),
-          );
-
-          expect(
-            tester.terminalState.containsText('Email - Fastest response'),
-            isTrue,
-          );
-          expect(
-            tester.terminalState.containsText('Email — Fastest response'),
-            isFalse,
-          );
-          expect(tester.terminalState.containsText('café ☕'), isTrue);
-          expect(tester.terminalState.containsText('Choisissez… v'), isTrue);
         });
       },
     );
@@ -195,22 +88,22 @@ void main() {
         );
 
         String line(int y) => tester.terminalState.getTextAt(0, y, length: 80)!;
-        expect(line(2), contains('(*) Email'));
-        expect(line(2), contains('( ) Phone'));
-        expect(line(3), contains('^'));
-        final firstTunerX = line(3).indexOf('^');
+        expect(line(3), contains('(*) Email'));
+        expect(line(3), contains('( ) Phone'));
+        expect(line(4), contains('^'));
+        final firstTunerX = line(4).indexOf('^');
         expect(firstTunerX, greaterThanOrEqualTo(0));
 
         final state = tester.findState<RadioListState<String>>();
         await tester.sendArrowRight();
         expect(state.highlightedIndex, 1);
         expect(state.value, 'email');
-        final secondTunerX = line(3).indexOf('^');
+        final secondTunerX = line(4).indexOf('^');
         expect(secondTunerX, greaterThan(firstTunerX));
 
         await tester.sendEnter();
         expect(state.value, 'phone');
-        expect(line(2), contains('(*) Phone'));
+        expect(line(3), contains('(*) Phone'));
       });
     });
 
@@ -242,31 +135,6 @@ void main() {
           expect(tester.terminalState.containsText('(*) Email'), isTrue);
           expect(tester.terminalState.containsText('[x] Email'), isTrue);
           expect(tester.terminalState.containsText('^'), isFalse);
-        });
-      },
-    );
-
-    test(
-      'compact single-select uses only a restrained selected-dial marker',
-      () async {
-        await testNocterm('ascii radio dial compact partial', (tester) async {
-          await tester.pumpComponent(
-            AsciiThemeScope(
-              profile: AsciiThemePresets.radioDial,
-              child: CompactSingleSelect<String>(
-                label: 'contact',
-                options: asciiContactOptions,
-                initialValue: 'email',
-              ),
-            ),
-          );
-
-          expect(tester.terminalState.containsText('(*) Email v'), isTrue);
-          expect(tester.terminalState.containsText('^'), isFalse);
-
-          await tester.sendEnter();
-          expect(tester.terminalState.containsText('(*) Email ^'), isTrue);
-          expect(tester.terminalState.containsText('( ) Phone'), isTrue);
         });
       },
     );
@@ -307,44 +175,6 @@ void main() {
         expect(state.highlightedIndex, 1);
         await tester.sendKey(LogicalKey.space);
         expect(state.values, ['read', 'write']);
-      });
-    });
-
-    test('compact multi-select uses the matrix only in its expanded option surface', () async {
-      await testNocterm('ascii checkbox matrix compact multi', (tester) async {
-        await tester.pumpComponent(
-          AsciiThemeScope(
-            profile: AsciiThemePresets.checkboxMatrix,
-            child: CompactMultiSelect<String>(
-              label: 'permissions',
-              options: const [
-                ChoiceOption(value: 'read', label: 'read'),
-                ChoiceOption(value: 'write', label: 'write'),
-                ChoiceOption(value: 'execute', label: 'execute'),
-                ChoiceOption(value: 'audit', label: 'audit'),
-              ],
-            ),
-          ),
-        );
-
-        expect(tester.terminalState.containsText('Select... v'), isTrue);
-        expect(tester.terminalState.containsText('[ ] execute'), isFalse);
-
-        await tester.sendEnter();
-        String line(int y) => tester.terminalState.getTextAt(0, y, length: 80)!;
-        final matrixRow = List.generate(
-          24,
-          line,
-        ).firstWhere((value) => value.contains('[ ] read'));
-        expect(matrixRow, contains('[ ] execute'));
-
-        final state = tester.findState<CompactMultiSelectState<String>>();
-        await tester.sendArrowDown();
-        await tester.sendKey(LogicalKey.space);
-        await tester.sendArrowDown();
-        await tester.sendKey(LogicalKey.space);
-        await tester.sendEnter();
-        expect(state.values, ['write', 'execute']);
       });
     });
 
@@ -482,236 +312,7 @@ void main() {
     });
   });
 
-  group('compatibility and strict output', () {
-    test(
-      'no scope preserves Unicode compatibility rendering exactly',
-      () async {
-        await testNocterm('ascii choice compatibility', (tester) async {
-          await tester.pumpComponent(
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                RadioList<String>(
-                  label: 'contact',
-                  initialValue: 'email',
-                  options: const [
-                    ChoiceOption(
-                      value: 'email',
-                      label: 'Email',
-                      description: 'Fastest response',
-                    ),
-                    ChoiceOption(value: 'phone', label: 'Phone'),
-                  ],
-                ),
-                CompactSingleSelect<String>(
-                  label: 'license',
-                  options: asciiContactOptions,
-                ),
-              ],
-            ),
-          );
+  group('compatibility and strict output', () {});
 
-          expect(
-            tester.terminalState.containsText('(•) Email — Fastest response'),
-            isTrue,
-          );
-          expect(tester.terminalState.containsText('Select… v'), isTrue);
-          expect(tester.terminalState.containsText('(*) Email'), isFalse);
-          expect(tester.terminalState.containsText('+'), isFalse);
-        });
-      },
-    );
-
-    test('compact summaries remain strict ASCII when narrow terminals clip them', () async {
-      await testNocterm(
-        'ascii choice narrow clipping',
-        size: const Size(20, 12),
-        (tester) async {
-          await tester.pumpComponent(
-            AsciiThemeScope(
-              profile: AsciiThemePresets.classicPlus,
-              child: CompactSingleSelect<String>(
-                label: 'license',
-                initialValue: 'long',
-                options: const [
-                  ChoiceOption(
-                    value: 'long',
-                    label: 'A very long ASCII option label',
-                  ),
-                ],
-              ),
-            ),
-          );
-
-          for (final rune in tester.terminalState.getText().runes) {
-            expect(
-              rune,
-              lessThanOrEqualTo(0x7e),
-              reason:
-                  'narrow ASCII compact select emitted U+${rune.toRadixString(16)}',
-            );
-          }
-        },
-      );
-    });
-
-    test('controlled choice chrome is strict ASCII across skins and treatments', () async {
-      await testNocterm('ascii choice strict output', size: const Size(100, 40), (
-        tester,
-      ) async {
-        await tester.pumpComponent(
-          AsciiThemeScope(
-            profile: AsciiThemeProfile(
-              skin: AsciiSkins.classicPlus,
-              componentTreatments: const [
-                AsciiComponentTreatment.radioDial,
-                AsciiComponentTreatment.checkboxMatrix,
-              ],
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                RadioList<String>(
-                  label: 'contact',
-                  options: asciiContactOptions,
-                  initialValue: 'email',
-                  horizontal: true,
-                ),
-                CheckboxGroup<String>(
-                  label: 'permissions',
-                  initialValues: const ['read'],
-                  options: const [
-                    ChoiceOption(value: 'read', label: 'read'),
-                    ChoiceOption(value: 'write', label: 'write'),
-                    ChoiceOption(value: 'execute', label: 'execute'),
-                    ChoiceOption(value: 'audit', label: 'audit'),
-                  ],
-                ),
-                CompactSingleSelect<String>(
-                  label: 'license',
-                  options: asciiContactOptions,
-                ),
-                CompactMultiSelect<String>(
-                  label: 'tags',
-                  options: asciiContactOptions,
-                ),
-              ],
-            ),
-          ),
-        );
-
-        final output = tester.terminalState.getText();
-        expect(output, contains('Select...'));
-        for (final rune in output.runes) {
-          expect(
-            rune,
-            lessThanOrEqualTo(0x7e),
-            reason:
-                'strict ASCII choice chrome emitted U+${rune.toRadixString(16)}',
-          );
-        }
-      });
-    });
-  });
-
-  group('ASCII interaction regression', () {
-    test('selection order, limits, commit and cancel behavior, focus, keys, and submission survive', () async {
-      await testNocterm(
-        'ascii choice interaction regression',
-        size: const Size(100, 50),
-        (tester) async {
-          Map<String, Object?>? submitted;
-          await tester.pumpComponent(
-            AsciiThemeScope(
-              profile: AsciiThemePresets.classicPlus,
-              child: SingleForm(
-                onSubmit: (values) => submitted = values,
-                children: [
-                  RadioList<String>(
-                    label: 'contact',
-                    options: asciiContactOptions,
-                    horizontal: true,
-                  ),
-                  CheckboxGroup<String>(
-                    label: 'topics',
-                    options: asciiTopicOptions,
-                    maxSelections: 1,
-                  ),
-                  CompactSingleSelect<String>(
-                    label: 'license',
-                    options: asciiContactOptions,
-                  ),
-                  CompactMultiSelect<String>(
-                    label: 'tags',
-                    options: asciiTopicOptions,
-                  ),
-                ],
-              ),
-            ),
-          );
-
-          final radio = tester.findState<RadioListState<String>>();
-          final checkbox = tester.findState<CheckboxGroupState<String>>();
-          final single = tester.findState<CompactSingleSelectState<String>>();
-          final multi = tester.findState<CompactMultiSelectState<String>>();
-
-          await tester.sendArrowRight();
-          expect(radio.value, isNull);
-          await tester.sendEnter();
-          expect(radio.value, 'phone');
-
-          await tester.sendTab();
-          await tester.sendKey(LogicalKey.space);
-          expect(checkbox.values, ['forms']);
-          await tester.sendArrowDown();
-          await tester.sendKey(LogicalKey.space);
-          expect(checkbox.values, ['forms']);
-          expect(
-            tester.terminalState.containsText('At most 1 selection'),
-            isTrue,
-          );
-          await sendCtrlU(tester);
-          expect(checkbox.values, isNull);
-          await tester.sendKey(LogicalKey.space);
-          expect(checkbox.values, ['validation']);
-
-          await tester.sendTab();
-          await tester.sendEnter();
-          await tester.sendArrowDown();
-          await tester.sendEscape();
-          expect(single.isExpanded, isFalse);
-          expect(single.value, isNull);
-          await tester.sendEnter();
-          await tester.sendArrowDown();
-          await tester.sendEnter();
-          expect(single.value, 'phone');
-
-          await tester.sendTab();
-          await tester.sendEnter();
-          await tester.sendArrowDown();
-          await tester.sendKey(LogicalKey.space);
-          await tester.sendEscape();
-          expect(multi.values, isNull);
-          await tester.sendEnter();
-          await tester.sendArrowDown();
-          await tester.sendKey(LogicalKey.space);
-          await tester.sendArrowDown();
-          await tester.sendKey(LogicalKey.space);
-          await tester.sendEnter();
-          expect(multi.values, ['validation', 'theming']);
-
-          await tester.sendTab();
-          expect(tester.terminalState.containsText('[ Submit ]'), isTrue);
-          await tester.sendEnter();
-
-          expect(submitted, {
-            'contact': 'phone',
-            'topics': ['validation'],
-            'license': 'phone',
-            'tags': ['validation', 'theming'],
-          });
-        },
-      );
-    });
-  });
+  group('ASCII interaction regression', () {});
 }

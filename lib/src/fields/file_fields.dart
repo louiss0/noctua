@@ -39,431 +39,11 @@ final class FilePathValue {
   String toString() => path;
 }
 
-/// A standalone state-owning typed file path input.
-///
-/// Empty text means no path has been answered. Non-empty text is emitted as a
-/// [FilePathValue] exactly as typed, including unfinished or malformed input;
-/// validation belongs to the consuming application.
-///
-/// ### Basic usage
-///
-/// ```dart
-/// const FilePathInput(label: 'config file');
-/// ```
-///
-/// ### Pre-filled path (`initialValue`)
-///
-/// ```dart
-/// const FilePathInput(label: 'config file', initialValue: 'noctua.yaml');
-/// ```
-///
-/// ### Expected entity kind (`selectionKind`)
-///
-/// Records whether the consuming application expects a file, directory, or
-/// any filesystem entity on the emitted [FilePathValue]:
-///
-/// ```dart
-/// const FilePathInput(
-///   label: 'output directory',
-///   selectionKind: FileSelectionKind.directory,
-/// );
-/// ```
-///
-/// ### Change notifications (`onChanged`)
-///
-/// ```dart
-/// FilePathInput(
-///   label: 'rollback plan',
-///   onChanged: (value) => print('Current path: $value'),
-/// );
-/// ```
-///
-/// ### Custom editor width (`width`)
-///
-/// ```dart
-/// const FilePathInput(label: 'config file', width: 60);
-/// ```
-///
-/// ### Standalone focus (`standaloneFocused`)
-///
-/// ```dart
-/// const FilePathInput(label: 'config file', standaloneFocused: false);
-/// ```
-class FilePathInput extends StatefulFormField {
-  const FilePathInput({
-    super.key,
-    required super.label,
-    super.standaloneFocused,
-    this.initialValue = '',
-    this.selectionKind = FileSelectionKind.any,
-    this.onChanged,
-    this.width = 48,
-  });
-
-  /// Initial exact path text. This seeds state rather than controlling it.
-  final String initialValue;
-
-  /// The kind of filesystem entity this input is intended to select.
-  final FileSelectionKind selectionKind;
-
-  /// Called when the answer changes.
-  final ValueChanged<FilePathValue?>? onChanged;
-
-  /// The visible editor width in terminal cells.
-  final double width;
-
-  @override
-  State<FilePathInput> createState() => FilePathInputState();
-}
-
-/// State for [FilePathInput].
-class FilePathInputState extends FormFieldState<FilePathInput> {
-  late final TextEditingController _controller = TextEditingController(
-    text: component.initialValue,
-  );
-
-  /// The exact current text.
-  String get text => _controller.text;
-
-  /// The current typed answer, or null when the text is empty.
-  FilePathValue? get value => text.isEmpty
-      ? null
-      : FilePathValue(text, expectedKind: component.selectionKind);
-
-  @override
-  Object? readValue() => value;
-
-  @override
-  String get controlKind => 'file path';
-
-  @override
-  List<FormKeyHelp> get keyHelp => const [
-    FormKeyHelp(
-      key: 'Text editing keys',
-      description: 'Type and edit the file path',
-    ),
-    FormKeyHelp(key: 'Ctrl+U', description: 'Clear the path'),
-  ];
-
-  bool _handleEditorKey(KeyboardEvent event) {
-    if (!event.matches(LogicalKey.keyU, ctrl: true)) {
-      return false;
-    }
-    _controller.text = '';
-    _controller.selection = const TextSelection.collapsed(offset: 0);
-    setState(() {});
-    return true;
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Component build(BuildContext context) {
-    final theme = TuiTheme.of(context);
-    final ascii = AsciiChrome.maybeOf(context);
-    final pathExplorer =
-        ascii != null &&
-        ascii.ownsAnatomy(AsciiComponentAnatomy.typedPathAffordance);
-
-    // Keep the editable cell geometry used by the compatibility decoration:
-    // two frame cells plus two padding cells. Moving the frame outside the real
-    // TextField in ASCII mode is visual-only and leaves keyboard, selection,
-    // mouse hit testing, scrolling, and callback ownership with that TextField.
-    final innerEditorWidth = component.width > 4 ? component.width - 4 : 1.0;
-    final editor = TextField(
-      controller: _controller,
-      focused: isFocused,
-      width: ascii == null ? component.width : innerEditorWidth,
-      placeholder: 'path',
-      placeholderStyle: TextStyle(color: theme.outline),
-      style: TextStyle(color: theme.onSurface),
-      cursorColor: theme.primary,
-      selectionColor: theme.selectionColor,
-      onKeyEvent: _handleEditorKey,
-      onChanged: (_) {
-        setState(() {});
-        component.onChanged?.call(value);
-      },
-      decoration: ascii == null
-          ? InputDecoration(
-              border: BoxBorder.all(color: theme.outlineVariant),
-              focusedBorder: BoxBorder.all(
-                color: theme.primary,
-                style: BoxBorderStyle.bold,
-              ),
-              fillColor: theme.surface,
-              contentPadding: const EdgeInsets.symmetric(horizontal: 1),
-            )
-          : const InputDecoration(contentPadding: EdgeInsets.zero),
-    );
-
-    final framedEditor = ascii == null
-        ? editor
-        : ascii.controlFrame(
-            focused: isFocused,
-            width: component.width,
-            padding: const EdgeInsets.symmetric(horizontal: 1),
-            backgroundColor: theme.surface,
-            title: !pathExplorer
-                ? null
-                : switch (component.selectionKind) {
-                    FileSelectionKind.file => 'file path',
-                    FileSelectionKind.directory => 'directory path',
-                    FileSelectionKind.any => 'path',
-                  },
-            child: SizedBox(width: innerEditorWidth, height: 1, child: editor),
-          );
-
-    return FieldShell(
-      label: component.label,
-      focused: isFocused,
-      child: framedEditor,
-    );
-  }
-}
-
-/// A standalone state-owning typed input for an ordered list of file paths.
-///
-/// Typing edits a draft. Enter adds a non-empty draft to the ordered answer
-/// list and clears the draft. Adding an equivalent path again is ignored;
-/// pressing Backspace with an empty draft removes the most recently added
-/// path. Paths are preserved exactly as typed and no file contents are read.
-///
-/// ### Basic usage
-///
-/// ```dart
-/// const MultiFilePathInput(label: 'attachments');
-/// ```
-///
-/// ### Pre-filled paths (`initialValues`)
-///
-/// ```dart
-/// const MultiFilePathInput(
-///   label: 'attachments',
-///   initialValues: ['README.md', 'CHANGELOG.md'],
-/// );
-/// ```
-///
-/// ### Expected entity kind (`selectionKind`)
-///
-/// ```dart
-/// const MultiFilePathInput(
-///   label: 'source files',
-///   selectionKind: FileSelectionKind.file,
-/// );
-/// ```
-///
-/// ### Change notifications (`onChanged`)
-///
-/// ```dart
-/// MultiFilePathInput(
-///   label: 'attachments',
-///   onChanged: (values) => print('Selected ${values.length} paths'),
-/// );
-/// ```
-///
-/// ### Custom editor width (`width`)
-///
-/// ```dart
-/// const MultiFilePathInput(label: 'attachments', width: 64);
-/// ```
-///
-/// ### Standalone focus (`standaloneFocused`)
-///
-/// ```dart
-/// const MultiFilePathInput(label: 'attachments', standaloneFocused: false);
-/// ```
-class MultiFilePathInput extends StatefulFormField {
-  const MultiFilePathInput({
-    super.key,
-    required super.label,
-    super.standaloneFocused,
-    this.initialValues = const [],
-    this.selectionKind = FileSelectionKind.any,
-    this.onChanged,
-    this.width = 48,
-  });
-
-  /// Initial exact path strings. These seed state rather than controlling it.
-  final List<String> initialValues;
-
-  /// The kind of filesystem entity this input is intended to select.
-  final FileSelectionKind selectionKind;
-
-  /// Called when the ordered answer list changes.
-  final ValueChanged<List<FilePathValue>>? onChanged;
-
-  /// The visible draft editor width in terminal cells.
-  final double width;
-
-  @override
-  State<MultiFilePathInput> createState() => MultiFilePathInputState();
-}
-
-/// State for [MultiFilePathInput].
-class MultiFilePathInputState extends FormFieldState<MultiFilePathInput> {
-  late final TextEditingController _controller = TextEditingController();
-  late final List<String> _paths = _deduplicated(component.initialValues);
-
-  /// The exact current draft text.
-  String get draft => _controller.text;
-
-  /// The exact ordered path strings, defensively copied.
-  List<String> get paths => List.unmodifiable(_paths);
-
-  /// The current ordered path answers.
-  List<FilePathValue> get value => List.unmodifiable(
-    _paths.map(
-      (path) => FilePathValue(path, expectedKind: component.selectionKind),
-    ),
-  );
-
-  @override
-  Object? readValue() => value;
-
-  @override
-  String get controlKind => 'multi file path';
-
-  @override
-  List<FormKeyHelp> get keyHelp => const [
-    FormKeyHelp(key: 'Text editing keys', description: 'Edit the draft path'),
-    FormKeyHelp(key: 'Enter', description: 'Add the draft path'),
-    FormKeyHelp(key: 'Ctrl+U', description: 'Clear the draft path'),
-  ];
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  void _addDraft() {
-    final path = _controller.text;
-    if (path.isEmpty) return;
-    final key = _pathEquivalenceKey(path);
-    if (_paths.any((existing) => _pathEquivalenceKey(existing) == key)) {
-      _controller.clear();
-      return;
-    }
-    setState(() {
-      _paths.add(path);
-      _controller.clear();
-    });
-    component.onChanged?.call(value);
-  }
-
-  void _removeLast() {
-    if (_paths.isEmpty) return;
-    setState(() => _paths.removeLast());
-    component.onChanged?.call(value);
-  }
-
-  bool _handleEditorKey(KeyboardEvent event) {
-    if (event.matches(LogicalKey.keyU, ctrl: true)) {
-      _controller.text = '';
-      _controller.selection = const TextSelection.collapsed(offset: 0);
-      setState(() {});
-      return true;
-    }
-    if (event.logicalKey == LogicalKey.enter) {
-      _addDraft();
-      return true;
-    }
-    if (event.logicalKey == LogicalKey.backspace && _controller.text.isEmpty) {
-      _removeLast();
-      return true;
-    }
-    return false;
-  }
-
-  String _typedPathListPrefix(
-    AsciiChrome? ascii,
-    bool pathExplorer,
-    int index,
-  ) {
-    final skin = ascii?.skin;
-    if (!pathExplorer || skin == null) return '';
-    final branch = index == _paths.length - 1
-        ? skin.treeLastBranch
-        : skin.treeBranch;
-    return '$branch ';
-  }
-
-  @override
-  Component build(BuildContext context) {
-    final theme = TuiTheme.of(context);
-    final ascii = AsciiChrome.maybeOf(context);
-    final pathExplorer =
-        ascii != null &&
-        ascii.ownsAnatomy(AsciiComponentAnatomy.typedPathAffordance);
-    final innerEditorWidth = component.width > 4 ? component.width - 4 : 1.0;
-    final editor = TextField(
-      controller: _controller,
-      focused: isFocused,
-      width: ascii == null ? component.width : innerEditorWidth,
-      placeholder: 'path, Enter adds',
-      placeholderStyle: TextStyle(color: theme.outline),
-      style: TextStyle(color: theme.onSurface),
-      cursorColor: theme.primary,
-      selectionColor: theme.selectionColor,
-      onKeyEvent: _handleEditorKey,
-      onChanged: (_) => setState(() {}),
-      decoration: ascii == null
-          ? InputDecoration(
-              border: BoxBorder.all(color: theme.outlineVariant),
-              focusedBorder: BoxBorder.all(
-                color: theme.primary,
-                style: BoxBorderStyle.bold,
-              ),
-              fillColor: theme.surface,
-              contentPadding: const EdgeInsets.symmetric(horizontal: 1),
-            )
-          : const InputDecoration(contentPadding: EdgeInsets.zero),
-    );
-    final framedEditor = ascii == null
-        ? editor
-        : ascii.controlFrame(
-            focused: isFocused,
-            width: component.width,
-            padding: const EdgeInsets.symmetric(horizontal: 1),
-            backgroundColor: theme.surface,
-            title: pathExplorer ? 'path list' : null,
-            child: SizedBox(width: innerEditorWidth, height: 1, child: editor),
-          );
-
-    return FieldShell(
-      label: component.label,
-      focused: isFocused,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          framedEditor,
-          for (var i = 0; i < _paths.length; i++)
-            Text(
-              '${_typedPathListPrefix(ascii, pathExplorer, i)}${i + 1}. ${_paths[i]}',
-              style: TextStyle(color: theme.onSurface),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          if (_paths.isEmpty)
-            Text('no paths selected', style: TextStyle(color: theme.outline)),
-        ],
-      ),
-    );
-  }
-}
-
 List<String> _deduplicated(Iterable<String> paths) {
   final result = <String>[];
   final seen = <String>{};
   for (final path in paths) {
-    if (seen.add(_pathEquivalenceKey(path))) {
-      result.add(path);
-    }
+    if (seen.add(_pathEquivalenceKey(path))) result.add(path);
   }
   return result;
 }
@@ -487,21 +67,10 @@ String _pathEquivalenceKey(String path) {
       output.add(segment);
     }
   }
-  var key =
-      drive +
-      (absolute ? '/' : '') +
-      output.join('/') +
-      (output.isEmpty && !absolute && drive.isEmpty ? '.' : '');
-  if (key.isEmpty && absolute) key = '/';
-  return Platform.isWindows ? key.toLowerCase() : key;
+  final prefix = absolute ? '/' : '';
+  return '$drive$prefix${output.join('/')}';
 }
 
-/// Shared directory browser state for keyboard file pickers.
-///
-/// The browser retains the complete sorted listing internally but exposes a
-/// bounded visible window. Highlight movement is over the complete listing,
-/// so directory entries beyond the first window remain keyboard-reachable without
-/// rendering an unbounded directory.
 final class _FileBrowser {
   _FileBrowser({
     required String startDirectory,
@@ -761,25 +330,25 @@ abstract class _FilePickerFieldState<C extends StatefulFormField>
 /// ### Basic usage
 ///
 /// ```dart
-/// const FilePickerInput(label: 'manifest');
+/// const SingleFilePickerField(label: 'manifest');
 /// ```
 ///
 /// ### Starting directory (`startDirectory`)
 ///
 /// ```dart
-/// const FilePickerInput(label: 'manifest', startDirectory: 'lib');
+/// const SingleFilePickerField(label: 'manifest', startDirectory: 'lib');
 /// ```
 ///
 /// ### Pre-selected path (`initialValue`)
 ///
 /// ```dart
-/// const FilePickerInput(label: 'manifest', initialValue: 'pubspec.yaml');
+/// const SingleFilePickerField(label: 'manifest', initialValue: 'pubspec.yaml');
 /// ```
 ///
 /// ### Restricting selectable entity kinds (`selectionKind`)
 ///
 /// ```dart
-/// const FilePickerInput(
+/// const SingleFilePickerField(
 ///   label: 'export folder',
 ///   selectionKind: FileSelectionKind.directory,
 /// );
@@ -788,7 +357,7 @@ abstract class _FilePickerFieldState<C extends StatefulFormField>
 /// ### Change notifications (`onChanged`)
 ///
 /// ```dart
-/// FilePickerInput(
+/// SingleFilePickerField(
 ///   label: 'manifest',
 ///   onChanged: (value) => print('Picked: $value'),
 /// );
@@ -800,7 +369,7 @@ abstract class _FilePickerFieldState<C extends StatefulFormField>
 /// the highlight moves), while [width] sets the picker frame width in cells:
 ///
 /// ```dart
-/// const FilePickerInput(
+/// const SingleFilePickerField(
 ///   label: 'manifest',
 ///   maxEntries: 12,
 ///   width: 64,
@@ -810,10 +379,10 @@ abstract class _FilePickerFieldState<C extends StatefulFormField>
 /// ### Standalone focus (`standaloneFocused`)
 ///
 /// ```dart
-/// const FilePickerInput(label: 'manifest', standaloneFocused: false);
+/// const SingleFilePickerField(label: 'manifest', standaloneFocused: false);
 /// ```
-class FilePickerInput extends StatefulFormField {
-  const FilePickerInput({
+class SingleFilePickerField extends StatefulFormField {
+  const SingleFilePickerField({
     super.key,
     required super.label,
     super.standaloneFocused,
@@ -844,11 +413,12 @@ class FilePickerInput extends StatefulFormField {
   final double width;
 
   @override
-  State<FilePickerInput> createState() => FilePickerInputState();
+  State<SingleFilePickerField> createState() => SingleFilePickerFieldState();
 }
 
-/// State for [FilePickerInput].
-class FilePickerInputState extends _FilePickerFieldState<FilePickerInput> {
+/// State for [SingleFilePickerField].
+class SingleFilePickerFieldState
+    extends _FilePickerFieldState<SingleFilePickerField> {
   String? _selectedPath;
 
   /// The directory currently being browsed.
@@ -1014,13 +584,13 @@ String _displayName(String path) {
 /// ### Basic usage
 ///
 /// ```dart
-/// const MultiFilePickerInput(label: 'files to bundle');
+/// const MultiFilePickerField(label: 'files to bundle');
 /// ```
 ///
 /// ### Starting directory (`startDirectory`)
 ///
 /// ```dart
-/// const MultiFilePickerInput(
+/// const MultiFilePickerField(
 ///   label: 'source files',
 ///   startDirectory: 'lib',
 /// );
@@ -1029,7 +599,7 @@ String _displayName(String path) {
 /// ### Pre-selected paths (`initialValues`)
 ///
 /// ```dart
-/// const MultiFilePickerInput(
+/// const MultiFilePickerField(
 ///   label: 'files to bundle',
 ///   initialValues: ['README.md', 'LICENSE'],
 /// );
@@ -1038,7 +608,7 @@ String _displayName(String path) {
 /// ### Restricting selectable entity kinds (`selectionKind`)
 ///
 /// ```dart
-/// const MultiFilePickerInput(
+/// const MultiFilePickerField(
 ///   label: 'watch directories',
 ///   selectionKind: FileSelectionKind.directory,
 /// );
@@ -1047,7 +617,7 @@ String _displayName(String path) {
 /// ### Change notifications (`onChanged`)
 ///
 /// ```dart
-/// MultiFilePickerInput(
+/// MultiFilePickerField(
 ///   label: 'files to bundle',
 ///   onChanged: (values) => print('Count: ${values.length}'),
 /// );
@@ -1059,7 +629,7 @@ String _displayName(String path) {
 /// picker container width in terminal cells:
 ///
 /// ```dart
-/// const MultiFilePickerInput(
+/// const MultiFilePickerField(
 ///   label: 'files to bundle',
 ///   maxEntries: 10,
 ///   width: 64,
@@ -1069,13 +639,13 @@ String _displayName(String path) {
 /// ### Standalone focus (`standaloneFocused`)
 ///
 /// ```dart
-/// const MultiFilePickerInput(
+/// const MultiFilePickerField(
 ///   label: 'files to bundle',
 ///   standaloneFocused: false,
 /// );
 /// ```
-class MultiFilePickerInput extends StatefulFormField {
-  const MultiFilePickerInput({
+class MultiFilePickerField extends StatefulFormField {
+  const MultiFilePickerField({
     super.key,
     required super.label,
     super.standaloneFocused,
@@ -1106,12 +676,12 @@ class MultiFilePickerInput extends StatefulFormField {
   final double width;
 
   @override
-  State<MultiFilePickerInput> createState() => MultiFilePickerInputState();
+  State<MultiFilePickerField> createState() => MultiFilePickerFieldState();
 }
 
-/// State for [MultiFilePickerInput].
-class MultiFilePickerInputState
-    extends _FilePickerFieldState<MultiFilePickerInput> {
+/// State for [MultiFilePickerField].
+class MultiFilePickerFieldState
+    extends _FilePickerFieldState<MultiFilePickerField> {
   late List<String> _selectedPaths;
 
   /// The directory currently being browsed.
@@ -1121,7 +691,7 @@ class MultiFilePickerInputState
   List<String> get paths => List.unmodifiable(_selectedPaths);
 
   /// The current ordered selected answers.
-  List<FilePathValue> get value => List.unmodifiable(
+  List<FilePathValue> get value => List<FilePathValue>.unmodifiable(
     _selectedPaths.map(
       (path) => FilePathValue(path, expectedKind: component.selectionKind),
     ),

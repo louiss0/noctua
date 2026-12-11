@@ -203,199 +203,6 @@ class MultilineTextInput extends _TextInputBase {
   State createState() => TextInputState<MultilineTextInput>();
 }
 
-/// A semantic single-line search field.
-///
-/// Search preserves exact free text. As a small editing affordance, Ctrl+U
-/// clears the current search text.
-///
-/// ### Basic usage
-///
-/// ```dart
-/// const SearchInput(label: 'filter');
-/// ```
-///
-/// ### Pre-filled query (`initialValue`)
-///
-/// ```dart
-/// const SearchInput(label: 'filter', initialValue: 'status:open');
-/// ```
-///
-/// ### Empty-field hint (`placeholder`)
-///
-/// ```dart
-/// const SearchInput(label: 'filter', placeholder: 'Search packages...');
-/// ```
-///
-/// ### Custom editor width (`width`)
-///
-/// ```dart
-/// const SearchInput(label: 'filter', width: 50);
-/// ```
-///
-/// ### Standalone focus (`standaloneFocused`)
-///
-/// ```dart
-/// const SearchInput(label: 'filter', standaloneFocused: false);
-/// ```
-class SearchInput extends _TextInputBase {
-  const SearchInput({
-    super.key,
-    required super.label,
-    super.standaloneFocused,
-    super.initialValue,
-    super.placeholder,
-    super.width,
-  }) : super(maxLines: 1);
-
-  @override
-  State createState() => TextInputState<SearchInput>();
-}
-
-/// A semantic single-line email field.
-///
-/// Noctua is not a validation framework: this component preserves exactly
-/// what was typed and leaves address validation to the consuming application.
-///
-/// ### Basic usage
-///
-/// ```dart
-/// const EmailInput(label: 'email');
-/// ```
-///
-/// ### Pre-filled address (`initialValue`)
-///
-/// ```dart
-/// const EmailInput(label: 'work email', initialValue: 'ada@example.com');
-/// ```
-///
-/// ### Empty-field hint (`placeholder`)
-///
-/// ```dart
-/// const EmailInput(label: 'work email', placeholder: 'you@company.com');
-/// ```
-///
-/// ### Custom editor width (`width`)
-///
-/// ```dart
-/// const EmailInput(label: 'work email', width: 44);
-/// ```
-///
-/// ### Standalone focus (`standaloneFocused`)
-///
-/// ```dart
-/// const EmailInput(label: 'work email', standaloneFocused: false);
-/// ```
-class EmailInput extends _TextInputBase {
-  const EmailInput({
-    super.key,
-    required super.label,
-    super.standaloneFocused,
-    super.initialValue,
-    super.placeholder,
-    super.width,
-  }) : super(maxLines: 1);
-
-  @override
-  State createState() => TextInputState<EmailInput>();
-}
-
-/// A semantic single-line URL field.
-///
-/// The exact typed text is emitted without validation or normalization.
-///
-/// ### Basic usage
-///
-/// ```dart
-/// const UrlInput(label: 'homepage');
-/// ```
-///
-/// ### Pre-filled URL (`initialValue`)
-///
-/// ```dart
-/// const UrlInput(label: 'repository', initialValue: 'https://example.com');
-/// ```
-///
-/// ### Empty-field hint (`placeholder`)
-///
-/// ```dart
-/// const UrlInput(
-///   label: 'webhook',
-///   placeholder: 'https://hooks.example.com/notify',
-/// );
-/// ```
-///
-/// ### Custom editor width (`width`)
-///
-/// ```dart
-/// const UrlInput(label: 'webhook', width: 52);
-/// ```
-///
-/// ### Standalone focus (`standaloneFocused`)
-///
-/// ```dart
-/// const UrlInput(label: 'webhook', standaloneFocused: false);
-/// ```
-class UrlInput extends _TextInputBase {
-  const UrlInput({
-    super.key,
-    required super.label,
-    super.standaloneFocused,
-    super.initialValue,
-    super.placeholder,
-    super.width,
-  }) : super(maxLines: 1);
-
-  @override
-  State createState() => TextInputState<UrlInput>();
-}
-
-/// A semantic single-line telephone field.
-///
-/// The exact typed text is emitted without validation or normalization.
-///
-/// ### Basic usage
-///
-/// ```dart
-/// const TelephoneInput(label: 'phone');
-/// ```
-///
-/// ### Pre-filled number (`initialValue`)
-///
-/// ```dart
-/// const TelephoneInput(label: 'on-call phone', initialValue: '+1 555-0100');
-/// ```
-///
-/// ### Empty-field hint (`placeholder`)
-///
-/// ```dart
-/// const TelephoneInput(label: 'phone', placeholder: '+1 555-0199');
-/// ```
-///
-/// ### Custom editor width (`width`)
-///
-/// ```dart
-/// const TelephoneInput(label: 'phone', width: 24);
-/// ```
-///
-/// ### Standalone focus (`standaloneFocused`)
-///
-/// ```dart
-/// const TelephoneInput(label: 'phone', standaloneFocused: false);
-/// ```
-class TelephoneInput extends _TextInputBase {
-  const TelephoneInput({
-    super.key,
-    required super.label,
-    super.standaloneFocused,
-    super.initialValue,
-    super.placeholder,
-    super.width,
-  }) : super(maxLines: 1);
-
-  @override
-  State createState() => TextInputState<TelephoneInput>();
-}
-
 /// A masked single-line password field.
 ///
 /// Masking is display-only. The exact password string remains the answer so
@@ -570,10 +377,6 @@ class TextInputState<T extends StatefulFormField> extends FormFieldState<T> {
   String get controlKind => switch (component) {
     PasswordInput() => 'password',
     MultilineTextInput() => 'multiline text',
-    SearchInput() => 'search text',
-    EmailInput() => 'email text',
-    UrlInput() => 'URL text',
-    TelephoneInput() => 'telephone text',
     SuggestedTextInput() => 'suggested text',
     _ => 'text',
   };
@@ -587,8 +390,6 @@ class TextInputState<T extends StatefulFormField> extends FormFieldState<T> {
     const FormKeyHelp(key: 'Backspace', description: 'delete text'),
     if (_input.maxLines != 1)
       const FormKeyHelp(key: 'Enter', description: 'insert a newline'),
-    if (_input is SearchInput)
-      const FormKeyHelp(key: 'Ctrl+U', description: 'clear the search text'),
     if (_input is SuggestedTextInput) ...const [
       FormKeyHelp(key: 'Up/Down', description: 'move suggestion highlight'),
       FormKeyHelp(key: 'Enter', description: 'accept highlighted suggestion'),
@@ -791,12 +592,6 @@ class TextInputState<T extends StatefulFormField> extends FormFieldState<T> {
 
   bool _handleEditorKey(KeyboardEvent event) {
     if (_handleSuggestionKey(event)) {
-      return true;
-    }
-
-    if (_input is SearchInput && event.matches(LogicalKey.keyU, ctrl: true)) {
-      _controller.text = '';
-      _controller.selection = const TextSelection.collapsed(offset: 0);
       return true;
     }
 

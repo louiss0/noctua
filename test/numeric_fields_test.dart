@@ -3,114 +3,11 @@ import 'package:noctua/noctua.dart';
 import 'package:test/test.dart';
 
 void main() {
-  group('NumericTextField', () {
-    test(
-      'works standalone and preserves exact unfinished or malformed text',
-      () async {
-        await testNocterm('numeric text exact draft', (tester) async {
-          await tester.pumpComponent(
-            const NumericTextField(
-              label: 'amount',
-              mode: NumericTextMode.decimal,
-              initialValue: '-0.50',
-            ),
-          );
-
-          expect(tester.terminalState.containsText('amount'), isTrue);
-          await tester.enterText('x.');
-          final state = tester.findState<NumericTextFieldState>();
-          expect(state.text, '-0.50x.');
-          expect(state.readValue(), '-0.50x.');
-        });
-      },
-    );
-
-    test('seeds initial text without becoming controlled', () async {
-      await testNocterm('numeric text initial seed', (tester) async {
-        await tester.pumpComponent(
-          const NumericTextField(label: 'count', initialValue: '0012'),
-        );
-        final state = tester.findState<NumericTextFieldState>();
-        expect(state.readValue(), '0012');
-
-        await tester.sendBackspace();
-        expect(state.readValue(), '001');
-      });
-    });
-
-    test(
-      'optionally steps keyboard input with clamping and snapping',
-      () async {
-        await testNocterm('numeric text stepping', (tester) async {
-          await tester.pumpComponent(
-            const NumericTextField(
-              label: 'decimal',
-              mode: NumericTextMode.decimal,
-              initialValue: '0.3',
-              minimum: 0,
-              maximum: 1,
-              step: 0.2,
-              keyboardStepping: true,
-            ),
-          );
-
-          await tester.sendArrowUp();
-          var state = tester.findState<NumericTextFieldState>();
-          expect(state.text, '0.4');
-
-          for (var i = 0; i < 8; i++) {
-            await tester.sendArrowUp();
-          }
-          expect(state.text, '1.0');
-        });
-      },
-    );
-
-    test('Ctrl+U clears the numeric text advertised in key help', () async {
-      await testNocterm('numeric text clear', (tester) async {
-        await tester.pumpComponent(
-          const NumericTextField(label: 'amount', initialValue: '12.5'),
-        );
-
-        await tester.sendKeyEvent(
-          const KeyboardEvent(
-            logicalKey: LogicalKey.keyU,
-            modifiers: ModifierKeys(ctrl: true),
-          ),
-        );
-
-        final state = tester.findState<NumericTextFieldState>();
-        expect(state.readValue(), '');
-      });
-    });
-
-    test(
-      'participates in form emission as exact text without validation',
-      () async {
-        await testNocterm('numeric text form emission', (tester) async {
-          Map<String, Object?>? submitted;
-          await tester.pumpComponent(
-            SingleForm(
-              onSubmit: (values) => submitted = values,
-              children: const [
-                NumericTextField(label: 'amount', initialValue: '1.'),
-              ],
-            ),
-          );
-
-          await tester.sendTab();
-          await tester.sendEnter();
-          expect(submitted, {'amount': '1.'});
-        });
-      },
-    );
-  });
-
   group('steppers', () {
     test('integer stepper emits int and clamps arrow adjustment', () async {
       await testNocterm('integer stepper', (tester) async {
         await tester.pumpComponent(
-          const IntegerStepperField(
+          const IntegerField(
             label: 'age',
             initialValue: 18,
             minimum: 0,
@@ -118,7 +15,7 @@ void main() {
           ),
         );
 
-        final state = tester.findState<IntegerStepperFieldState>();
+        final state = tester.findState<IntegerFieldState>();
         expect(state.value, 18);
         expect(state.readValue(), isA<int>());
 
@@ -142,7 +39,7 @@ void main() {
       () async {
         await testNocterm('decimal stepper', (tester) async {
           await tester.pumpComponent(
-            const DecimalStepperField(
+            const DecimalField(
               label: 'ratio',
               initialValue: 0.2,
               minimum: 0,
@@ -152,7 +49,7 @@ void main() {
             ),
           );
 
-          final state = tester.findState<DecimalStepperFieldState>();
+          final state = tester.findState<DecimalFieldState>();
           expect(state.value, isA<double>());
           await tester.sendArrowUp();
           expect(state.value, closeTo(0.4, 0.000001));
@@ -171,16 +68,21 @@ void main() {
       () async {
         await testNocterm('integer range', (tester) async {
           await tester.pumpComponent(
-            const IntegerRangeField(label: 'completion', initialValue: 30),
+            const IntegerField(
+              label: 'completion',
+              initialValue: 30,
+              minimum: 0,
+              maximum: 100,
+            ),
           );
 
-          final state = tester.findState<IntegerRangeFieldState>();
+          final state = tester.findState<IntegerFieldState>();
           expect(state.value, 30);
           expect(state.readValue(), isA<int>());
 
           await tester.sendArrowRight();
           expect(state.value, 31);
-          await tester.sendArrowUp();
+          await tester.sendKey(LogicalKey.pageUp);
           expect(state.value, 41);
           await tester.sendKey(LogicalKey.end);
           expect(state.value, 100);
@@ -198,7 +100,7 @@ void main() {
       () async {
         await testNocterm('decimal range', (tester) async {
           await tester.pumpComponent(
-            const DecimalRangeField(
+            const DecimalField(
               label: 'opacity',
               minimum: 0,
               maximum: 1,
@@ -207,7 +109,7 @@ void main() {
             ),
           );
 
-          final state = tester.findState<DecimalRangeFieldState>();
+          final state = tester.findState<DecimalFieldState>();
           await tester.sendArrowRight();
           expect(state.value, closeTo(0.4, 0.000001));
           expect(state.displayText, contains('0.4'));
@@ -226,8 +128,8 @@ void main() {
             SingleForm(
               onSubmit: (values) => submitted = values,
               children: const [
-                IntegerStepperField(label: 'count', initialValue: 2),
-                DecimalRangeField(
+                IntegerField(label: 'count', initialValue: 2),
+                DecimalField(
                   label: 'level',
                   minimum: 0,
                   maximum: 5,

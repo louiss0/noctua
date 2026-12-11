@@ -6,6 +6,8 @@ sidebar:
   order: 2
 ---
 
+![SwitchField example](/assets/fields/switch-field.png)
+
 `SwitchField` is the strict boolean editing model dressed as a switch. Its answer semantics are identical to `CheckboxField`; what differs is the metaphor the user sees.
 
 Imagine a server-configuration single form. The user reaches `enabled`, sees a switch in the off position, and presses Space to flip it on. A switch suggests a state that takes effect as a mode of the system, rather than a box being ticked on a list.

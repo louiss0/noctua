@@ -96,8 +96,9 @@ void main() {
           ),
         );
 
+        final second = tester.terminalState.findText('second').first;
         final submit = tester.terminalState.findText('[ Submit ]').first;
-        expect(submit.y, lessThan(10));
+        expect(submit.y - second.y, 3);
       },
     );
   });

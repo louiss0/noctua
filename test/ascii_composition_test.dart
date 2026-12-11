@@ -64,9 +64,9 @@ void main() {
             ),
           );
 
-          expect(_terminalLine(tester, 1, 14), '<------------>');
-          expect(_terminalLine(tester, 5, 14), '/------------\\');
-          expect(_terminalLine(tester, 9, 14), '<------------>');
+          expect(_terminalLine(tester, 2, 14), '<------------>');
+          expect(_terminalLine(tester, 7, 14), '/------------\\');
+          expect(_terminalLine(tester, 12, 14), '<------------>');
         });
       },
     );
@@ -183,7 +183,7 @@ void main() {
                   width: 16,
                   standaloneFocused: false,
                 ),
-                IntegerStepperField(
+                IntegerField(
                   label: 'volume',
                   minimum: 0,
                   maximum: 100,
@@ -433,7 +433,7 @@ void main() {
                 onSubmit: (values) => submitted = values,
                 children: [
                   const TextInput(label: 'name'),
-                  const IntegerStepperField(label: 'count', initialValue: 1),
+                  const IntegerField(label: 'count', initialValue: 1),
                   RadioList<String>(
                     label: 'contact',
                     horizontal: true,

@@ -1,12 +1,14 @@
 ---
-title: About FilePickerInput
-description: The conceptual role of FilePickerInput in Noctua.
+title: About SingleFilePickerField
+description: The conceptual role of SingleFilePickerField in Noctua.
 sidebar:
-  label: FilePickerInput
+  label: SingleFilePickerField
   order: 3
 ---
 
-`FilePickerInput` is the filesystem-discovery editing model. Instead of asking the user to transcribe a path from memory, it renders a navigable listing of real directories and lets the user walk the filesystem to a selection.
+![SingleFilePickerField example](/assets/fields/single-file-picker-field.png)
+
+`SingleFilePickerField` is the filesystem-discovery editing model. Instead of asking the user to transcribe a path from memory, it renders a navigable listing of real directories and lets the user walk the filesystem to a selection.
 
 Imagine an import single form. The user focuses `input file`, sees entries of the current directory, opens a subdirectory, highlights a file, and selects it. The answer is a path that demonstrably existed where the user navigated—quite different from typed input, where the path is merely claimed.
 
@@ -30,7 +32,7 @@ A minimal usage starts browsing at the current directory:
 SingleForm(
   onSubmit: (values) {},
   children: const [
-    FilePickerInput(label: 'input file'),
+    SingleFilePickerField(label: 'input file'),
   ],
 )
 ```
@@ -38,7 +40,7 @@ SingleForm(
 `startDirectory` chooses where navigation begins, `selectionKind` constrains what may be selected, `maxEntries` sizes the visible listing, and `initialValue` seeds a selection:
 
 ```dart
-FilePickerInput(
+SingleFilePickerField(
   label: 'project directory',
   startDirectory: '.',
   selectionKind: FileSelectionKind.directory,
@@ -59,4 +61,4 @@ final answer = values['input file'] as FilePathValue?;
 answer?.path; // the navigated-to path
 ```
 
-The contrast with `FilePathInput` is the conceptual heart of the pair: typing expresses what the user claims; picking expresses what the user found.
+Picking expresses what the user found in the filesystem rather than what they merely typed.

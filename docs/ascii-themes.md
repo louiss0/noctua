@@ -174,12 +174,12 @@ All 31 public field component classes receive universal skin chrome. This table 
 
 | Field group | Public classes | Universal skin coverage |
 |---|---|---|
-| Text-like | `TextInput`, `MultilineTextInput`, `SearchInput`, `EmailInput`, `UrlInput`, `TelephoneInput`, `PasswordInput`, `SuggestedTextInput` | input frames, focused frames, default masks, suggestion-list chrome, placeholder/default punctuation |
-| Numeric | `NumericTextField`, `IntegerStepperField`, `DecimalStepperField`, `IntegerRangeField`, `DecimalRangeField` | frames, alignment/readout chrome, stepper delimiters, range brackets/fill/empty/knob glyphs |
-| Date/time | `DateField`, `MonthField`, `WeekField`, `TimeField`, `LocalDateTimeField` | segment delimiters, separators, fixed-width blanks, active-segment emphasis |
-| File | `FilePathInput`, `MultiFilePathInput`, `FilePickerInput`, `MultiFilePickerInput` | input/picker frames, list markers, selection markers, picker instructions, tree glyphs where applicable |
-| Color | `ColorTextInput`, `ColorPaletteInput` | input frame, swatch preview, palette-grid dividers, selected-swatch markers |
-| Choice | `RadioList`, `CompactSingleSelect`, `CheckboxGroup`, `CompactMultiSelect` | radio/checkbox markers, open/closed indicators, focus markers, option-list frames |
+| Text-like | `TextInput`, `MultilineTextInput`, `PasswordInput`, `SuggestedTextInput` | input frames, focused frames, default masks, suggestion-list chrome, placeholder/default punctuation |
+| Numeric | `IntegerInput`, `DecimalInput`, `IntegerField`, `DecimalField` | frames, alignment/readout chrome, stepper delimiters, range brackets/fill/empty/knob glyphs |
+| Date/time | `DateField`, `TimeField` | segment delimiters, separators, fixed-width blanks, active-segment emphasis |
+| File | `SingleFilePickerField`, `MultiFilePickerField` | input/picker frames, list markers, selection markers, picker instructions, tree glyphs where applicable |
+| Color | `ColorInput`, `ColorPaletteField` | input frame, swatch preview, palette-grid dividers, selected-swatch markers |
+| Choice | `RadioList`, `CheckboxGroup` | radio/checkbox markers, open/closed indicators, focus markers, option-list frames |
 | Boolean | `CheckboxField`, `SwitchField`, `YesNoField` | boolean state markers, yes/no markers, focus treatment |
 
 In the treatment matrix below:
@@ -190,16 +190,16 @@ In the treatment matrix below:
 
 | Treatment | Strong-fit public classes | Limited or conditional public classes | Important weak fits and fallback behavior |
 |---|---|---|---|
-| Gauge Cluster (`AsciiComponentTreatment.gaugeCluster`) | `IntegerStepperField`, `DecimalStepperField`, `IntegerRangeField`, `DecimalRangeField` | `NumericTextField` may receive restrained readout/alignment treatment only; it must not pretend to be a gauge | All non-numeric fields use neutral fallback |
-| Radio Dial (`AsciiComponentTreatment.radioDial`) | `RadioList` with `horizontal: true`, `YesNoField` | `CompactSingleSelect` receives only restrained selected-radio treatment; no fake spatial tuner is added | Vertical `RadioList`, `CheckboxGroup`, `CompactMultiSelect`, and `CheckboxField` use neutral fallback rather than a radio-dial metaphor |
-| Checkbox Matrix (`AsciiComponentTreatment.checkboxMatrix`) | Vertical `CheckboxGroup` and suitable expanded `CompactMultiSelect` option arrangements | `CheckboxField` remains a concise row rather than becoming a matrix | Horizontal groups, too few options, options with descriptions, difficult terminal-width labels, insufficient width, radio controls, and yes/no controls fall back |
-| Segment Ledger (`AsciiComponentTreatment.segmentLedger`) | `DateField`, `MonthField`, `WeekField`, `TimeField`, `LocalDateTimeField` | None needed; all five segmented civil-value controls are strong fits | Non-date/time fields use neutral fallback |
-| Path Explorer (`AsciiComponentTreatment.pathExplorer`) | `FilePickerInput`, `MultiFilePickerInput` | `FilePathInput`, `MultiFilePathInput` receive typed-path/list affordances | Non-file fields use neutral fallback. Pickers shape the honestly loaded current-directory listing as branches; they do not invent recursive descendants |
-| Swatchboard (`AsciiComponentTreatment.swatchboard`) | `ColorPaletteInput` | `ColorTextInput` receives restrained swatch-preview framing | Non-color fields use neutral fallback |
+| Gauge Cluster (`AsciiComponentTreatment.gaugeCluster`) | `IntegerField`, `DecimalField` | `IntegerInput` and `DecimalInput` may receive restrained readout/alignment treatment only; they must not pretend to be gauges | All non-numeric fields use neutral fallback |
+| Radio Dial (`AsciiComponentTreatment.radioDial`) | `RadioList` with `horizontal: true`, `YesNoField` | No fake spatial tuner is added to other single-choice presentations | Vertical `RadioList`, `CheckboxGroup`, and `CheckboxField` use neutral fallback rather than a radio-dial metaphor |
+| Checkbox Matrix (`AsciiComponentTreatment.checkboxMatrix`) | Vertical `CheckboxGroup` option arrangements | `CheckboxField` remains a concise row rather than becoming a matrix | Horizontal groups, too few options, options with descriptions, difficult terminal-width labels, insufficient width, radio controls, and yes/no controls fall back |
+| Segment Ledger (`AsciiComponentTreatment.segmentLedger`) | `DateField`, `TimeField` | None needed; both segmented civil-value controls are strong fits | Non-date/time fields use neutral fallback |
+| Path Explorer (`AsciiComponentTreatment.pathExplorer`) | `SingleFilePickerField`, `MultiFilePickerField` | No typed-path inputs remain in the catalog | Non-file fields use neutral fallback. Pickers shape the honestly loaded current-directory listing as branches; they do not invent recursive descendants |
+| Swatchboard (`AsciiComponentTreatment.swatchboard`) | `ColorPaletteField` | `ColorInput` receives restrained swatch-preview framing | Non-color fields use neutral fallback |
 | Vault Door (`AsciiComponentTreatment.vaultDoor`) | `PasswordInput` | None; ordinary `TextInput` remains neutral even when it contains a token or secret | All non-password fields use neutral fallback. The exact secret text is unchanged |
-| Suggestion Dock (`AsciiComponentTreatment.suggestionDock`) | `SuggestedTextInput` | None; `SearchInput` does not gain a fake suggestion drawer | Controls without suggestions use neutral fallback |
-| Cockpit Checklist (`AsciiComponentTreatment.cockpitChecklist`) | `CheckboxField`, `SwitchField`, `YesNoField` | `CheckboxGroup` and `CompactMultiSelect` may use checklist-style state rows where that surface fits, but they do not become switches | Text, file, color, numeric, and date/time fields use neutral fallback. When composed with Checkbox Matrix, arrangement remains matrix-owned |
-| Calendar Strip (`AsciiComponentTreatment.calendarStrip`) | `DateField`, `MonthField`, `WeekField` | None for `TimeField` or `LocalDateTimeField`; those controls use segmented treatment only when Segment Ledger is composed, otherwise neutral ASCII treatment | Non-date fields and time-only surfaces use neutral or segmented fallback rather than a fake strip |
+| Suggestion Dock (`AsciiComponentTreatment.suggestionDock`) | `SuggestedTextInput` | None | Controls without suggestions use neutral fallback |
+| Cockpit Checklist (`AsciiComponentTreatment.cockpitChecklist`) | `CheckboxField`, `SwitchField`, `YesNoField` | `CheckboxGroup` may use checklist-style state rows where that surface fits, but they do not become switches | Text, file, color, numeric, and date/time fields use neutral fallback. When composed with Checkbox Matrix, arrangement remains matrix-owned |
+| Calendar Strip (`AsciiComponentTreatment.calendarStrip`) | `DateField` | None for `TimeField`; that control use segmented treatment only when Segment Ledger is composed, otherwise neutral ASCII treatment | Non-date fields and time-only surfaces use neutral or segmented fallback rather than a fake strip |
 
 Checkbox Matrix arranges the existing flat option list into columns. It does not add row/column answer data, infer matrix axes from labels, or change selection order. User-supplied Unicode option labels are preserved; if their terminal-width behavior makes an honest fixed grid unavailable, the control falls back instead of rewriting the labels.
 

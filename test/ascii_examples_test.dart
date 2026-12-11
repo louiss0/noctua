@@ -63,7 +63,7 @@ void main() {
       () async {
         await testNocterm(
           'ascii form example nested skin',
-          size: const Size(100, 34),
+          size: const Size(100, 40),
           (tester) async {
             await tester.pumpComponent(buildAsciiFormExample().child!);
 

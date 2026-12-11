@@ -49,6 +49,7 @@ class FieldShell extends StatelessComponent {
             fontWeight: focused ? FontWeight.bold : FontWeight.normal,
           ),
         ),
+        const SizedBox(height: 1),
         child,
       ],
     );

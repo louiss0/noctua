@@ -41,12 +41,7 @@ class _ExampleState extends State<_Example> {
           FieldSet(
             name: 'Cart',
             children: const [
-              IntegerStepperField(
-                label: 'quantity',
-                minimum: 1,
-                maximum: 99,
-                initialValue: 1,
-              ),
+              IntegerField(label: 'quantity', initialValue: 1),
               CheckboxField(label: 'gift wrap'),
             ],
           ),
@@ -68,7 +63,7 @@ class _ExampleState extends State<_Example> {
           FieldSet(
             name: 'Payment',
             children: [
-              CompactSingleSelect<String>(
+              RadioList<String>(
                 label: 'payment method',
                 options: const [
                   ChoiceOption(value: 'card', label: 'Card'),
@@ -76,12 +71,7 @@ class _ExampleState extends State<_Example> {
                   ChoiceOption(value: 'invoice', label: 'Invoice'),
                 ],
               ),
-              const NumericTextField(
-                label: 'card last four',
-                minimum: 0,
-                maximum: 9999,
-                width: 8,
-              ),
+              const IntegerInput(label: 'card last four', width: 8),
             ],
           ),
           FieldSet(

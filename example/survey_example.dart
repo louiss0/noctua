@@ -42,7 +42,7 @@ class _Example extends StatelessComponent {
                   ChoiceOption(value: '5', label: '5'),
                 ],
               ),
-              IntegerRangeField(
+              IntegerField(
                 label: 'likelihood to recommend',
                 minimum: 0,
                 maximum: 10,

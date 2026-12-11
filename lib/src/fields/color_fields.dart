@@ -337,221 +337,6 @@ const Map<String, String> _cssNamedColors = {
   'yellow': '#ffff00',
   'yellowgreen': '#9acd32',
 };
-
-/// A standalone state-owning text-centric color input.
-///
-/// The answer is always the exact current text, including unfinished or
-/// malformed color notation. The preview parses that text only for display and
-/// always pairs any color swatch with canonical text and numeric channels.
-///
-/// ### Basic usage
-///
-/// ```dart
-/// const ColorTextInput(label: 'accent color');
-/// ```
-///
-/// ### Pre-filled color notation (`initialValue`)
-///
-/// ```dart
-/// const ColorTextInput(label: 'accent color', initialValue: '#663399');
-/// ```
-///
-/// ### Change notifications (`onChanged`)
-///
-/// ```dart
-/// ColorTextInput(
-///   label: 'accent color',
-///   onChanged: (text) => print('Color text: $text'),
-/// );
-/// ```
-///
-/// ### Custom editor width (`width`)
-///
-/// ```dart
-/// const ColorTextInput(label: 'accent color', width: 42);
-/// ```
-///
-/// ### Standalone focus (`standaloneFocused`)
-///
-/// ```dart
-/// const ColorTextInput(label: 'accent color', standaloneFocused: false);
-/// ```
-class ColorTextInput extends StatefulFormField {
-  const ColorTextInput({
-    super.key,
-    required super.label,
-    super.standaloneFocused,
-    this.initialValue = '',
-    this.onChanged,
-    this.width = 34,
-  });
-
-  /// Initial exact color text. This seeds state rather than controlling it.
-  final String initialValue;
-
-  /// Called with exact text when it changes.
-  final ValueChanged<String>? onChanged;
-
-  /// The visible editor width in terminal cells.
-  final double width;
-
-  @override
-  State<ColorTextInput> createState() => ColorTextInputState();
-}
-
-/// State for [ColorTextInput].
-class ColorTextInputState extends FormFieldState<ColorTextInput> {
-  late final TextEditingController _controller = TextEditingController(
-    text: component.initialValue,
-  );
-
-  /// The exact current text.
-  String get text => _controller.text;
-
-  /// The parsed color used for preview, or null when the exact text is not a
-  /// supported color notation.
-  RgbColor? get parsedValue => RgbColor.tryParse(text);
-
-  @override
-  Object? readValue() => text;
-
-  @override
-  String get controlKind => 'color text';
-
-  @override
-  List<FormKeyHelp> get keyHelp => const [
-    FormKeyHelp(
-      key: 'Text editing keys',
-      description: 'Type a color in a supported format',
-    ),
-    FormKeyHelp(key: 'Ctrl+U', description: 'Clear the color'),
-  ];
-
-  bool _handleEditorKey(KeyboardEvent event) {
-    if (!event.matches(LogicalKey.keyU, ctrl: true)) {
-      return false;
-    }
-    _controller.text = '';
-    _controller.selection = const TextSelection.collapsed(offset: 0);
-    setState(() {});
-    return true;
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Component build(BuildContext context) {
-    final theme = TuiTheme.of(context);
-    final parsed = parsedValue;
-    final ascii = AsciiChrome.maybeOf(context);
-    final missingValue = AsciiChrome.generatedText(
-      context,
-      compatibility: '—',
-      ascii: '-',
-    );
-
-    // Compatibility mode leaves Nocterm's decorated TextField untouched. In
-    // ASCII mode the same editor is placed inside Noctua's frame renderer;
-    // reducing the editor width by the compatibility border and padding cells
-    // preserves scrolling, cursor, selection, and mouse-coordinate behavior.
-    final innerEditorWidth = component.width > 4 ? component.width - 4 : 1.0;
-    final editor = TextField(
-      controller: _controller,
-      focused: isFocused,
-      width: ascii == null ? component.width : innerEditorWidth,
-      placeholder: '#663399 or rebeccapurple',
-      placeholderStyle: TextStyle(color: theme.outline),
-      style: TextStyle(color: theme.onSurface),
-      cursorColor: theme.primary,
-      selectionColor: theme.selectionColor,
-      onKeyEvent: _handleEditorKey,
-      onChanged: (_) {
-        setState(() {});
-        component.onChanged?.call(text);
-      },
-      decoration: ascii == null
-          ? InputDecoration(
-              border: BoxBorder.all(color: theme.outlineVariant),
-              focusedBorder: BoxBorder.all(
-                color: theme.primary,
-                style: BoxBorderStyle.bold,
-              ),
-              fillColor: theme.surface,
-              contentPadding: const EdgeInsets.symmetric(horizontal: 1),
-            )
-          : const InputDecoration(contentPadding: EdgeInsets.zero),
-    );
-    final framedEditor = ascii == null
-        ? editor
-        : ascii.controlFrame(
-            focused: isFocused,
-            width: component.width,
-            padding: const EdgeInsets.symmetric(horizontal: 1),
-            backgroundColor: theme.surface,
-            child: SizedBox(width: innerEditorWidth, height: 1, child: editor),
-          );
-
-    final colorPreview = Text(
-      '    ',
-      style: TextStyle(
-        backgroundColor: parsed == null ? theme.error : _terminalColor(parsed),
-      ),
-    );
-    final useSwatchboardPreview =
-        ascii != null &&
-        ascii.ownsAnatomy(AsciiComponentAnatomy.colorTextSwatchPreview);
-    final previewSwatch = useSwatchboardPreview
-        ? Row(
-            children: [
-              Text(
-                ascii.skin.rangeStart,
-                style: TextStyle(color: theme.outlineVariant),
-              ),
-              colorPreview,
-              Text(
-                ascii.skin.rangeEnd,
-                style: TextStyle(color: theme.outlineVariant),
-              ),
-            ],
-          )
-        : colorPreview;
-
-    return FieldShell(
-      label: component.label,
-      focused: isFocused,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          framedEditor,
-          Row(
-            children: [
-              Text('preview ', style: TextStyle(color: theme.onBackground)),
-              previewSwatch,
-              Text(
-                ' ${parsed?.toHex() ?? 'invalid color'}',
-                style: TextStyle(
-                  color: parsed == null ? theme.error : theme.onBackground,
-                ),
-              ),
-            ],
-          ),
-          Text(
-            ' rgb=${parsed == null ? missingValue : '${parsed.red},${parsed.green},${parsed.blue}'}'
-            ' alpha=${parsed == null ? missingValue : parsed.alpha?.toString() ?? 'none'}',
-            style: TextStyle(
-              color: parsed == null ? theme.error : theme.onBackground,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 double _asciiFrameHorizontalInset(AsciiControlBorderArrangement arrangement) {
   return switch (arrangement) {
     AsciiControlBorderArrangement.fullBox => 2.0,
@@ -618,13 +403,13 @@ const defaultColorSwatches = <ColorSwatch>[
 /// ### Basic usage
 ///
 /// ```dart
-/// const ColorPaletteInput(label: 'brand color');
+/// const ColorPaletteField(label: 'brand color');
 /// ```
 ///
 /// ### Pre-selected color (`initialValue`)
 ///
 /// ```dart
-/// const ColorPaletteInput(
+/// const ColorPaletteField(
 ///   label: 'brand color',
 ///   initialValue: RgbColor(102, 51, 153),
 /// );
@@ -637,7 +422,7 @@ const defaultColorSwatches = <ColorSwatch>[
 /// columns:
 ///
 /// ```dart
-/// const ColorPaletteInput(
+/// const ColorPaletteField(
 ///   label: 'status color',
 ///   swatches: [
 ///     ColorSwatch('ok', RgbColor(0, 160, 80)),
@@ -653,7 +438,7 @@ const defaultColorSwatches = <ColorSwatch>[
 /// ### Change notifications (`onChanged`)
 ///
 /// ```dart
-/// ColorPaletteInput(
+/// ColorPaletteField(
 ///   label: 'brand color',
 ///   onChanged: (color) => print('Selected: ${color.toHex()}'),
 /// );
@@ -662,10 +447,10 @@ const defaultColorSwatches = <ColorSwatch>[
 /// ### Standalone focus (`standaloneFocused`)
 ///
 /// ```dart
-/// const ColorPaletteInput(label: 'brand color', standaloneFocused: false);
+/// const ColorPaletteField(label: 'brand color', standaloneFocused: false);
 /// ```
-class ColorPaletteInput extends StatefulFormField {
-  const ColorPaletteInput({
+class ColorPaletteField extends StatefulFormField {
+  const ColorPaletteField({
     super.key,
     required super.label,
     super.standaloneFocused,
@@ -692,11 +477,11 @@ class ColorPaletteInput extends StatefulFormField {
   final double width;
 
   @override
-  State<ColorPaletteInput> createState() => ColorPaletteInputState();
+  State<ColorPaletteField> createState() => ColorPaletteFieldState();
 }
 
-/// State for [ColorPaletteInput].
-class ColorPaletteInputState extends FormFieldState<ColorPaletteInput> {
+/// State for [ColorPaletteField].
+class ColorPaletteFieldState extends FormFieldState<ColorPaletteField> {
   late RgbColor? _selected;
   late int _highlightedIndex;
 

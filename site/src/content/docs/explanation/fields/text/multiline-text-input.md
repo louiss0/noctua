@@ -6,6 +6,8 @@ sidebar:
   order: 2
 ---
 
+![MultilineTextInput example](/assets/fields/multiline-text-input.png)
+
 `MultilineTextInput` is the exact-text editing model extended across lines. It exists for answers whose structure is part of their meaning: descriptions, release notes, commit messages, instructions, or any text where a line break is content rather than decoration.
 
 Imagine a release single form. The user reaches `release notes`, writes a summary, presses Enter to separate a second point, and expects that newline to belong to the answer. The field makes that expectation safe.

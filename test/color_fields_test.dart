@@ -49,53 +49,6 @@ void main() {
   });
 
   test(
-    'color text input preserves exact text and shows text-paired preview',
-    () async {
-      await testNocterm('color text input', (tester) async {
-        await tester.pumpComponent(
-          const ColorTextInput(label: 'accent', initialValue: '#663399'),
-        );
-
-        expect(tester.terminalState.containsText('accent'), isTrue);
-        expect(tester.terminalState.containsText('#663399'), isTrue);
-        expect(tester.terminalState.containsText('rgb=102,51,153'), isTrue);
-        expect(tester.terminalState.containsText('alpha=none'), isTrue);
-
-        await tester.enterText('ff');
-        final state = tester.findState<ColorTextInputState>();
-        expect(state.text, '#663399ff');
-        expect(state.readValue(), '#663399ff');
-        expect(state.parsedValue, const RgbColor(102, 51, 153, alpha: 255));
-        expect(tester.terminalState.containsText('alpha=255'), isTrue);
-      });
-    },
-  );
-
-  test('Ctrl+U clears the color text advertised in key help', () async {
-    await testNocterm('color text clear', (tester) async {
-      final changes = <String>[];
-      await tester.pumpComponent(
-        ColorTextInput(
-          label: 'accent',
-          initialValue: '#663399',
-          onChanged: changes.add,
-        ),
-      );
-
-      await tester.sendKeyEvent(
-        const KeyboardEvent(
-          logicalKey: LogicalKey.keyU,
-          modifiers: ModifierKeys(ctrl: true),
-        ),
-      );
-
-      final state = tester.findState<ColorTextInputState>();
-      expect(state.readValue(), '');
-      expect(changes, ['']);
-    });
-  });
-
-  test(
     'color palette navigates a grid and emits the typed canonical color',
     () async {
       const swatches = [
@@ -107,7 +60,7 @@ void main() {
 
       await testNocterm('color palette', (tester) async {
         await tester.pumpComponent(
-          const ColorPaletteInput(
+          const ColorPaletteField(
             label: 'theme color',
             initialValue: RgbColor(1, 2, 3),
             swatches: swatches,
@@ -115,7 +68,7 @@ void main() {
           ),
         );
 
-        final state = tester.findState<ColorPaletteInputState>();
+        final state = tester.findState<ColorPaletteFieldState>();
         expect(state.readValue(), const RgbColor(1, 2, 3));
         expect(state.highlightedIndex, 0);
         expect(tester.terminalState.containsText('theme color'), isTrue);
@@ -131,37 +84,6 @@ void main() {
         expect(tester.terminalState.containsText('#0a0b0c'), isTrue);
         expect(tester.terminalState.containsText('rgb=10,11,12'), isTrue);
         expect(tester.terminalState.containsText('alpha=none'), isTrue);
-      });
-    },
-  );
-
-  test(
-    'color fields emit exact text and typed palette values inside a form',
-    () async {
-      await testNocterm('color fields in form', (tester) async {
-        Map<String, Object?>? submitted;
-        await tester.pumpComponent(
-          SingleForm(
-            onSubmit: (values) => submitted = values,
-            children: const [
-              ColorTextInput(label: 'color text', initialValue: 'red'),
-              ColorPaletteInput(
-                label: 'palette',
-                initialValue: RgbColor(0, 0, 255),
-              ),
-            ],
-          ),
-        );
-
-        await tester.enterText('ish');
-        await tester.sendTab();
-        await tester.sendTab();
-        await tester.sendEnter();
-
-        expect(submitted, isNotNull);
-        final values = submitted!;
-        expect(values['color text'], 'redish');
-        expect(values['palette'], const RgbColor(0, 0, 255));
       });
     },
   );

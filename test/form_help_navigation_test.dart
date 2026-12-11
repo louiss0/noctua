@@ -363,10 +363,14 @@ void main() {
               label: 'choice',
               options: [ChoiceOption(value: 'a', label: 'A')],
             ),
-            IntegerStepperField(label: 'number'),
+            IntegerField(label: 'number'),
             DateField(label: 'date'),
-            FilePickerInput(label: 'file', startDirectory: '.', maxEntries: 2),
-            ColorPaletteInput(
+            SingleFilePickerField(
+              label: 'file',
+              startDirectory: '.',
+              maxEntries: 2,
+            ),
+            ColorPaletteField(
               label: 'color',
               swatches: [ColorSwatch('red', RgbColor(255, 0, 0))],
             ),
@@ -407,7 +411,7 @@ void main() {
       expect(state.containsText('text — text'), isTrue);
       expect(state.containsText('boolean — checkbox'), isTrue);
       expect(state.containsText('choice — radio list'), isTrue);
-      expect(state.containsText('number — integer stepper'), isTrue);
+      expect(state.containsText('number — integer control'), isTrue);
       expect(state.containsText('date — date'), isTrue);
       expect(state.containsText('file — file picker'), isTrue);
       expect(state.containsText('color — color palette'), isTrue);

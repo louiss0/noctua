@@ -6,12 +6,13 @@
 /// creates partial input. Editing state belongs to the component and survives
 /// field set navigation because paginated forms keep field sets mounted.
 ///
-/// Form emission is a [SegmentedCivilValue]. It preserves the raw segment
-/// state for application-owned validation and exposes a small zoneless value
-/// type (`Date`, `Month`, `Week`, `Time`, or `LocalDateTime`) when all
-/// segments are complete and calendar-correct. Blank, incomplete, and
-/// impossible input is never rejected or blocked by the form.
+/// Form emission is a typed zoneless `Date` or `Time` when all segments are
+/// complete and calendar-correct; blank, incomplete, and impossible input emits
+/// null. The inspectable editing state remains segmented, while validation of
+/// domain acceptability stays with the consuming application.
 library;
+
+import 'dart:async';
 
 import 'package:nocterm/nocterm.dart';
 
@@ -377,8 +378,8 @@ class SegmentedCivilValue<T> {
 /// Base class for segmented keyboard editors of zoneless civil values.
 ///
 /// This base is public so applications can compose compatible custom editors
-/// with the same state and answer contract. The built-in date, month, week,
-/// time, and local date-time fields are normally sufficient for v1.
+/// with the same state and answer contract. The built-in date and time fields
+/// are the supported editors in the reduced catalog.
 abstract class SegmentedCivilField<T> extends StatefulFormField {
   const SegmentedCivilField({
     super.key,
@@ -399,6 +400,22 @@ abstract class SegmentedCivilField<T> extends StatefulFormField {
 
   /// Formats a complete value as fixed-width editing segments.
   List<String> segmentsForValue(T value);
+
+  /// Whether [index] may currently receive editing input.
+  ///
+  /// Ordered editors override this to lock dependent segments until their
+  /// prerequisites are complete.
+  bool isSegmentEditable(List<String> segments, int index) => true;
+
+  /// Whether the whole segment state is structurally possible.
+  ///
+  /// Implementations must accept honest transient prefixes while rejecting
+  /// impossible range or dependency combinations.
+  bool areSegmentsPossible(List<String> segments) => true;
+
+  /// Dynamic inclusive maximum used for keyboard adjustment.
+  int maximumForSegment(List<String> segments, int index) =>
+      segmentSpecs[index].maximum;
 }
 
 /// Shared state for segmented civil editors.
@@ -406,12 +423,17 @@ class SegmentedCivilFieldState<T, C extends SegmentedCivilField<T>>
     extends FormFieldState<C> {
   late List<String> _segments;
   var _activeSegmentIndex = 0;
+  String? _rejectionFeedback;
+  Timer? _feedbackTimer;
 
   /// The currently focused editing segment.
   int get activeSegmentIndex => _activeSegmentIndex;
 
   /// Immutable view of the raw segment state.
   List<String> get segments => List.unmodifiable(_segments);
+
+  /// Current structural rejection feedback, or null when inactive.
+  String? get rejectionFeedback => _rejectionFeedback;
 
   List<CivilSegmentSpec> get _specs => component.segmentSpecs;
 
@@ -439,13 +461,11 @@ class SegmentedCivilFieldState<T, C extends SegmentedCivilField<T>>
   }
 
   @override
-  Object? readValue() => answer;
+  Object? readValue() => answer.value;
 
   @override
   String get controlKind {
     if (component is DateField) return 'date';
-    if (component is MonthField) return 'month';
-    if (component is WeekField) return 'week';
     if (component is TimeField) return 'time';
     return 'date/time';
   }
@@ -463,47 +483,68 @@ class SegmentedCivilFieldState<T, C extends SegmentedCivilField<T>>
 
   @override
   String? formatValue(Object? value) {
-    if (value is! SegmentedCivilValue<T>) return null;
-    final parsed = value.value;
-    if (parsed != null) return parsed.toString();
-    if (value.isBlank) return null;
-    final buffer = StringBuffer();
-    for (var i = 0; i < value.segments.length; i++) {
-      if (i > 0) buffer.write(value.separators[i - 1]);
-      final segment = value.segments[i];
-      buffer.write(segment.isEmpty ? '_' * value.widths[i] : segment);
-    }
-    return buffer.toString();
+    return value?.toString();
   }
 
-  void _moveSegment(int delta) {
-    setState(() {
-      final count = _segments.length;
-      _activeSegmentIndex = (_activeSegmentIndex + delta + count) % count;
+  void _showRejection(String reason) {
+    _feedbackTimer?.cancel();
+    setState(() => _rejectionFeedback = 'rejected: $reason');
+    _feedbackTimer = Timer(const Duration(milliseconds: 1400), () {
+      if (!mounted) return;
+      setState(() => _rejectionFeedback = null);
     });
+  }
+
+  bool _editable(int index) => component.isSegmentEditable(_segments, index);
+
+  void _moveSegment(int delta) {
+    final count = _segments.length;
+    final next = (_activeSegmentIndex + delta + count) % count;
+    if (!_editable(next)) {
+      _showRejection('complete the preceding segments first');
+      return;
+    }
+    setState(() => _activeSegmentIndex = next);
   }
 
   void _adjustSegment(int direction) {
     final index = _activeSegmentIndex;
+    if (!_editable(index)) {
+      _showRejection('complete the preceding segments first');
+      return;
+    }
     final current = int.tryParse(_segments[index]) ?? _specs[index].minimum;
     final next = (current + direction).clamp(
       _specs[index].minimum,
-      _specs[index].maximum,
+      component.maximumForSegment(_segments, index),
     );
-    setState(() {
-      _segments[index] = next.toString().padLeft(_specs[index].width, '0');
-    });
+    final candidate = [..._segments];
+    candidate[index] = next.toString().padLeft(_specs[index].width, '0');
+    if (!component.areSegmentsPossible(candidate)) {
+      _showRejection('that segment combination is impossible');
+      return;
+    }
+    setState(() => _segments[index] = candidate[index]);
   }
 
   void _typeDigit(String digit) {
     final index = _activeSegmentIndex;
+    if (!_editable(index)) {
+      _showRejection('complete the preceding segments first');
+      return;
+    }
     final width = _specs[index].width;
+    final candidateSegment = _segments[index].length >= width
+        ? digit
+        : '${_segments[index]}$digit';
+    final candidate = [..._segments];
+    candidate[index] = candidateSegment;
+    if (!component.areSegmentsPossible(candidate)) {
+      _showRejection('that digit cannot fit this date or time');
+      return;
+    }
     setState(() {
-      if (_segments[index].length >= width) {
-        _segments[index] = digit;
-      } else {
-        _segments[index] += digit;
-      }
+      _segments[index] = candidateSegment;
       if (_segments[index].length >= width && index < _segments.length - 1) {
         _activeSegmentIndex = index + 1;
       }
@@ -543,22 +584,30 @@ class SegmentedCivilFieldState<T, C extends SegmentedCivilField<T>>
     }
     if (event.logicalKey == LogicalKey.home) {
       final index = _activeSegmentIndex;
-      setState(() {
-        _segments[index] = _specs[index].minimum.toString().padLeft(
-          _specs[index].width,
-          '0',
-        );
-      });
+      final candidate = [..._segments];
+      candidate[index] = _specs[index].minimum.toString().padLeft(
+        _specs[index].width,
+        '0',
+      );
+      if (!component.areSegmentsPossible(candidate)) {
+        _showRejection('that segment combination is impossible');
+        return true;
+      }
+      setState(() => _segments[index] = candidate[index]);
       return true;
     }
     if (event.logicalKey == LogicalKey.end) {
       final index = _activeSegmentIndex;
-      setState(() {
-        _segments[index] = _specs[index].maximum.toString().padLeft(
-          _specs[index].width,
-          '0',
-        );
-      });
+      final candidate = [..._segments];
+      candidate[index] = component
+          .maximumForSegment(_segments, index)
+          .toString()
+          .padLeft(_specs[index].width, '0');
+      if (!component.areSegmentsPossible(candidate)) {
+        _showRejection('that segment combination is impossible');
+        return true;
+      }
+      setState(() => _segments[index] = candidate[index]);
       return true;
     }
     if (event.logicalKey == LogicalKey.backspace) {
@@ -573,7 +622,17 @@ class SegmentedCivilFieldState<T, C extends SegmentedCivilField<T>>
       _typeDigit(character);
       return true;
     }
+    if (character != null && character.isNotEmpty) {
+      _showRejection('use ASCII digits in date and time segments');
+      return true;
+    }
     return false;
+  }
+
+  @override
+  void dispose() {
+    _feedbackTimer?.cancel();
+    super.dispose();
   }
 
   @override
@@ -588,19 +647,26 @@ class SegmentedCivilFieldState<T, C extends SegmentedCivilField<T>>
         child: Focusable(
           focused: isFocused,
           onKeyEvent: _handleKey,
-          child: Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              for (var i = 0; i < _segments.length; i++) ...[
-                if (i > 0)
-                  Text(
-                    _specs[i].separatorBefore,
-                    style: TextStyle(color: theme.outline),
-                  ),
-                Text(
-                  _segments[i].padRight(_specs[i].width, '_'),
-                  style: _segmentStyle(theme, i),
-                ),
-              ],
+              Row(
+                children: [
+                  for (var i = 0; i < _segments.length; i++) ...[
+                    if (i > 0)
+                      Text(
+                        _specs[i].separatorBefore,
+                        style: TextStyle(color: theme.outline),
+                      ),
+                    Text(
+                      _segments[i].padRight(_specs[i].width, '_'),
+                      style: _segmentStyle(theme, i),
+                    ),
+                  ],
+                ],
+              ),
+              if (_rejectionFeedback != null)
+                Text(_rejectionFeedback!, style: TextStyle(color: theme.error)),
             ],
           ),
         ),
@@ -625,9 +691,7 @@ class SegmentedCivilFieldState<T, C extends SegmentedCivilField<T>>
     );
     final calendarStrip =
         ascii.ownsAnatomy(AsciiComponentAnatomy.calendarContextStrip) &&
-        (component is DateField ||
-            component is MonthField ||
-            component is WeekField);
+        component is DateField;
 
     return FieldShell(
       label: component.label,
@@ -819,6 +883,11 @@ class DateField extends SegmentedCivilField<Date> {
 
   @override
   Date? parseSegments(List<String> segments) {
+    if (segments[0].length != 4 ||
+        segments[1].length != 2 ||
+        segments[2].length != 2) {
+      return null;
+    }
     final year = int.tryParse(segments[0]);
     final month = int.tryParse(segments[1]);
     final day = int.tryParse(segments[2]);
@@ -838,127 +907,62 @@ class DateField extends SegmentedCivilField<Date> {
   ];
 
   @override
+  bool isSegmentEditable(List<String> segments, int index) {
+    if (index == 0) return true;
+    if (segments[0].length < 4) return false;
+    if (index == 1) return true;
+    return segments[1].length == 2;
+  }
+
+  @override
+  bool areSegmentsPossible(List<String> segments) {
+    final monthText = segments[1];
+    if (monthText.isNotEmpty) {
+      if (monthText.length == 1 && int.parse(monthText) > 1) return false;
+      if (monthText.length == 2) {
+        final month = int.parse(monthText);
+        if (month < 1 || month > 12) return false;
+      }
+    }
+    final dayText = segments[2];
+    if (dayText.isNotEmpty) {
+      if (dayText.length == 1 && int.parse(dayText) > 3) return false;
+      if (dayText.length == 2) {
+        final day = int.parse(dayText);
+        if (day < 1 || day > 31) return false;
+      }
+    }
+    if (segments[0].length == 4 &&
+        segments[1].length == 2 &&
+        segments[2].length == 2) {
+      try {
+        Date(
+          int.parse(segments[0]),
+          int.parse(segments[1]),
+          int.parse(segments[2]),
+        );
+      } on ArgumentError {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  @override
+  int maximumForSegment(List<String> segments, int index) {
+    if (index != 2) return segmentSpecs[index].maximum;
+    final year = int.tryParse(segments[0]);
+    final month = int.tryParse(segments[1]);
+    if (year == null || month == null || month < 1 || month > 12) return 31;
+    return Date.daysInMonth(year, month);
+  }
+
+  @override
   State<DateField> createState() => DateFieldState();
 }
 
 /// State for [DateField].
 class DateFieldState extends SegmentedCivilFieldState<Date, DateField> {}
-
-/// A segmented keyboard editor for a zoneless [Month].
-///
-/// ### Basic usage
-///
-/// ```dart
-/// const MonthField(label: 'billing month');
-/// ```
-///
-/// ### Pre-filled month (`initialValue`)
-///
-/// ```dart
-/// MonthField(label: 'billing month', initialValue: Month(2026, 12));
-/// ```
-///
-/// ### Standalone focus (`standaloneFocused`)
-///
-/// ```dart
-/// const MonthField(label: 'billing month', standaloneFocused: false);
-/// ```
-class MonthField extends SegmentedCivilField<Month> {
-  const MonthField({
-    super.key,
-    required super.label,
-    super.standaloneFocused,
-    super.initialValue,
-  });
-
-  @override
-  List<CivilSegmentSpec> get segmentSpecs => const [
-    CivilSegmentSpec(width: 4, minimum: 0, maximum: 9999),
-    CivilSegmentSpec(width: 2, minimum: 1, maximum: 12, separatorBefore: '-'),
-  ];
-
-  @override
-  Month? parseSegments(List<String> segments) {
-    final year = int.tryParse(segments[0]);
-    final month = int.tryParse(segments[1]);
-    if (year == null || month == null) return null;
-    try {
-      return Month(year, month);
-    } on ArgumentError {
-      return null;
-    }
-  }
-
-  @override
-  List<String> segmentsForValue(Month value) => [
-    value.year.toString().padLeft(4, '0'),
-    value.month.toString().padLeft(2, '0'),
-  ];
-
-  @override
-  State<MonthField> createState() => MonthFieldState();
-}
-
-/// State for [MonthField].
-class MonthFieldState extends SegmentedCivilFieldState<Month, MonthField> {}
-
-/// A segmented keyboard editor for an ISO-8601 [Week].
-///
-/// ### Basic usage
-///
-/// ```dart
-/// const WeekField(label: 'sprint week');
-/// ```
-///
-/// ### Pre-filled week (`initialValue`)
-///
-/// ```dart
-/// WeekField(label: 'sprint week', initialValue: Week(2026, 48));
-/// ```
-///
-/// ### Standalone focus (`standaloneFocused`)
-///
-/// ```dart
-/// const WeekField(label: 'sprint week', standaloneFocused: false);
-/// ```
-class WeekField extends SegmentedCivilField<Week> {
-  const WeekField({
-    super.key,
-    required super.label,
-    super.standaloneFocused,
-    super.initialValue,
-  });
-
-  @override
-  List<CivilSegmentSpec> get segmentSpecs => const [
-    CivilSegmentSpec(width: 4, minimum: 0, maximum: 9999),
-    CivilSegmentSpec(width: 2, minimum: 1, maximum: 53, separatorBefore: '-W'),
-  ];
-
-  @override
-  Week? parseSegments(List<String> segments) {
-    final year = int.tryParse(segments[0]);
-    final week = int.tryParse(segments[1]);
-    if (year == null || week == null) return null;
-    try {
-      return Week(year, week);
-    } on ArgumentError {
-      return null;
-    }
-  }
-
-  @override
-  List<String> segmentsForValue(Week value) => [
-    value.year.toString().padLeft(4, '0'),
-    value.week.toString().padLeft(2, '0'),
-  ];
-
-  @override
-  State<WeekField> createState() => WeekFieldState();
-}
-
-/// State for [WeekField].
-class WeekFieldState extends SegmentedCivilFieldState<Week, WeekField> {}
 
 /// A segmented keyboard editor for a zoneless [Time].
 ///
@@ -1033,6 +1037,11 @@ class TimeField extends SegmentedCivilField<Time> {
 
   @override
   Time? parseSegments(List<String> segments) {
+    if (segments[0].length != 2 ||
+        segments[1].length != 2 ||
+        (includeSeconds && segments[2].length != 2)) {
+      return null;
+    }
     final hour = int.tryParse(segments[0]);
     final minute = int.tryParse(segments[1]);
     final second = includeSeconds ? int.tryParse(segments[2]) : 0;
@@ -1052,164 +1061,26 @@ class TimeField extends SegmentedCivilField<Time> {
   ];
 
   @override
+  bool areSegmentsPossible(List<String> segments) {
+    for (var index = 0; index < segments.length; index++) {
+      final text = segments[index];
+      if (text.isEmpty) continue;
+      final maximum = index == 0 ? 23 : 59;
+      if (text.length == 1) {
+        if (int.parse(text) > maximum ~/ 10) return false;
+      } else if (int.parse(text) > maximum) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  @override
   State<TimeField> createState() => TimeFieldState();
 }
 
 /// State for [TimeField].
 class TimeFieldState extends SegmentedCivilFieldState<Time, TimeField> {}
-
-/// A segmented keyboard editor for one combined zoneless [LocalDateTime].
-///
-/// The editor contains date segments followed by time segments. Seconds are
-/// included when [includeSeconds] is true.
-///
-/// ### Basic usage
-///
-/// ```dart
-/// const LocalDateTimeField(label: 'maintenance window');
-/// ```
-///
-/// ### Pre-filled date and time (`initialValue`)
-///
-/// ```dart
-/// LocalDateTimeField(
-///   label: 'maintenance window',
-///   initialValue: LocalDateTime(Date(2026, 6, 15), Time(3, 0)),
-/// );
-/// ```
-///
-/// ### Second precision (`includeSeconds`)
-///
-/// ```dart
-/// const LocalDateTimeField(
-///   label: 'exact timestamp',
-///   includeSeconds: true,
-/// );
-/// ```
-///
-/// ### Standalone focus (`standaloneFocused`)
-///
-/// ```dart
-/// const LocalDateTimeField(
-///   label: 'maintenance window',
-///   standaloneFocused: false,
-/// );
-/// ```
-class LocalDateTimeField extends SegmentedCivilField<LocalDateTime> {
-  const LocalDateTimeField({
-    super.key,
-    required super.label,
-    super.standaloneFocused,
-    super.initialValue,
-    this.includeSeconds = false,
-  });
-
-  /// Whether the time portion includes a seconds segment.
-  final bool includeSeconds;
-
-  @override
-  List<CivilSegmentSpec> get segmentSpecs => includeSeconds
-      ? const [
-          CivilSegmentSpec(width: 4, minimum: 0, maximum: 9999),
-          CivilSegmentSpec(
-            width: 2,
-            minimum: 1,
-            maximum: 12,
-            separatorBefore: '-',
-          ),
-          CivilSegmentSpec(
-            width: 2,
-            minimum: 1,
-            maximum: 31,
-            separatorBefore: '-',
-          ),
-          CivilSegmentSpec(
-            width: 2,
-            minimum: 0,
-            maximum: 23,
-            separatorBefore: 'T',
-          ),
-          CivilSegmentSpec(
-            width: 2,
-            minimum: 0,
-            maximum: 59,
-            separatorBefore: ':',
-          ),
-          CivilSegmentSpec(
-            width: 2,
-            minimum: 0,
-            maximum: 59,
-            separatorBefore: ':',
-          ),
-        ]
-      : const [
-          CivilSegmentSpec(width: 4, minimum: 0, maximum: 9999),
-          CivilSegmentSpec(
-            width: 2,
-            minimum: 1,
-            maximum: 12,
-            separatorBefore: '-',
-          ),
-          CivilSegmentSpec(
-            width: 2,
-            minimum: 1,
-            maximum: 31,
-            separatorBefore: '-',
-          ),
-          CivilSegmentSpec(
-            width: 2,
-            minimum: 0,
-            maximum: 23,
-            separatorBefore: 'T',
-          ),
-          CivilSegmentSpec(
-            width: 2,
-            minimum: 0,
-            maximum: 59,
-            separatorBefore: ':',
-          ),
-        ];
-
-  @override
-  LocalDateTime? parseSegments(List<String> segments) {
-    final year = int.tryParse(segments[0]);
-    final month = int.tryParse(segments[1]);
-    final day = int.tryParse(segments[2]);
-    final hour = int.tryParse(segments[3]);
-    final minute = int.tryParse(segments[4]);
-    final second = includeSeconds ? int.tryParse(segments[5]) : 0;
-    if (year == null ||
-        month == null ||
-        day == null ||
-        hour == null ||
-        minute == null ||
-        second == null) {
-      return null;
-    }
-    try {
-      return LocalDateTime(Date(year, month, day), Time(hour, minute, second));
-    } on ArgumentError {
-      return null;
-    }
-  }
-
-  @override
-  List<String> segmentsForValue(LocalDateTime value) => [
-    value.date.year.toString().padLeft(4, '0'),
-    value.date.month.toString().padLeft(2, '0'),
-    value.date.day.toString().padLeft(2, '0'),
-    value.time.hour.toString().padLeft(2, '0'),
-    value.time.minute.toString().padLeft(2, '0'),
-    if (includeSeconds) value.time.second.toString().padLeft(2, '0'),
-  ];
-
-  @override
-  State<LocalDateTimeField> createState() => LocalDateTimeFieldState();
-}
-
-/// State for [LocalDateTimeField].
-class LocalDateTimeFieldState
-    extends SegmentedCivilFieldState<LocalDateTime, LocalDateTimeField> {}
 
 bool _listEquals<T>(List<T> left, List<T> right) {
   if (left.length != right.length) return false;

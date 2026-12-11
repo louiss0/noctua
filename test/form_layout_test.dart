@@ -27,7 +27,7 @@ void main() {
           expect(first.x, 4);
           expect(first.y, 3);
           expect(second.x, 4);
-          expect(second.y - first.y, 3);
+          expect(second.y - first.y, 4);
         },
       );
     },
@@ -71,7 +71,7 @@ void main() {
 
       final first = tester.terminalState.findText('first').first;
       final second = tester.terminalState.findText('second').first;
-      expect(second.y - first.y, 2);
+      expect(second.y - first.y, 3);
     });
   });
 
@@ -141,7 +141,7 @@ void main() {
           ],
         ),
       );
-      expect(inherited, 2);
+      expect(inherited, 3);
 
       final overridden = await gapFor(
         const FieldSet(
@@ -153,7 +153,7 @@ void main() {
           ],
         ),
       );
-      expect(overridden, 4);
+      expect(overridden, 5);
     },
   );
 
@@ -244,7 +244,7 @@ void main() {
         final first = tester.terminalState.findText('first').first;
         final second = tester.terminalState.findText('second').first;
         final submit = tester.terminalState.findText('[ Submit ]').first;
-        expect(second.y - first.y, 2);
+        expect(second.y - first.y, 3);
         expect(submit.x, greaterThan(55));
       });
     },

@@ -1386,7 +1386,7 @@ class _RotationLockHarnessState extends State<_RotationLockHarness> {
         ),
         FieldSet(
           name: 'Contact',
-          children: [EmailInput(label: 'email')],
+          children: [TextInput(label: 'email')],
         ),
       ],
     );

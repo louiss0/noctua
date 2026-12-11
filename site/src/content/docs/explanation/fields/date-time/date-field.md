@@ -6,6 +6,8 @@ sidebar:
   order: 1
 ---
 
+![DateField example](/assets/fields/date-field.png)
+
 `DateField` is the segmented civil editing model for a calendar date. Instead of parsing free text, the editor is built from fixed-width segments—year, month, and day—that the user fills in piece by piece.
 
 Imagine a project-planning single form. The user focuses `start date`, types `2026` and auto-advances into the month segment, types `06`, then `15`. Each segment has its own width and range, so the structure of a date is edited rather than typed as a flat string.

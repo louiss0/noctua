@@ -92,7 +92,7 @@ NoctermApp buildAsciiWorkflowExample({
             FieldSet(
               name: 'Contact',
               children: [
-                EmailInput(
+                TextInput(
                   label: 'email',
                   initialValue: 'ada@example.com',
                   width: 30,

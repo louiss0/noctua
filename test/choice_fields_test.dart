@@ -100,78 +100,6 @@ void main() {
     });
   });
 
-  group('CompactSingleSelect', () {
-    test('expands inline, cancels unchanged, and commits explicitly', () async {
-      await testNocterm('compact single', (tester) async {
-        await tester.pumpComponent(
-          CompactSingleSelect<String>(
-            label: 'contact',
-            options: contactOptions,
-          ),
-        );
-
-        final state = tester.findState<CompactSingleSelectState<String>>();
-        expect(state.value, isNull);
-        expect(state.isExpanded, isFalse);
-        expect(tester.terminalState.containsText('Select…'), isTrue);
-        expect(tester.terminalState.containsText('Phone'), isFalse);
-
-        await tester.sendEnter();
-        expect(state.isExpanded, isTrue);
-        expect(state.value, isNull);
-        expect(tester.terminalState.containsText('Phone'), isTrue);
-
-        await tester.sendArrowDown();
-        expect(state.value, isNull);
-        await tester.sendEscape();
-        expect(state.isExpanded, isFalse);
-        expect(state.value, isNull);
-
-        await tester.sendKey(LogicalKey.space);
-        await tester.sendArrowDown();
-        await tester.sendEnter();
-        expect(state.isExpanded, isFalse);
-        expect(state.value, 'phone');
-
-        await sendCtrlU(tester);
-        expect(state.value, isNull);
-      });
-    });
-
-    test('tab cancels expansion without committing', () async {
-      await testNocterm('compact single tab cancel', (tester) async {
-        await tester.pumpComponent(
-          CompactSingleSelect<String>(
-            label: 'contact',
-            options: contactOptions,
-          ),
-        );
-
-        final state = tester.findState<CompactSingleSelectState<String>>();
-        await tester.sendEnter();
-        await tester.sendArrowDown();
-        await tester.sendTab();
-
-        expect(state.isExpanded, isFalse);
-        expect(state.value, isNull);
-      });
-    });
-
-    test('uses a configurable placeholder', () async {
-      await testNocterm('compact single placeholder', (tester) async {
-        await tester.pumpComponent(
-          CompactSingleSelect<String>(
-            label: 'contact',
-            options: contactOptions,
-            placeholder: 'Choose contact',
-          ),
-        );
-
-        expect(tester.terminalState.containsText('Choose contact'), isTrue);
-      });
-    });
-  });
-
   group('CheckboxGroup', () {
     test('is null until touched and preserves user selection order', () async {
       await testNocterm('checkbox group order', (tester) async {
@@ -245,83 +173,6 @@ void main() {
     });
   });
 
-  group('CompactMultiSelect', () {
-    test(
-      'uses temporary editing state and commits in selection order',
-      () async {
-        await testNocterm('compact multi commit', (tester) async {
-          await tester.pumpComponent(
-            CompactMultiSelect<String>(label: 'topics', options: topicOptions),
-          );
-
-          final state = tester.findState<CompactMultiSelectState<String>>();
-          expect(state.values, isNull);
-          expect(state.isExpanded, isFalse);
-
-          await tester.sendEnter();
-          expect(state.isExpanded, isTrue);
-          expect(state.values, isNull);
-
-          await tester.sendArrowDown();
-          await tester.sendKey(LogicalKey.space);
-          expect(state.values, isNull);
-          await tester.sendArrowDown();
-          await tester.sendKey(LogicalKey.space);
-          await tester.sendEnter();
-
-          expect(state.isExpanded, isFalse);
-          expect(state.values, ['validation', 'theming']);
-          expect(tester.terminalState.containsText('Validation'), isTrue);
-        });
-      },
-    );
-
-    test('escape and focus loss cancel uncommitted changes', () async {
-      await testNocterm('compact multi cancel', (tester) async {
-        await tester.pumpComponent(
-          CompactMultiSelect<String>(
-            label: 'topics',
-            options: topicOptions,
-            initialValues: const ['forms'],
-          ),
-        );
-
-        final state = tester.findState<CompactMultiSelectState<String>>();
-        await tester.sendEnter();
-        await tester.sendArrowDown();
-        await tester.sendKey(LogicalKey.space);
-        await tester.sendEscape();
-        expect(state.isExpanded, isFalse);
-        expect(state.values, ['forms']);
-
-        await tester.sendEnter();
-        await tester.sendArrowDown();
-        await tester.sendKey(LogicalKey.space);
-        await tester.sendTab();
-        expect(state.isExpanded, isFalse);
-        expect(state.values, ['forms']);
-      });
-    });
-
-    test('ctrl+u clears the nullable answer', () async {
-      await testNocterm('compact multi clear', (tester) async {
-        await tester.pumpComponent(
-          CompactMultiSelect<String>(
-            label: 'topics',
-            options: topicOptions,
-            initialValues: const ['forms'],
-          ),
-        );
-
-        final state = tester.findState<CompactMultiSelectState<String>>();
-        await tester.sendEnter();
-        await sendCtrlU(tester);
-        expect(state.values, isNull);
-        expect(state.isExpanded, isFalse);
-      });
-    });
-  });
-
   group('choice contract details', () {
     test('initial-selection flags seed but do not control answers', () async {
       await testNocterm('initial-selection flags', (tester) async {
@@ -390,45 +241,6 @@ void main() {
       });
     });
 
-    test('compact single-select skips disabled options', () async {
-      await testNocterm('compact disabled movement', (tester) async {
-        await tester.pumpComponent(
-          CompactSingleSelect<String>(
-            label: 'contact',
-            options: const [
-              ChoiceOption(value: 'email', label: 'Email'),
-              ChoiceOption(value: 'phone', label: 'Phone', disabled: true),
-              ChoiceOption(value: 'letter', label: 'Letter'),
-            ],
-          ),
-        );
-
-        final state = tester.findState<CompactSingleSelectState<String>>();
-        await tester.sendEnter();
-        await tester.sendArrowDown();
-        expect(state.highlightedIndex, 2);
-        await tester.sendEnter();
-        expect(state.value, 'letter');
-      });
-    });
-
-    test(
-      'committing an untouched compact multi-select answers empty',
-      () async {
-        await testNocterm('compact multi empty commit', (tester) async {
-          await tester.pumpComponent(
-            CompactMultiSelect<String>(label: 'topics', options: topicOptions),
-          );
-
-          final state = tester.findState<CompactMultiSelectState<String>>();
-          await tester.sendEnter();
-          await tester.sendEnter();
-          expect(state.values, isEmpty);
-          expect(state.values, isNotNull);
-        });
-      },
-    );
-
     test('missing seeded multiple-choice values are preserved', () async {
       await testNocterm('missing seeded choice', (tester) async {
         await tester.pumpComponent(
@@ -444,51 +256,6 @@ void main() {
         expect(state.values, ['missing', 'forms']);
         await tester.sendKey(LogicalKey.space);
         expect(state.values, ['missing']);
-      });
-    });
-
-    test('shift+tab cancels compact expansion', () async {
-      await testNocterm('shift tab cancel', (tester) async {
-        await tester.pumpComponent(
-          CompactMultiSelect<String>(label: 'topics', options: topicOptions),
-        );
-
-        final state = tester.findState<CompactMultiSelectState<String>>();
-        await tester.sendEnter();
-        await tester.sendKeyEvent(
-          const KeyboardEvent(
-            logicalKey: LogicalKey.tab,
-            modifiers: ModifierKeys(shift: true),
-          ),
-        );
-        expect(state.isExpanded, isFalse);
-        expect(state.values, isNull);
-      });
-    });
-
-    test('form focus loss cancels compact multi-select editing', () async {
-      await testNocterm('compact form focus loss', (tester) async {
-        await tester.pumpComponent(
-          SingleForm(
-            onSubmit: (_) {},
-            children: [
-              CompactMultiSelect<String>(
-                label: 'topics',
-                options: topicOptions,
-              ),
-              const CheckboxField(label: 'subscribe'),
-            ],
-          ),
-        );
-
-        final state = tester.findState<CompactMultiSelectState<String>>();
-        await tester.sendEnter();
-        await tester.sendKey(LogicalKey.space);
-        await tester.sendTab();
-
-        expect(state.isExpanded, isFalse);
-        expect(state.values, isNull);
-        expect(tester.terminalState.containsText('> subscribe'), isTrue);
       });
     });
   });

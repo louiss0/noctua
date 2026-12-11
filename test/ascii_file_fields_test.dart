@@ -58,66 +58,6 @@ AsciiSkin fileFieldTestSkin() {
 void main() {
   group('universal ASCII skins', () {
     test(
-      'typed file path input uses the skin frame and preserves editing',
-      () async {
-        await testNocterm('ascii typed file path', (tester) async {
-          await tester.pumpComponent(
-            AsciiThemeScope(
-              profile: AsciiThemePresets.classicPlus,
-              child: const FilePathInput(
-                label: 'artifact',
-                initialValue: 'build/out',
-                width: 20,
-              ),
-            ),
-          );
-
-          expect(tester.terminalState.containsText('> artifact'), isTrue);
-          expect(tester.terminalState.containsText('+${'=' * 18}+'), isTrue);
-          expect(tester.terminalState.containsText('┏'), isFalse);
-          expect(tester.terminalState.containsText('╭'), isFalse);
-
-          await tester.enterText('/final.txt');
-          expect(
-            tester.findState<FilePathInputState>().readValue(),
-            const FilePathValue('build/out/final.txt'),
-          );
-
-          await tester.sendKeyEvent(
-            const KeyboardEvent(
-              logicalKey: LogicalKey.keyU,
-              modifiers: ModifierKeys(ctrl: true),
-            ),
-          );
-          expect(tester.findState<FilePathInputState>().readValue(), isNull);
-        });
-      },
-    );
-
-    test(
-      'typed path mouse cursor positioning survives ASCII framing',
-      () async {
-        await testNocterm('ascii typed path mouse regression', (tester) async {
-          await tester.pumpComponent(
-            AsciiThemeScope(
-              profile: AsciiThemePresets.pathExplorer,
-              child: const FilePathInput(
-                label: 'artifact',
-                initialValue: 'abcdef',
-                width: 24,
-              ),
-            ),
-          );
-
-          await tester.tap(2, 2);
-          await tester.enterText('Z');
-
-          expect(tester.findState<FilePathInputState>().text, 'Zabcdef');
-        });
-      },
-    );
-
-    test(
       'representative foundational skins route picker frame glyphs',
       () async {
         final cases = <AsciiThemeProfile, String>{
@@ -138,7 +78,7 @@ void main() {
               await tester.pumpComponent(
                 AsciiThemeScope(
                   profile: entry.key,
-                  child: FilePickerInput(
+                  child: SingleFilePickerField(
                     label: 'asset',
                     startDirectory: root.path,
                     width: 34,
@@ -177,7 +117,7 @@ void main() {
                     AsciiComponentTreatment.pathExplorer,
                   ],
                 ),
-                child: FilePickerInput(
+                child: SingleFilePickerField(
                   label: 'asset',
                   startDirectory: root.path,
                   width: 60,
@@ -219,7 +159,7 @@ void main() {
               await tester.pumpComponent(
                 AsciiThemeScope(
                   profile: profile,
-                  child: FilePickerInput(
+                  child: SingleFilePickerField(
                     label: 'asset',
                     startDirectory: root.path,
                     width: 30,
@@ -260,7 +200,7 @@ void main() {
             await tester.pumpComponent(
               AsciiThemeScope(
                 profile: AsciiThemePresets.pathExplorer,
-                child: FilePickerInput(
+                child: SingleFilePickerField(
                   label: 'asset',
                   startDirectory: root.path,
                   width: 78,
@@ -302,7 +242,7 @@ void main() {
                   AsciiComponentTreatment.gaugeCluster,
                 ],
               ),
-              child: FilePickerInput(
+              child: SingleFilePickerField(
                 label: 'asset',
                 startDirectory: root.path,
                 width: 100,
@@ -332,7 +272,7 @@ void main() {
             await tester.pumpComponent(
               AsciiThemeScope(
                 profile: AsciiThemePresets.pathExplorer,
-                child: FilePickerInput(
+                child: SingleFilePickerField(
                   label: 'asset',
                   startDirectory: missing,
                   width: 100,
@@ -351,41 +291,6 @@ void main() {
         root.deleteSync(recursive: true);
       }
     });
-
-    test(
-      'typed path inputs receive limited path and list affordances',
-      () async {
-        await testNocterm('ascii typed path affordances', (tester) async {
-          await tester.pumpComponent(
-            AsciiThemeScope(
-              profile: AsciiThemePresets.pathExplorer,
-              child: const Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  FilePathInput(
-                    label: 'artifact',
-                    initialValue: 'one.txt',
-                    selectionKind: FileSelectionKind.file,
-                    width: 28,
-                  ),
-                  MultiFilePathInput(
-                    label: 'attachments',
-                    initialValues: ['one.txt', 'two.txt'],
-                    width: 28,
-                  ),
-                ],
-              ),
-            ),
-          );
-
-          final output = tester.terminalState.getText();
-          expect(output, contains('file path'));
-          expect(output, contains('+- 1. one.txt'));
-          expect(output, contains('+- 2. two.txt'));
-          expect(output, isNot(contains('•')));
-        });
-      },
-    );
 
     test(
       'preserves picker open, select, toggle, parent, and windowing behavior',
@@ -409,7 +314,7 @@ void main() {
             await tester.pumpComponent(
               AsciiThemeScope(
                 profile: AsciiThemePresets.pathExplorer,
-                child: FilePickerInput(
+                child: SingleFilePickerField(
                   label: 'asset',
                   startDirectory: root.path,
                   maxEntries: 3,
@@ -418,7 +323,7 @@ void main() {
               ),
             );
 
-            final state = tester.findState<FilePickerInputState>();
+            final state = tester.findState<SingleFilePickerFieldState>();
             expect(state.currentDirectoryPath, root.path);
 
             await tester.sendEnter();
@@ -438,7 +343,7 @@ void main() {
             await tester.pumpComponent(
               AsciiThemeScope(
                 profile: AsciiThemePresets.pathExplorer,
-                child: MultiFilePickerInput(
+                child: MultiFilePickerField(
                   label: 'assets',
                   startDirectory: root.path,
                   maxEntries: 3,
@@ -453,7 +358,7 @@ void main() {
             expect(tester.terminalState.containsText('f7.txt'), isTrue);
 
             await tester.sendKey(LogicalKey.space);
-            final state = tester.findState<MultiFilePickerInputState>();
+            final state = tester.findState<MultiFilePickerFieldState>();
             expect(state.paths, hasLength(1));
             await tester.sendKey(LogicalKey.space);
             expect(state.paths, equals(<String>[]));
@@ -463,27 +368,6 @@ void main() {
         }
       },
     );
-
-    test('preserves typed multi-path add and remove behavior', () async {
-      await testNocterm('ascii multi path interaction regression', (
-        tester,
-      ) async {
-        await tester.pumpComponent(
-          AsciiThemeScope(
-            profile: AsciiThemePresets.pathExplorer,
-            child: const MultiFilePathInput(label: 'attachments'),
-          ),
-        );
-
-        final state = tester.findState<MultiFilePathInputState>();
-        await tester.enterText('one.txt');
-        await tester.sendEnter();
-        expect(state.paths, ['one.txt']);
-
-        await tester.sendBackspace();
-        expect(state.paths, equals(<String>[]));
-      });
-    });
   });
 
   group('strict ASCII and compatibility', () {
@@ -501,7 +385,7 @@ void main() {
             await tester.pumpComponent(
               AsciiThemeScope(
                 profile: AsciiThemePresets.pathExplorer,
-                child: FilePickerInput(
+                child: SingleFilePickerField(
                   label: 'asset',
                   startDirectory: root.path,
                   width: 78,
@@ -536,7 +420,7 @@ void main() {
 
           await testNocterm('compatibility picker chrome', (tester) async {
             await tester.pumpComponent(
-              FilePickerInput(
+              SingleFilePickerField(
                 label: 'asset',
                 startDirectory: root.path,
                 width: 70,

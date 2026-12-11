@@ -38,7 +38,7 @@ class _Example extends StatelessComponent {
             ],
           ),
           const SwitchField(label: 'notifications', initialValue: true),
-          CompactSingleSelect<String>(
+          RadioList<String>(
             label: 'digest frequency',
             options: const [
               ChoiceOption(value: 'daily', label: 'Daily'),

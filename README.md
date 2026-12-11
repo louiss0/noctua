@@ -75,7 +75,7 @@ PaginatedForm(
     ),
     FieldSet(
       name: 'Contact',
-      children: [EmailInput(label: 'email')],
+      children: [TextInput(label: 'email')],
     ),
   ],
 )

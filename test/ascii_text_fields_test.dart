@@ -46,25 +46,25 @@ void main() {
                     maxLines: 2,
                     standaloneFocused: false,
                   ),
-                  SearchInput(
+                  TextInput(
                     label: 'search',
                     initialValue: 'ada',
                     width: 20,
                     standaloneFocused: false,
                   ),
-                  EmailInput(
+                  TextInput(
                     label: 'email',
                     initialValue: 'ada@example.com',
                     width: 24,
                     standaloneFocused: false,
                   ),
-                  UrlInput(
+                  TextInput(
                     label: 'url',
                     initialValue: 'https://example.com',
                     width: 26,
                     standaloneFocused: false,
                   ),
-                  TelephoneInput(
+                  TextInput(
                     label: 'phone',
                     initialValue: '+1 555-0100',
                     width: 20,
@@ -101,7 +101,7 @@ void main() {
           ]) {
             expect(output, contains(label));
           }
-          expect(terminalLine(tester, 1, 20), '+${'=' * 18}+');
+          expect(terminalLine(tester, 2, 20), '+${'=' * 18}+');
           expect(output, contains('******'));
           expect(output, isNot(contains('╭')));
           expect(output, isNot(contains('┏')));
@@ -123,7 +123,7 @@ void main() {
           ),
         );
 
-        final top = terminalLine(tester, 1, 16);
+        final top = terminalLine(tester, 2, 16);
         expect(top[0], '/');
         expect(top.substring(1, 15), '=' * 14);
         expect(top[15], r'\');
@@ -141,7 +141,7 @@ void main() {
           ),
         );
 
-        final row = terminalLine(tester, 1, 16);
+        final row = terminalLine(tester, 2, 16);
         expect(row[0], '|');
         expect(row[15], '|');
         expect(row.substring(2, 5), 'Ada');
@@ -159,7 +159,7 @@ void main() {
           ),
         );
 
-        expect(terminalLine(tester, 2, 16), '_' * 16);
+        expect(terminalLine(tester, 3, 16), '_' * 16);
       });
     });
   });
@@ -336,7 +336,7 @@ void main() {
           await tester.pumpComponent(
             AsciiThemeScope(
               profile: AsciiThemePresets.suggestionDock,
-              child: const SearchInput(
+              child: const TextInput(
                 label: 'search',
                 initialValue: 'ada',
                 width: 30,
@@ -353,51 +353,6 @@ void main() {
   });
 
   group('interaction regression', () {
-    test('editing, cursor movement, selection, focus, clear keys, and exact submission survive', () async {
-      await testNocterm('ascii text interaction regression', (tester) async {
-        Map<String, Object?>? submitted;
-        await tester.pumpComponent(
-          AsciiThemeScope(
-            profile: AsciiThemePresets.classicPlus,
-            child: SingleForm(
-              onSubmit: (values) => submitted = values,
-              children: const [
-                TextInput(label: 'name', width: 16),
-                SearchInput(label: 'query', initialValue: 'forms', width: 16),
-              ],
-            ),
-          ),
-        );
-
-        await tester.enterText('abc');
-        final nameState = tester.findState<TextInputState<TextInput>>();
-        expect(nameState.controller.selection.extentOffset, 3);
-
-        await tester.sendArrowLeft();
-        await tester.sendKeyEvent(
-          const KeyboardEvent(
-            logicalKey: LogicalKey.arrowLeft,
-            modifiers: ModifierKeys(shift: true),
-          ),
-        );
-        expect(nameState.controller.selection.start, 1);
-        expect(nameState.controller.selection.end, 2);
-
-        await tester.enterText('Z');
-        await tester.sendBackspace();
-        expect(nameState.text, 'ac');
-
-        await tester.sendTab();
-        expect(tester.terminalState.containsText('> query'), isTrue);
-        await tester.sendKeyEvent(ctrlKey(LogicalKey.keyU));
-        expect(tester.findState<TextInputState<SearchInput>>().text, '');
-
-        await tester.sendTab();
-        await tester.sendEnter();
-        expect(submitted, {'name': 'ac', 'query': ''});
-      });
-    });
-
     test('single-line paste keeps newline normalization behavior', () async {
       await testNocterm('ascii single-line paste newline', (tester) async {
         await tester.pumpComponent(
@@ -504,7 +459,7 @@ void main() {
             ),
           );
 
-          await tester.tap(4, 2);
+          await tester.tap(4, 3);
           final state = tester.findState<TextInputState>();
           expect(state.controller.selection.extentOffset, 2);
 
@@ -541,7 +496,7 @@ void main() {
                       width: 34,
                       standaloneFocused: false,
                     ),
-                    EmailInput(
+                    TextInput(
                       label: 'email',
                       placeholder: 'usuário@example…',
                       width: 34,

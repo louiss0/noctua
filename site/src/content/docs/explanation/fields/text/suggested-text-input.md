@@ -6,6 +6,8 @@ sidebar:
   order: 8
 ---
 
+![SuggestedTextInput example](/assets/fields/suggested-text-input.png)
+
 `SuggestedTextInput` is free text with guided completion. It sits between a plain text field and a closed choice control: the application can offer useful answers, but the user is still allowed to write something the application did not anticipate.
 
 Imagine an environment-setup single form. The user types `us` in `region`, sees `US East` and `US West`, highlights one, and presses Enter. The suggestion accelerates input without turning the field into a select.

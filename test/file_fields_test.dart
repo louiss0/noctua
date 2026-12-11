@@ -5,104 +5,6 @@ import 'package:noctua/noctua.dart';
 import 'package:test/test.dart';
 
 void main() {
-  test('typed file path input preserves exact text as a path value', () async {
-    await testNocterm('typed file path input', (tester) async {
-      await tester.pumpComponent(
-        const FilePathInput(label: 'output path', initialValue: 'build/out'),
-      );
-
-      expect(tester.terminalState.containsText('output path'), isTrue);
-      await tester.enterText('/final artifact.txt');
-
-      final state = tester.findState<FilePathInputState>();
-      expect(state.text, 'build/out/final artifact.txt');
-      expect(
-        state.readValue(),
-        const FilePathValue(
-          'build/out/final artifact.txt',
-          expectedKind: FileSelectionKind.any,
-        ),
-      );
-      expect(state.isFocused, isTrue);
-    });
-  });
-
-  test('Ctrl+U clears the typed file path advertised in key help', () async {
-    await testNocterm('typed file path clear', (tester) async {
-      final changes = <FilePathValue?>[];
-      await tester.pumpComponent(
-        FilePathInput(
-          label: 'output path',
-          initialValue: 'build/out',
-          onChanged: changes.add,
-        ),
-      );
-
-      await tester.sendKeyEvent(
-        const KeyboardEvent(
-          logicalKey: LogicalKey.keyU,
-          modifiers: ModifierKeys(ctrl: true),
-        ),
-      );
-
-      final state = tester.findState<FilePathInputState>();
-      expect(state.readValue(), isNull);
-      expect(changes, [null]);
-    });
-  });
-
-  test(
-    'multiple typed paths preserve selection order and deduplicate',
-    () async {
-      await testNocterm('multiple typed paths', (tester) async {
-        await tester.pumpComponent(
-          const MultiFilePathInput(
-            label: 'attachments',
-            initialValues: ['first.txt'],
-          ),
-        );
-
-        await tester.enterText('second.txt');
-        await tester.sendEnter();
-        await tester.enterText('first.txt');
-        await tester.sendEnter();
-
-        final state = tester.findState<MultiFilePathInputState>();
-        expect(state.readValue(), [
-          const FilePathValue('first.txt'),
-          const FilePathValue('second.txt'),
-        ]);
-        expect(state.paths, ['first.txt', 'second.txt']);
-      });
-    },
-  );
-
-  test(
-    'Ctrl+U clears only the multi typed draft advertised in key help',
-    () async {
-      await testNocterm('multi typed file path clear', (tester) async {
-        await tester.pumpComponent(
-          const MultiFilePathInput(
-            label: 'attachments',
-            initialValues: ['committed.txt'],
-          ),
-        );
-
-        await tester.enterText('draft.txt');
-        await tester.sendKeyEvent(
-          const KeyboardEvent(
-            logicalKey: LogicalKey.keyU,
-            modifiers: ModifierKeys(ctrl: true),
-          ),
-        );
-
-        final state = tester.findState<MultiFilePathInputState>();
-        expect(state.draft, '');
-        expect(state.paths, ['committed.txt']);
-      });
-    },
-  );
-
   test(
     'keyboard picker navigates parent and child then selects a file path',
     () async {
@@ -115,10 +17,10 @@ void main() {
 
         await testNocterm('keyboard file picker', (tester) async {
           await tester.pumpComponent(
-            FilePickerInput(label: 'asset', startDirectory: root.path),
+            SingleFilePickerField(label: 'asset', startDirectory: root.path),
           );
 
-          final state = tester.findState<FilePickerInputState>();
+          final state = tester.findState<SingleFilePickerFieldState>();
           expect(state.currentDirectoryPath, root.path);
           expect(tester.terminalState.containsText('asset'), isTrue);
           expect(tester.terminalState.containsText('child'), isTrue);
@@ -153,7 +55,7 @@ void main() {
 
         await testNocterm('multiple file picker', (tester) async {
           await tester.pumpComponent(
-            MultiFilePickerInput(label: 'assets', startDirectory: root.path),
+            MultiFilePickerField(label: 'assets', startDirectory: root.path),
           );
 
           await tester.sendEnter();
@@ -162,7 +64,7 @@ void main() {
           await tester.sendArrowUp();
           await tester.sendEnter();
 
-          final state = tester.findState<MultiFilePickerInputState>();
+          final state = tester.findState<MultiFilePickerFieldState>();
           expect(state.readValue(), [
             FilePathValue(first.path),
             FilePathValue(second.path),
@@ -190,7 +92,7 @@ void main() {
 
       await testNocterm('single picker window', (tester) async {
         await tester.pumpComponent(
-          FilePickerInput(
+          SingleFilePickerField(
             label: 'asset',
             startDirectory: root.path,
             maxEntries: 4,
@@ -205,7 +107,7 @@ void main() {
 
         await tester.sendEnter();
         expect(
-          tester.findState<FilePickerInputState>().readValue(),
+          tester.findState<SingleFilePickerFieldState>().readValue(),
           FilePathValue(lastFile.path),
         );
       });
@@ -229,7 +131,7 @@ void main() {
 
       await testNocterm('multiple picker window', (tester) async {
         await tester.pumpComponent(
-          MultiFilePickerInput(
+          MultiFilePickerField(
             label: 'assets',
             startDirectory: root.path,
             maxEntries: 4,
@@ -243,58 +145,9 @@ void main() {
         expect(tester.terminalState.containsText('f08.txt'), isTrue);
 
         await tester.sendEnter();
-        expect(tester.findState<MultiFilePickerInputState>().paths, [
+        expect(tester.findState<MultiFilePickerFieldState>().paths, [
           lastFile.path,
         ]);
-      });
-    } finally {
-      root.deleteSync(recursive: true);
-    }
-  });
-
-  test('file fields emit live typed values inside a single form', () async {
-    final root = Directory.systemTemp.createTempSync('file-form-test-');
-    try {
-      final file = File('${root.path}${Platform.pathSeparator}asset.txt')
-        ..writeAsStringSync('asset');
-
-      await testNocterm('file fields in form', (tester) async {
-        Map<String, Object?>? submitted;
-        await tester.pumpComponent(
-          SingleForm(
-            onSubmit: (values) => submitted = values,
-            children: [
-              const FilePathInput(label: 'typed', initialValue: 'initial'),
-              const MultiFilePathInput(
-                label: 'typed many',
-                initialValues: ['one'],
-              ),
-              FilePickerInput(
-                label: 'picked',
-                startDirectory: root.path,
-                initialValue: file.path,
-              ),
-              MultiFilePickerInput(
-                label: 'picked many',
-                startDirectory: root.path,
-                initialValues: [file.path],
-              ),
-            ],
-          ),
-        );
-
-        await tester.enterText('/edited');
-        for (var i = 0; i < 4; i++) {
-          await tester.sendTab();
-        }
-        await tester.sendEnter();
-
-        expect(submitted, isNotNull);
-        final values = submitted!;
-        expect(values['typed'], const FilePathValue('initial/edited'));
-        expect(values['typed many'], [const FilePathValue('one')]);
-        expect(values['picked'], FilePathValue(file.path));
-        expect(values['picked many'], [FilePathValue(file.path)]);
       });
     } finally {
       root.deleteSync(recursive: true);
@@ -314,14 +167,14 @@ void main() {
 
         await testNocterm('directory picker kind', (tester) async {
           await tester.pumpComponent(
-            FilePickerInput(
+            SingleFilePickerField(
               label: 'target directory',
               startDirectory: root.path,
               selectionKind: FileSelectionKind.directory,
             ),
           );
 
-          final state = tester.findState<FilePickerInputState>();
+          final state = tester.findState<SingleFilePickerFieldState>();
           await tester.sendKey(LogicalKey.space);
           expect(
             state.readValue(),

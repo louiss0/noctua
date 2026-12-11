@@ -6,6 +6,8 @@ sidebar:
   order: 1
 ---
 
+![TextInput example](/assets/fields/text-input.png)
+
 `TextInput` is Noctua's plain exact-text editing model. It is the field to imagine when a single form needs the user's characters as written, not a number, choice, path, color, or typed interpretation.
 
 Imagine a project-setup single form. The user tabs to `project name`, types a working title, corrects it, and later submits the form. The important promise is fidelity: the field does not clean up, complete, validate, or reinterpret the text.

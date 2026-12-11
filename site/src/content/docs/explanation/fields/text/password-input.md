@@ -6,6 +6,8 @@ sidebar:
   order: 7
 ---
 
+![PasswordInput example](/assets/fields/password-input.png)
+
 `PasswordInput` is exact text with display masking. It exists for secrets and credentials whose answer must be preserved precisely while their visible representation should not expose every character on the terminal.
 
 Imagine a deployment-credential single form. The user focuses `api token`, types a secret, and sees mask glyphs instead of the token. The masking changes what bystanders can read, not what the field remembers.

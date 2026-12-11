@@ -186,7 +186,7 @@ void main() {
                       onSubmit: submit,
                       children: const [
                         TextInput(label: 'name'),
-                        EmailInput(label: 'email'),
+                        TextInput(label: 'email'),
                       ],
                     ),
                   ),
@@ -840,7 +840,7 @@ void main() {
                 onSubmit: submit,
                 children: const [
                   TextInput(label: 'name'),
-                  EmailInput(label: 'email'),
+                  TextInput(label: 'email'),
                 ],
               ),
             ),

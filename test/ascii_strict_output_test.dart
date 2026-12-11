@@ -92,7 +92,7 @@ void main() {
                   FieldSet(
                     name: 'Measurements',
                     children: [
-                      const IntegerStepperField(
+                      const IntegerField(
                         label: 'volume',
                         minimum: 0,
                         maximum: 100,
@@ -227,59 +227,61 @@ void main() {
     });
 
     test('representative no-scope output remains Unicode compatibility mode and remains operable', () async {
-      await testNocterm('integration no-scope unicode compatibility', (
-        tester,
-      ) async {
-        Map<String, Object?>? submitted;
-        await tester.pumpComponent(
-          SingleForm(
-            title: 'Compatibility',
-            structureTheme: SingleFormStructureTheme.modalFrame,
-            onSubmit: (values) => submitted = values,
-            children: [
-              const TextInput(label: 'name', initialValue: 'Ada', width: 18),
-              RadioList<String>(
-                label: 'contact',
-                horizontal: true,
-                options: _strictContactOptions,
-                initialValue: 'email',
-              ),
-              const YesNoField(label: 'confirm', initialValue: true),
-              const PasswordInput(label: 'password', initialValue: 'secret'),
-              FormReview.fixed(
-                sensitiveLabels: const {'fixed secret'},
-                values: const {'fixed secret': 'token'},
-              ),
-            ],
-          ),
-        );
+      await testNocterm(
+        'integration no-scope unicode compatibility',
+        size: const Size(80, 32),
+        (tester) async {
+          Map<String, Object?>? submitted;
+          await tester.pumpComponent(
+            SingleForm(
+              title: 'Compatibility',
+              structureTheme: SingleFormStructureTheme.modalFrame,
+              onSubmit: (values) => submitted = values,
+              children: [
+                const TextInput(label: 'name', initialValue: 'Ada', width: 18),
+                RadioList<String>(
+                  label: 'contact',
+                  horizontal: true,
+                  options: _strictContactOptions,
+                  initialValue: 'email',
+                ),
+                const YesNoField(label: 'confirm', initialValue: true),
+                const PasswordInput(label: 'password', initialValue: 'secret'),
+                FormReview.fixed(
+                  sensitiveLabels: const {'fixed secret'},
+                  values: const {'fixed secret': 'token'},
+                ),
+              ],
+            ),
+          );
 
-        final output = tester.terminalState.getText();
-        expect(output, contains('╔'));
-        expect(output, contains('┏'));
-        expect(output, contains('(•) Email'));
-        expect(output, contains('●'));
-        expect(output, contains('••••••'));
-        expect(output, contains('fixed secret: ••••••••'));
+          final output = tester.terminalState.getText();
+          expect(output, contains('╔'));
+          expect(output, contains('┏'));
+          expect(output, contains('(•) Email'));
+          expect(output, contains('●'));
+          expect(output, contains('••••••'));
+          expect(output, contains('fixed secret: ••••••••'));
 
-        await tester.enterText('x');
-        await tester.sendTab();
-        await tester.sendArrowRight();
-        await tester.sendEnter();
-        await tester.sendTab();
-        await tester.sendKey(LogicalKey.keyN);
-        await tester.sendTab();
-        await tester.enterText('2');
-        await tester.sendTab();
-        await tester.sendEnter();
+          await tester.enterText('x');
+          await tester.sendTab();
+          await tester.sendArrowRight();
+          await tester.sendEnter();
+          await tester.sendTab();
+          await tester.sendKey(LogicalKey.keyN);
+          await tester.sendTab();
+          await tester.enterText('2');
+          await tester.sendTab();
+          await tester.sendEnter();
 
-        expect(submitted, {
-          'name': 'Adax',
-          'contact': 'phone',
-          'confirm': false,
-          'password': 'secret2',
-        });
-      });
+          expect(submitted, {
+            'name': 'Adax',
+            'contact': 'phone',
+            'confirm': false,
+            'password': 'secret2',
+          });
+        },
+      );
     });
 
     test('validation workflow chrome is strict ASCII while Unicode issue text and labels survive', () async {

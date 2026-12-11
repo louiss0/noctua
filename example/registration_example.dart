@@ -298,7 +298,7 @@ class _RegistrationFormExampleState extends State<RegistrationFormExample> {
                             placeholder: 'ada_lovelace',
                             width: 42,
                           ),
-                          EmailInput(
+                          TextInput(
                             label: 'email',
                             placeholder: 'ada@example.com',
                             width: 42,
@@ -356,7 +356,7 @@ class _RegistrationFormExampleState extends State<RegistrationFormExample> {
                       const FieldSet(
                         name: 'Profile Information',
                         children: [
-                          FilePathInput(
+                          SingleFilePickerField(
                             label: 'profile picture',
                             selectionKind: FileSelectionKind.file,
                             width: 42,
@@ -367,7 +367,7 @@ class _RegistrationFormExampleState extends State<RegistrationFormExample> {
                             width: 48,
                             maxLines: 3,
                           ),
-                          UrlInput(
+                          TextInput(
                             label: 'website url',
                             placeholder: 'https://example.com',
                             width: 42,

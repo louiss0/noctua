@@ -6,6 +6,8 @@ sidebar:
   order: 3
 ---
 
+![YesNoField example](/assets/fields/yes-no-field.png)
+
 `YesNoField` is the nullable confirmation editing model. It exists for questions where "the user never answered" is meaningfully different from both yes and no.
 
 Imagine a destructive-action confirmation in a single form. The user reaches `proceed with deletion`. If the form submits `null`, the application knows the user did not engage with the question—very different from an explicit no. A strict boolean cannot express that distinction.

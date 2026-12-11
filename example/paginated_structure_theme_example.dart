@@ -61,7 +61,7 @@ NoctermApp buildPaginatedStructureThemeExample({
                 placeholder: 'Ada Lovelace',
                 width: 42,
               ),
-              EmailInput(
+              TextInput(
                 label: 'email',
                 placeholder: 'ada@example.com',
                 width: 42,

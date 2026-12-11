@@ -30,8 +30,8 @@ class _Example extends StatelessComponent {
         onSubmit: submit,
         children: const [
           TextInput(label: 'username', placeholder: 'ada_lovelace', width: 32),
-          EmailInput(label: 'email', width: 36),
-          TelephoneInput(label: 'phone', width: 32),
+          TextInput(label: 'email', width: 36),
+          TextInput(label: 'phone', width: 32),
           PasswordInput(label: 'password'),
           CheckboxField(label: 'accept terms'),
         ],

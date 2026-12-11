@@ -6,6 +6,8 @@ sidebar:
   order: 1
 ---
 
+![CheckboxField example](/assets/fields/checkbox-field.png)
+
 `CheckboxField` is the strict boolean editing model. It expresses a two-state answer that is never absent: either the box is checked or it is not.
 
 Imagine a project single form. The user reaches `public`, sees an unchecked box, presses Space, and the project is now marked public. There is no third state hiding inside the control—unchecked is itself an answer.

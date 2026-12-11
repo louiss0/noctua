@@ -6,6 +6,8 @@ sidebar:
   order: 4
 ---
 
+![TimeField example](/assets/fields/time-field.png)
+
 `TimeField` is the segmented civil editing model for a time of day. It answers questions like "when should the backup run" with a wall-clock time, deliberately unconnected to any date or time zone.
 
 Imagine an operations single form. The user focuses `backup time`, types `02` for the hour and `30` for the minute, and submits. The answer means two-thirty in the morning as a civil idea; converting it into a real moment is the application's job.

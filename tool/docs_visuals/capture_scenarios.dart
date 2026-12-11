@@ -24,7 +24,7 @@ SingleForm buildSingleCaptureForm() {
     onSubmit: (values) {},
     children: const [
       TextInput(label: 'release name', placeholder: 'aurora', width: 34),
-      EmailInput(
+      TextInput(
         label: 'maintainer email',
         placeholder: 'you@example.com',
         width: 34,

@@ -49,13 +49,7 @@ Future<void> main() async {
                     ChoiceOption(value: 'production', label: 'Production'),
                   ],
                 ),
-                const NumericTextField(
-                  label: 'replicas',
-                  initialValue: '2',
-                  minimum: 1,
-                  maximum: 10,
-                  keyboardStepping: true,
-                ),
+                const IntegerInput(label: 'replicas', initialValue: '2'),
               ],
             ),
             FieldSet(

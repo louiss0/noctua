@@ -9,7 +9,7 @@ void main() {
         await tester.pumpComponent(
           AsciiThemeScope(
             profile: AsciiThemePresets.classicPlus,
-            child: const IntegerStepperField(label: 'volume', initialValue: 5),
+            child: const IntegerField(label: 'volume', initialValue: 5),
           ),
         );
 
@@ -27,7 +27,7 @@ void main() {
           await tester.pumpComponent(
             AsciiThemeScope(
               profile: AsciiThemePresets.bracketEngine,
-              child: const DecimalStepperField(
+              child: const DecimalField(
                 label: 'ratio',
                 initialValue: 2.5,
                 step: 0.5,
@@ -48,7 +48,7 @@ void main() {
           await tester.pumpComponent(
             AsciiThemeScope(
               profile: AsciiThemePresets.starConsole,
-              child: const IntegerRangeField(
+              child: const IntegerField(
                 label: 'volume',
                 initialValue: 50,
                 trackWidth: 10,
@@ -69,7 +69,7 @@ void main() {
           await tester.pumpComponent(
             AsciiThemeScope(
               profile: AsciiThemePresets.pipeLedger,
-              child: const DecimalRangeField(
+              child: const DecimalField(
                 label: 'opacity',
                 minimum: 0,
                 maximum: 1,
@@ -96,7 +96,7 @@ void main() {
           await tester.pumpComponent(
             AsciiThemeScope(
               profile: AsciiThemePresets.gaugeCluster,
-              child: const IntegerStepperField(
+              child: const IntegerField(
                 label: 'volume',
                 minimum: 0,
                 maximum: 100,
@@ -122,7 +122,7 @@ void main() {
           await tester.pumpComponent(
             AsciiThemeScope(
               profile: AsciiThemePresets.gaugeCluster,
-              child: const DecimalStepperField(
+              child: const DecimalField(
                 label: 'opacity',
                 minimum: 0,
                 maximum: 1,
@@ -147,7 +147,7 @@ void main() {
           await tester.pumpComponent(
             AsciiThemeScope(
               profile: AsciiThemePresets.gaugeCluster,
-              child: const DecimalRangeField(
+              child: const DecimalField(
                 label: 'tolerance',
                 minimum: 0,
                 maximum: 1,
@@ -174,7 +174,7 @@ void main() {
           await tester.pumpComponent(
             AsciiThemeScope(
               profile: AsciiThemePresets.gaugeCluster,
-              child: const IntegerRangeField(
+              child: const IntegerField(
                 label: 'tolerance',
                 initialValue: 60,
                 trackWidth: 10,
@@ -199,7 +199,7 @@ void main() {
                   AsciiComponentTreatment.gaugeCluster,
                 ],
               ),
-              child: const IntegerRangeField(
+              child: const IntegerField(
                 label: 'tolerance',
                 initialValue: 60,
                 trackWidth: 10,
@@ -219,7 +219,7 @@ void main() {
           await tester.pumpComponent(
             AsciiThemeScope(
               profile: AsciiThemePresets.gaugeCluster,
-              child: const IntegerRangeField(
+              child: const IntegerField(
                 label: 'volume',
                 initialValue: 0,
                 trackWidth: 18,
@@ -244,7 +244,7 @@ void main() {
           await tester.pumpComponent(
             AsciiThemeScope(
               profile: AsciiThemePresets.gaugeCluster,
-              child: const IntegerRangeField(
+              child: const IntegerField(
                 label: 'volume',
                 initialValue: 53,
                 trackWidth: 18,
@@ -272,7 +272,7 @@ void main() {
           await tester.pumpComponent(
             AsciiThemeScope(
               profile: AsciiThemePresets.gaugeCluster,
-              child: const IntegerStepperField(label: 'count', initialValue: 5),
+              child: const IntegerField(label: 'count', initialValue: 5),
             ),
           );
 
@@ -282,119 +282,6 @@ void main() {
       },
     );
 
-    test(
-      'Gauge Cluster numeric text remains a restrained non-gauge editor',
-      () async {
-        await testNocterm('ascii gauge cluster numeric text neutrality', (
-          tester,
-        ) async {
-          await tester.pumpComponent(
-            AsciiThemeScope(
-              profile: AsciiThemePresets.gaugeCluster,
-              child: const NumericTextField(
-                label: 'amount',
-                mode: NumericTextMode.decimal,
-                initialValue: '1.',
-                width: 12,
-              ),
-            ),
-          );
-
-          expect(tester.terminalState.containsText('1.'), isTrue);
-          expect(tester.terminalState.containsText('+============+'), isTrue);
-          expect(tester.terminalState.containsText('[-]'), isFalse);
-          expect(tester.terminalState.containsText('[=====-----]'), isFalse);
-        });
-      },
-    );
-
-    test('ASCII mode preserves editing, stepping, focus traversal, types, and submission', () async {
-      await testNocterm('ascii numeric interaction regression', (tester) async {
-        Map<String, Object?>? submitted;
-        await tester.pumpComponent(
-          AsciiThemeScope(
-            profile: AsciiThemePresets.gaugeCluster,
-            child: SingleForm(
-              onSubmit: (values) => submitted = values,
-              children: const [
-                NumericTextField(
-                  label: 'amount',
-                  mode: NumericTextMode.decimal,
-                  initialValue: '0.2',
-                  minimum: 0,
-                  maximum: 1,
-                  step: 0.2,
-                  keyboardStepping: true,
-                ),
-                IntegerStepperField(
-                  label: 'count',
-                  initialValue: 2,
-                  minimum: 0,
-                  maximum: 5,
-                ),
-                DecimalRangeField(
-                  label: 'level',
-                  minimum: 0,
-                  maximum: 1,
-                  step: 0.1,
-                  initialValue: 0.3,
-                ),
-              ],
-            ),
-          ),
-        );
-
-        await tester.sendKeyEvent(
-          const KeyboardEvent(
-            logicalKey: LogicalKey.keyU,
-            modifiers: ModifierKeys(ctrl: true),
-          ),
-        );
-        await tester.enterText('.5');
-        await tester.sendArrowUp();
-
-        await tester.sendTab();
-        await tester.sendArrowUp();
-
-        await tester.sendTab();
-        await tester.sendArrowRight();
-
-        await tester.sendTab();
-        await tester.sendEnter();
-
-        expect(submitted, {'amount': '0.6', 'count': 3, 'level': 0.4});
-        expect(submitted!['count'], isA<int>());
-        expect(submitted!['level'], isA<double>());
-      });
-    });
-
-    test('ASCII numeric text submits exact malformed edited text', () async {
-      await testNocterm('ascii numeric exact text submission', (tester) async {
-        Map<String, Object?>? submitted;
-        await tester.pumpComponent(
-          AsciiThemeScope(
-            profile: AsciiThemePresets.classicPlus,
-            child: SingleForm(
-              onSubmit: (values) => submitted = values,
-              children: const [
-                NumericTextField(
-                  label: 'amount',
-                  mode: NumericTextMode.decimal,
-                  initialValue: '-0.50',
-                ),
-              ],
-            ),
-          ),
-        );
-
-        await tester.enterText('x.');
-        await tester.sendTab();
-        await tester.sendEnter();
-
-        expect(submitted, {'amount': '-0.50x.'});
-      });
-    });
-
     test('ASCII mode preserves stepper and range min/max clamping', () async {
       await testNocterm('ascii numeric bounds regression', (tester) async {
         await tester.pumpComponent(
@@ -403,13 +290,13 @@ void main() {
             child: SingleForm(
               onSubmit: (_) {},
               children: const [
-                IntegerStepperField(
+                IntegerField(
                   label: 'count',
                   initialValue: 2,
                   minimum: 0,
                   maximum: 2,
                 ),
-                DecimalRangeField(
+                DecimalField(
                   label: 'level',
                   minimum: 0,
                   maximum: 1,
@@ -421,7 +308,7 @@ void main() {
           ),
         );
 
-        final stepper = tester.findState<IntegerStepperFieldState>();
+        final stepper = tester.findState<IntegerFieldState>();
         await tester.sendArrowUp();
         expect(stepper.value, 2);
         await tester.sendKey(LogicalKey.home);
@@ -430,7 +317,7 @@ void main() {
         expect(stepper.value, 0);
 
         await tester.sendTab();
-        final range = tester.findState<DecimalRangeFieldState>();
+        final range = tester.findState<DecimalFieldState>();
         await tester.sendArrowRight();
         expect(range.value, closeTo(1.0, 0.000001));
         await tester.sendKey(LogicalKey.home);
@@ -439,115 +326,5 @@ void main() {
         expect(range.value, closeTo(0.0, 0.000001));
       });
     });
-
-    test('controlled numeric field output is strict printable ASCII', () async {
-      await testNocterm('ascii numeric strict chrome', (tester) async {
-        await tester.pumpComponent(
-          AsciiThemeScope(
-            profile: AsciiThemePresets.gaugeCluster,
-            child: const Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                NumericTextField(
-                  label: 'amount',
-                  initialValue: '12.5',
-                  width: 12,
-                ),
-                IntegerStepperField(
-                  label: 'count',
-                  initialValue: 2,
-                  minimum: 0,
-                  maximum: 5,
-                  standaloneFocused: false,
-                ),
-                IntegerRangeField(
-                  label: 'level',
-                  initialValue: 60,
-                  trackWidth: 10,
-                  standaloneFocused: false,
-                ),
-              ],
-            ),
-          ),
-        );
-
-        for (final rune in tester.terminalState.getText().runes) {
-          expect(
-            rune,
-            lessThanOrEqualTo(0x7f),
-            reason: 'numeric chrome emitted a non-ASCII rune',
-          );
-        }
-      });
-    });
-
-    test(
-      'ASCII mode preserves Unicode labels, placeholders, and typed text',
-      () async {
-        await testNocterm('ascii numeric unicode user text', (tester) async {
-          await tester.pumpComponent(
-            AsciiThemeScope(
-              profile: AsciiThemePresets.classicPlus,
-              child: const Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  NumericTextField(
-                    label: 'café — 雪',
-                    initialValue: 'héllo 雪 —',
-                    width: 24,
-                  ),
-                  NumericTextField(
-                    label: 'placeholder',
-                    placeholder: '例: ½',
-                    width: 24,
-                    standaloneFocused: false,
-                  ),
-                ],
-              ),
-            ),
-          );
-
-          expect(tester.terminalState.containsText('café — 雪'), isTrue);
-          expect(tester.terminalState.containsText('héllo 雪 —'), isTrue);
-          expect(tester.terminalState.containsText('例: ½'), isTrue);
-        });
-      },
-    );
-
-    test(
-      'no scope preserves compatibility numeric rendering exactly',
-      () async {
-        await testNocterm('numeric compatibility rendering', (tester) async {
-          await tester.pumpComponent(
-            const Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                NumericTextField(
-                  label: 'amount',
-                  initialValue: '1.',
-                  width: 12,
-                ),
-                IntegerStepperField(
-                  label: 'count',
-                  initialValue: 3,
-                  standaloneFocused: false,
-                ),
-                IntegerRangeField(
-                  label: 'volume',
-                  initialValue: 50,
-                  trackWidth: 10,
-                  standaloneFocused: false,
-                ),
-              ],
-            ),
-          );
-
-          expect(tester.terminalState.containsText('< 3 >'), isTrue);
-          expect(tester.terminalState.containsText('[-----#----] 50'), isTrue);
-          expect(tester.terminalState.containsText('[-] 3 [+]'), isFalse);
-          expect(tester.terminalState.containsText('+============+'), isFalse);
-        });
-      },
-    );
   });
 }

@@ -230,7 +230,7 @@ void main() {
                 name: 'Account',
                 children: [
                   TextInput(label: 'username'),
-                  EmailInput(label: 'email'),
+                  TextInput(label: 'email'),
                 ],
               ),
               FieldSet(

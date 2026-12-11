@@ -85,7 +85,7 @@ void main() {
               onSubmit: (_) {},
               children: const [
                 TextInput(label: 'name'),
-                EmailInput(label: 'name'),
+                TextInput(label: 'name'),
               ],
             ),
           );
@@ -144,7 +144,7 @@ void main() {
               ),
               FieldSet(
                 name: 'Contact',
-                children: [EmailInput(label: 'email')],
+                children: [TextInput(label: 'email')],
               ),
             ],
           ),
@@ -212,7 +212,7 @@ void main() {
               FieldSet(
                 name: 'Contact',
                 children: [
-                  EmailInput(label: 'email', initialValue: 'unset@example'),
+                  TextInput(label: 'email', initialValue: 'unset@example'),
                   CheckboxField(label: 'newsletter', initialValue: true),
                 ],
               ),
@@ -246,7 +246,7 @@ void main() {
         await tester.pumpComponent(
           SingleForm(
             onSubmit: (values) => submitted = values,
-            children: const [EmailInput(label: 'email')],
+            children: const [TextInput(label: 'email')],
           ),
         );
 

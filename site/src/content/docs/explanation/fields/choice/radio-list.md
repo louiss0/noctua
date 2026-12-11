@@ -6,6 +6,8 @@ sidebar:
   order: 1
 ---
 
+![RadioList example](/assets/fields/radio-list.png)
+
 `RadioList` is the always-visible single-choice editing model. It is for one answer drawn from a closed set when seeing every possibility helps the user compare the consequences before committing.
 
 Imagine a release single form. The user reaches `environment`, moves through `Development`, `Staging`, and `Production`, and deliberately activates one. The visible list keeps the alternatives present; the answer remains uncommitted until a choice is activated or seeded.

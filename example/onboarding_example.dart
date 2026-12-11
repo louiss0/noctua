@@ -40,7 +40,7 @@ class _Example extends StatelessComponent {
             name: 'Workspace',
             children: [
               const TextInput(label: 'team name', width: 32),
-              CompactSingleSelect<String>(
+              RadioList<String>(
                 label: 'team size',
                 options: const [
                   ChoiceOption(value: '1-5', label: '1–5'),

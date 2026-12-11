@@ -36,7 +36,7 @@ class _Example extends StatelessComponent {
           ),
           FieldSet(
             name: 'Lookup',
-            children: [SearchInput(label: 'ticket id or keyword', width: 40)],
+            children: [TextInput(label: 'ticket id or keyword', width: 40)],
           ),
         ],
       ),

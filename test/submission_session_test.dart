@@ -58,7 +58,7 @@ void main() {
                   name: 'Profile',
                   children: [
                     TextInput(label: 'display name'),
-                    EmailInput(label: 'email'),
+                    TextInput(label: 'email'),
                   ],
                 ),
               ],
