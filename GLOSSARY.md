@@ -16,6 +16,10 @@ The way a field component turns user interaction into its current answer: the co
 The field-component responsibility for constraining input alphabet, grammar, completeness state, and answer shape so structurally malformed input cannot become a submission value. It is not validation: requiredness and domain acceptability remain consuming-application responsibilities.
 _Avoid_: input validation, auto-correction
 
+**Text suggestion**:
+An application-supplied free-text hint for an exact-text field. It is assistance rather than a choice constraint; the user may ignore it and submit unmatched text.
+_Avoid_: autocomplete constraint, closed completion
+
 **Label**:
 The unique string that identifies a field component within a form, appears as the component's default visible label, and becomes its key in the submission map.
 

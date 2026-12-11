@@ -215,7 +215,7 @@ List<Component> incidentTriageFields() {
         ChoiceOption(value: 'sev3', label: 'SEV3 - minor'),
       ],
     ),
-    const SuggestedTextInput(
+    const TextInput(
       label: 'owning team',
       placeholder: 'Start typing a team',
       width: 42,
@@ -276,7 +276,7 @@ List<Component> releaseDeploymentFields() {
 
 List<Component> databaseBackupFields() {
   return [
-    const SuggestedTextInput(
+    const TextInput(
       label: 'database cluster',
       placeholder: 'Start typing a cluster',
       width: 42,

@@ -24,6 +24,14 @@ In a `SingleForm`, Tab and Shift+Tab move focus through the fields and Submit ac
 
 Because the control is single-line, pasted text containing a newline or carriage return is rejected rather than being flattened into a different value. The visible label remains the same label that will be used as the submission key. Pressing F1 opens the form's generated help, where the field appears as `text` together with its editing keys.
 
+## Optional suggestions
+
+`TextInput` can receive application-supplied `TextSuggestion` values through `suggestions`. Suggestions are assistance, not a hidden choice constraint: matching labels appear beneath the focused editor, but the user may still submit arbitrary unmatched text.
+
+Labels are prefix-matched against the current text. Arrow Up and Arrow Down move the highlight, plain Enter accepts a highlighted suggestion, and Escape dismisses the list until the text changes or an arrow key reopens it. Accepting a suggestion replaces the current text with the suggestion's insertion value. A `TextSuggestion` may display one label while inserting a different application value.
+
+When suggestions are configured, F1 lists these keys. They do not change the answer type or impose validity; the submitted value is still the exact current `String`.
+
 ## How its features are accessed
 
 The smallest form usage gives the field its identity and lets the rest default:
@@ -53,6 +61,18 @@ TextInput(
   label: 'project name',
   placeholder: 'lowercase package name',
   width: 32,
+)
+```
+
+`suggestions` supplies optional completion hints. The visible label is the text matched against input; `value` is optional replacement text used when the suggestion is accepted:
+
+```dart
+TextInput(
+  label: 'region',
+  suggestions: const [
+    TextSuggestion(label: 'US East', value: 'us-east-1'),
+    TextSuggestion(label: 'EU West', value: 'eu-west-1'),
+  ],
 )
 ```
 

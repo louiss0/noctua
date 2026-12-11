@@ -29,7 +29,7 @@ class _Example extends StatelessComponent {
         children: const [
           TextInput(label: 'name', width: 32),
           TextInput(label: 'email', width: 36),
-          SuggestedTextInput(
+          TextInput(
             label: 'topic',
             suggestions: [
               TextSuggestion(label: 'Bug report', value: 'bug'),

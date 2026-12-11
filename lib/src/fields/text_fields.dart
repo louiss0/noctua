@@ -15,7 +15,7 @@ import '../core/field_shell.dart';
 import '../core/form_controller.dart';
 import '../core/form_field.dart';
 
-/// A presentational suggestion for a [SuggestedTextInput].
+/// A presentational suggestion for a [TextInput] or [MultilineTextInput].
 ///
 /// [label] is what the user sees and what typed text is matched against.
 /// When accepted, [value] is inserted instead when one was supplied;
@@ -62,6 +62,7 @@ abstract class _TextInputBase extends StatefulFormField {
     this.obscureText = false,
     this.obscuringCharacter = '•',
     this.usesDefaultObscuringCharacter = true,
+    this.suggestions = const [],
   }) : assert(maxLines == null || maxLines > 0),
        assert(width > 0);
 
@@ -86,6 +87,11 @@ abstract class _TextInputBase extends StatefulFormField {
   /// Whether [obscuringCharacter] came from the library default rather than
   /// an explicit host choice. ASCII theming may replace only the default.
   final bool usesDefaultObscuringCharacter;
+
+  /// Optional free-text hints matched by their visible labels.
+  ///
+  /// Suggestions are assistance rather than a closed choice constraint.
+  final List<TextSuggestion> suggestions;
 }
 
 /// A standalone single-line text field.
@@ -118,6 +124,23 @@ abstract class _TextInputBase extends StatefulFormField {
 /// const TextInput(label: 'short code', width: 16);
 /// ```
 ///
+/// ### Optional suggestions (`suggestions`)
+///
+/// Matching labels appear beneath the focused editor. Arrow Up/Down moves the
+/// highlight, plain Enter accepts a highlighted suggestion by replacing the
+/// current text, and Escape dismisses the list. Unmatched free text remains
+/// submittable exact text:
+///
+/// ```dart
+/// const TextInput(
+///   label: 'region',
+///   suggestions: [
+///     TextSuggestion(label: 'US East', value: 'us-east-1'),
+///     TextSuggestion(label: 'EU West', value: 'eu-west-1'),
+///   ],
+/// );
+/// ```
+///
 /// ### Standalone focus (`standaloneFocused`)
 ///
 /// Outside a form, set [standaloneFocused] to `false` to render the field
@@ -134,6 +157,7 @@ class TextInput extends _TextInputBase {
     super.initialValue,
     super.placeholder,
     super.width,
+    super.suggestions,
   }) : super(maxLines: 1);
 
   @override
@@ -183,6 +207,19 @@ class TextInput extends _TextInputBase {
 /// );
 /// ```
 ///
+/// ### Optional suggestions (`suggestions`)
+///
+/// Suggestions use the same assistance model as [TextInput]. Accepting a
+/// highlighted suggestion replaces the current text; when no suggestion is
+/// highlighted, plain Enter still inserts a newline:
+///
+/// ```dart
+/// const MultilineTextInput(
+///   label: 'closing note',
+///   suggestions: [TextSuggestion(label: 'No further action')],
+/// );
+/// ```
+///
 /// ### Standalone focus (`standaloneFocused`)
 ///
 /// ```dart
@@ -197,6 +234,7 @@ class MultilineTextInput extends _TextInputBase {
     super.placeholder,
     super.width,
     super.maxLines = 3,
+    super.suggestions,
   });
 
   @override
@@ -268,83 +306,6 @@ class PasswordInput extends _TextInputBase {
   State createState() => TextInputState<PasswordInput>();
 }
 
-/// A free-text single-line field with inline suggestions.
-///
-/// Suggestions are hints, not a hidden choice constraint. Matching labels
-/// appear beneath the focused editor, Arrow Up/Down moves the highlight,
-/// plain Enter accepts a highlighted suggestion, and Escape dismisses the
-/// list until the text changes or an arrow key reopens it. Users can still
-/// submit arbitrary text that matches no suggestion.
-///
-/// ### Basic usage
-///
-/// ```dart
-/// const SuggestedTextInput(label: 'region');
-/// ```
-///
-/// ### Inline hints (`suggestions`)
-///
-/// Provide [TextSuggestion] instances to display prefix-matched hints while
-/// focused:
-///
-/// ```dart
-/// const SuggestedTextInput(
-///   label: 'region',
-///   suggestions: [
-///     TextSuggestion(label: 'US East', value: 'us-east-1'),
-///     TextSuggestion(label: 'EU West', value: 'eu-west-1'),
-///   ],
-/// );
-/// ```
-///
-/// ### Pre-filled text (`initialValue`)
-///
-/// ```dart
-/// const SuggestedTextInput(
-///   label: 'region',
-///   initialValue: 'us-east-1',
-///   suggestions: [TextSuggestion(label: 'us-east-1')],
-/// );
-/// ```
-///
-/// ### Empty-field hint (`placeholder`)
-///
-/// ```dart
-/// const SuggestedTextInput(
-///   label: 'owning team',
-///   placeholder: 'Start typing a team',
-/// );
-/// ```
-///
-/// ### Custom editor width (`width`)
-///
-/// ```dart
-/// const SuggestedTextInput(label: 'cluster', width: 46);
-/// ```
-///
-/// ### Standalone focus (`standaloneFocused`)
-///
-/// ```dart
-/// const SuggestedTextInput(label: 'cluster', standaloneFocused: false);
-/// ```
-class SuggestedTextInput extends _TextInputBase {
-  const SuggestedTextInput({
-    super.key,
-    required super.label,
-    super.standaloneFocused,
-    super.initialValue,
-    super.placeholder,
-    super.width,
-    this.suggestions = const [],
-  }) : super(maxLines: 1);
-
-  /// The suggestion hints matched by their visible labels.
-  final List<TextSuggestion> suggestions;
-
-  @override
-  State createState() => TextInputState<SuggestedTextInput>();
-}
-
 /// The state shared by all text-like catalog components.
 ///
 /// Exposes the current exact text through [text], [value], and [readValue].
@@ -377,7 +338,6 @@ class TextInputState<T extends StatefulFormField> extends FormFieldState<T> {
   String get controlKind => switch (component) {
     PasswordInput() => 'password',
     MultilineTextInput() => 'multiline text',
-    SuggestedTextInput() => 'suggested text',
     _ => 'text',
   };
 
@@ -389,11 +349,23 @@ class TextInputState<T extends StatefulFormField> extends FormFieldState<T> {
     const FormKeyHelp(key: 'printable keys', description: 'insert text'),
     const FormKeyHelp(key: 'Backspace', description: 'delete text'),
     if (_input.maxLines != 1)
-      const FormKeyHelp(key: 'Enter', description: 'insert a newline'),
-    if (_input is SuggestedTextInput) ...const [
-      FormKeyHelp(key: 'Up/Down', description: 'move suggestion highlight'),
-      FormKeyHelp(key: 'Enter', description: 'accept highlighted suggestion'),
-      FormKeyHelp(key: 'Escape', description: 'dismiss suggestions'),
+      FormKeyHelp(
+        key: 'Enter',
+        description: _input.suggestions.isEmpty
+            ? 'insert a newline'
+            : 'insert a newline or accept a highlighted suggestion',
+      ),
+    if (_input.suggestions.isNotEmpty) ...[
+      const FormKeyHelp(
+        key: 'Up/Down',
+        description: 'move suggestion highlight',
+      ),
+      if (_input.maxLines == 1)
+        const FormKeyHelp(
+          key: 'Enter',
+          description: 'accept highlighted suggestion',
+        ),
+      const FormKeyHelp(key: 'Escape', description: 'dismiss suggestions'),
     ],
   ];
 
@@ -505,8 +477,8 @@ class TextInputState<T extends StatefulFormField> extends FormFieldState<T> {
   }
 
   Component _buildBody(BuildContext context, Component editor, bool focused) {
-    final input = component;
-    if (input is! SuggestedTextInput) {
+    final input = _input;
+    if (input.suggestions.isEmpty) {
       return editor;
     }
 
@@ -567,7 +539,7 @@ class TextInputState<T extends StatefulFormField> extends FormFieldState<T> {
     );
   }
 
-  List<TextSuggestion> _matchingSuggestions(SuggestedTextInput input) {
+  List<TextSuggestion> _matchingSuggestions(_TextInputBase input) {
     final query = _controller.text.toLowerCase();
     return [
       for (final suggestion in input.suggestions)
@@ -611,8 +583,8 @@ class TextInputState<T extends StatefulFormField> extends FormFieldState<T> {
   }
 
   bool _handleSuggestionKey(KeyboardEvent event) {
-    final input = component;
-    if (input is! SuggestedTextInput) {
+    final input = _input;
+    if (input.suggestions.isEmpty) {
       return false;
     }
 
@@ -624,8 +596,14 @@ class TextInputState<T extends StatefulFormField> extends FormFieldState<T> {
         !event.isControlPressed &&
         !event.isAltPressed;
 
-    if ((key == LogicalKey.arrowDown || key == LogicalKey.arrowUp) &&
-        matches.isNotEmpty) {
+    final plainVerticalArrow =
+        (key == LogicalKey.arrowDown || key == LogicalKey.arrowUp) &&
+        !event.isShiftPressed &&
+        !event.isControlPressed &&
+        !event.isAltPressed;
+    if (plainVerticalArrow &&
+        matches.isNotEmpty &&
+        _shouldUseArrowForSuggestions(key, matches)) {
       setState(() {
         _suggestionsSuppressed = false;
         if (_suggestionIndex < 0 || _suggestionIndex >= matches.length) {
@@ -668,6 +646,33 @@ class TextInputState<T extends StatefulFormField> extends FormFieldState<T> {
     }
 
     return false;
+  }
+
+  bool _shouldUseArrowForSuggestions(
+    LogicalKey key,
+    List<TextSuggestion> matches,
+  ) {
+    if (_suggestionIndex >= 0 && _suggestionIndex < matches.length) {
+      return true;
+    }
+    if (_input.maxLines == 1) {
+      return true;
+    }
+
+    final text = _controller.text;
+    final lineCount = '\n'.allMatches(text).length + 1;
+    if (lineCount == 1) {
+      return true;
+    }
+
+    final extent = _clampOffset(
+      _controller.selection.extentOffset,
+      text.length,
+    );
+    final cursorLine = '\n'.allMatches(text.substring(0, extent)).length;
+    return key == LogicalKey.arrowDown
+        ? cursorLine == lineCount - 1
+        : cursorLine == 0;
   }
 
   void _insertNewlineAtSelection() {

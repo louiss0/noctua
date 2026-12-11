@@ -24,6 +24,12 @@ Tab and Shift+Tab move through the single form's participants. While the multili
 
 The default editor has room for three lines. When `maxLines` is set, Enter does not create lines beyond that cap. When `maxLines` is `null`, the editor is allowed to grow without a fixed line cap. F1 opens generated help, where the field appears as `multiline text` and Enter is described as newline insertion.
 
+## Optional suggestions
+
+`MultilineTextInput` accepts the same `suggestions` parameter as `TextInput`. Suggestions remain assistance rather than a constraint, and accepting a highlighted suggestion replaces the whole current multiline answer with that suggestion's insertion value. Labels are therefore prefix-matched against the whole current answer. They are most useful for choosing a complete canned answer before composing custom text; the inserted `value` may itself contain newlines.
+
+When no suggestion is highlighted, plain Enter still inserts a newline. Arrow keys only move into the suggestion list when vertical cursor movement cannot continue in that direction, or after the list already has a highlight; interior Arrow Up and Arrow Down movement remains text editing. Escape dismisses the list. This preserves the multiline editor's ordinary cursor behavior while keeping suggestion navigation keyboard-accessible.
+
 ## How its features are accessed
 
 A minimal form usage needs only the label:
@@ -63,6 +69,18 @@ For an unrestricted editing model, `maxLines` can explicitly be `null`:
 MultilineTextInput(
   label: 'maintainer notes',
   maxLines: null,
+)
+```
+
+Optional suggestions can offer complete reusable answers or canned text. As with single-line input, `value` may differ from the visible label:
+
+```dart
+MultilineTextInput(
+  label: 'closing note',
+  suggestions: const [
+    TextSuggestion(label: 'No further action'),
+    TextSuggestion(label: 'Needs follow-up', value: 'follow-up required'),
+  ],
 )
 ```
 

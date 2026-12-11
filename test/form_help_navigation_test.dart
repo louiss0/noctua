@@ -301,7 +301,7 @@ void main() {
             vimNavigation: true,
             onSubmit: (_) {},
             children: const [
-              SuggestedTextInput(
+              TextInput(
                 label: 'city',
                 suggestions: [TextSuggestion(label: 'London')],
               ),

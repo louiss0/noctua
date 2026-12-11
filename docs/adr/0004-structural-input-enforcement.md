@@ -2,6 +2,8 @@
 
 Status: accepted
 
+Amended in part by [ADR-0005](0005-fold-text-suggestions-into-exact-text-inputs.md): `SuggestedTextInput` was later folded into `TextInput` and `MultilineTextInput`, reducing the target catalog to 18 public field types.
+
 ## Context
 
 Noctua's first catalog was validation-agnostic but structurally permissive. Exact-text components honestly preserved whatever the terminal user typed, yet semantic-looking components such as `EmailInput`, `UrlInput`, `TelephoneInput`, and `SearchInput` used the same editing model as `TextInput` while implying stronger guarantees. `NumericTextField` and `ColorTextInput` also emitted raw strings even when their names suggested typed numeric or color answers. The result was a large component catalog, duplicated editing models, inconsistent submission values, and repeated structural parsing in consuming applications.

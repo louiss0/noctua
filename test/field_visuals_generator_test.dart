@@ -39,7 +39,7 @@ void main() {
   final documents = _fieldDocuments();
 
   test('the field catalog has the expected explanation documents', () {
-    expect(documents, hasLength(19));
+    expect(documents, hasLength(18));
   });
 
   test(

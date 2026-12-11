@@ -146,6 +146,82 @@ void main() {
         });
       },
     );
+
+    test(
+      'multiline suggestion arrows preserve interior vertical cursor movement',
+      () async {
+        await testNocterm('multiline suggestion cursor movement', (
+          tester,
+        ) async {
+          await tester.pumpComponent(
+            const MultilineTextInput(
+              label: 'notes',
+              initialValue: 'first\nsecond\nthird',
+              suggestions: [
+                TextSuggestion(label: 'first\nsecond\nthird template'),
+              ],
+            ),
+          );
+
+          final state = tester.findState<TextInputState>();
+          final initialOffset = state.controller.selection.extentOffset;
+          await tester.sendArrowUp();
+          expect(
+            state.controller.selection.extentOffset,
+            isNot(initialOffset),
+            reason: 'Arrow Up should move the cursor inside multiline text',
+          );
+        });
+      },
+    );
+
+    test('multiline suggestions expose one coherent Enter help row', () async {
+      await testNocterm('multiline suggestion key help', (tester) async {
+        await tester.pumpComponent(
+          const MultilineTextInput(
+            label: 'closing note',
+            suggestions: [TextSuggestion(label: 'No further action')],
+          ),
+        );
+
+        final enterHelp = tester
+            .findState<TextInputState>()
+            .keyHelp
+            .where((help) => help.key == 'Enter')
+            .toList();
+        expect(enterHelp, hasLength(1));
+        expect(enterHelp.single.description, contains('newline'));
+        expect(enterHelp.single.description, contains('suggestion'));
+      });
+    });
+
+    test('multiline input accepts a highlighted optional suggestion', () async {
+      await testNocterm('multiline suggestion acceptance', (tester) async {
+        await tester.pumpComponent(
+          const MultilineTextInput(
+            label: 'closing note',
+            suggestions: [
+              TextSuggestion(label: 'No further action'),
+              TextSuggestion(
+                label: 'Needs follow-up',
+                value: 'follow-up required\nnext: assign owner',
+              ),
+            ],
+          ),
+        );
+
+        expect(tester.terminalState.containsText('Needs follow-up'), isTrue);
+        await tester.sendArrowDown();
+        await tester.sendArrowDown();
+        expect(tester.terminalState.containsText('> Needs follow-up'), isTrue);
+
+        await tester.sendEnter();
+        expect(
+          tester.findState<TextInputState>().text,
+          'follow-up required\nnext: assign owner',
+        );
+      });
+    });
   });
 
   group('password input', () {
@@ -175,15 +251,13 @@ void main() {
     );
   });
 
-  group('search input', () {});
-
-  group('suggested text input', () {
+  group('optional text suggestions', () {
     test(
       'highlights, accepts, and inserts the app-supplied suggestion value',
       () async {
         await testNocterm('suggestion acceptance', (tester) async {
           await tester.pumpComponent(
-            const SuggestedTextInput(
+            const TextInput(
               label: 'city',
               suggestions: [
                 TextSuggestion(label: 'London', value: 'LON'),
@@ -209,6 +283,28 @@ void main() {
       },
     );
 
+    test('modified arrow keys do not move the suggestion highlight', () async {
+      await testNocterm('suggestion modified arrows', (tester) async {
+        await tester.pumpComponent(
+          const TextInput(
+            label: 'city',
+            suggestions: [TextSuggestion(label: 'London')],
+          ),
+        );
+
+        await tester.sendKeyEvent(
+          const KeyboardEvent(
+            logicalKey: LogicalKey.arrowDown,
+            modifiers: ModifierKeys(ctrl: true),
+          ),
+        );
+        expect(tester.terminalState.containsText('> London'), isFalse);
+
+        await tester.sendArrowDown();
+        expect(tester.terminalState.containsText('> London'), isTrue);
+      });
+    });
+
     test(
       'escape dismisses hints and arbitrary unmatched free text remains',
       () async {
@@ -218,7 +314,7 @@ void main() {
             SingleForm(
               onSubmit: (values) => submitted = values,
               children: const [
-                SuggestedTextInput(
+                TextInput(
                   label: 'city',
                   suggestions: [TextSuggestion(label: 'London')],
                 ),
@@ -243,7 +339,7 @@ void main() {
       () async {
         await testNocterm('suggestion filtering', (tester) async {
           await tester.pumpComponent(
-            const SuggestedTextInput(
+            const TextInput(
               label: 'city',
               suggestions: [
                 TextSuggestion(label: 'London'),

@@ -170,11 +170,11 @@ The ten foundational skins are universal because they substitute generalized gly
 
 ## Component support matrix
 
-All 31 public field component classes receive universal skin chrome. This table expands the broad families from the design influence matrix into concrete public class names:
+All 18 public field component classes receive universal skin chrome. This table expands the broad families from the design influence matrix into concrete public class names:
 
 | Field group | Public classes | Universal skin coverage |
 |---|---|---|
-| Text-like | `TextInput`, `MultilineTextInput`, `PasswordInput`, `SuggestedTextInput` | input frames, focused frames, default masks, suggestion-list chrome, placeholder/default punctuation |
+| Text-like | `TextInput`, `MultilineTextInput`, `PasswordInput` | input frames, focused frames, default masks, suggestion-list chrome, placeholder/default punctuation |
 | Numeric | `IntegerInput`, `DecimalInput`, `IntegerField`, `DecimalField` | frames, alignment/readout chrome, stepper delimiters, range brackets/fill/empty/knob glyphs |
 | Date/time | `DateField`, `TimeField` | segment delimiters, separators, fixed-width blanks, active-segment emphasis |
 | File | `SingleFilePickerField`, `MultiFilePickerField` | input/picker frames, list markers, selection markers, picker instructions, tree glyphs where applicable |
@@ -197,7 +197,7 @@ In the treatment matrix below:
 | Path Explorer (`AsciiComponentTreatment.pathExplorer`) | `SingleFilePickerField`, `MultiFilePickerField` | No typed-path inputs remain in the catalog | Non-file fields use neutral fallback. Pickers shape the honestly loaded current-directory listing as branches; they do not invent recursive descendants |
 | Swatchboard (`AsciiComponentTreatment.swatchboard`) | `ColorPaletteField` | `ColorInput` receives restrained swatch-preview framing | Non-color fields use neutral fallback |
 | Vault Door (`AsciiComponentTreatment.vaultDoor`) | `PasswordInput` | None; ordinary `TextInput` remains neutral even when it contains a token or secret | All non-password fields use neutral fallback. The exact secret text is unchanged |
-| Suggestion Dock (`AsciiComponentTreatment.suggestionDock`) | `SuggestedTextInput` | None | Controls without suggestions use neutral fallback |
+| Suggestion Dock (`AsciiComponentTreatment.suggestionDock`) | `TextInput` and `MultilineTextInput` when `suggestions` are configured | None | Controls without suggestions use neutral fallback |
 | Cockpit Checklist (`AsciiComponentTreatment.cockpitChecklist`) | `CheckboxField`, `SwitchField`, `YesNoField` | `CheckboxGroup` may use checklist-style state rows where that surface fits, but they do not become switches | Text, file, color, numeric, and date/time fields use neutral fallback. When composed with Checkbox Matrix, arrangement remains matrix-owned |
 | Calendar Strip (`AsciiComponentTreatment.calendarStrip`) | `DateField` | None for `TimeField`; that control use segmented treatment only when Segment Ledger is composed, otherwise neutral ASCII treatment | Non-date fields and time-only surfaces use neutral or segmented fallback rather than a fake strip |
 

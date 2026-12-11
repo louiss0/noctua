@@ -76,7 +76,7 @@ void main() {
                     width: 20,
                     standaloneFocused: false,
                   ),
-                  SuggestedTextInput(
+                  TextInput(
                     label: 'suggested',
                     initialValue: 'ad',
                     width: 20,
@@ -233,7 +233,7 @@ void main() {
         await tester.pumpComponent(
           AsciiThemeScope(
             profile: AsciiThemePresets.suggestionDock,
-            child: const SuggestedTextInput(
+            child: const TextInput(
               label: 'assignee',
               initialValue: 'ada',
               width: 30,
@@ -262,7 +262,7 @@ void main() {
           await tester.pumpComponent(
             AsciiThemeScope(
               profile: AsciiThemePresets.suggestionDock,
-              child: const SuggestedTextInput(
+              child: const TextInput(
                 label: 'assignee',
                 initialValue: 'ada',
                 width: 10,
@@ -283,7 +283,7 @@ void main() {
         await tester.pumpComponent(
           AsciiThemeScope(
             profile: AsciiThemePresets.suggestionDock,
-            child: const SuggestedTextInput(
+            child: const TextInput(
               label: 'city',
               width: 28,
               suggestions: [
@@ -307,13 +307,13 @@ void main() {
     });
 
     test(
-      'suggested input falls back to a neutral list without the treatment',
+      'suggestions fall back to a neutral list without the treatment',
       () async {
         await testNocterm('ascii suggestion neutral fallback', (tester) async {
           await tester.pumpComponent(
             AsciiThemeScope(
               profile: AsciiThemePresets.vaultDoor,
-              child: const SuggestedTextInput(
+              child: const TextInput(
                 label: 'assignee',
                 initialValue: 'ada',
                 width: 30,
@@ -484,7 +484,7 @@ void main() {
                 child: const Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    SuggestedTextInput(
+                    TextInput(
                       label: 'suggested',
                       initialValue: 'zo',
                       width: 34,
@@ -530,7 +530,7 @@ void main() {
                   width: 20,
                   standaloneFocused: false,
                 ),
-                SuggestedTextInput(
+                TextInput(
                   label: 'city',
                   width: 20,
                   suggestions: [TextSuggestion(label: 'London')],

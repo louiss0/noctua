@@ -23,9 +23,8 @@ Forms still emit one label-keyed `Map<String, Object?>`. The runtime type of eac
 
 ### Text
 
-- [TextInput](/explanation/fields/text/text-input/) and [MultilineTextInput](/explanation/fields/text/multiline-text-input/) preserve exact free text.
+- [TextInput](/explanation/fields/text/text-input/) and [MultilineTextInput](/explanation/fields/text/multiline-text-input/) preserve exact free text, with optional application-supplied suggestions that remain assistance rather than a closed choice constraint.
 - [PasswordInput](/explanation/fields/text/password-input/) masks presentation without changing the answer.
-- [SuggestedTextInput](/explanation/fields/text/suggested-text-input/) offers application-supplied suggestions while still allowing unmatched free text.
 
 ### Boolean
 
@@ -59,6 +58,6 @@ Forms still emit one label-keyed `Map<String, Object?>`. The runtime type of eac
 
 ## Migration from the first catalog
 
-The redesign is intentionally hard-breaking. Semantic exact-text aliases were removed; use `TextInput` plus application validation for email, URLs, telephone numbers, and search text. Compact selects were removed; use `RadioList` or `CheckboxGroup`. Numeric text, stepper, and range types were replaced by the four numeric inputs and controls above. Month, week, and local date-time fields were removed. Typed path strings were replaced by picker-based file fields. Free-notation color text was replaced by explicit-mode `ColorInput`, and palette input is now `ColorPaletteField`.
+The redesign is intentionally hard-breaking. Semantic exact-text aliases were removed; use `TextInput` plus application validation for email, URLs, telephone numbers, and search text. `SuggestedTextInput` was removed as a separate component; use the optional `suggestions` parameter on `TextInput` or `MultilineTextInput`. Compact selects were removed; use `RadioList` or `CheckboxGroup`. Numeric text, stepper, and range types were replaced by the four numeric inputs and controls above. Month, week, and local date-time fields were removed. Typed path strings were replaced by picker-based file fields. Free-notation color text was replaced by explicit-mode `ColorInput`, and palette input is now `ColorPaletteField`.
 
 Reusable structural primitives are exported for application-specific fields when the built-in catalog does not fit a domain.

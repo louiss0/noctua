@@ -131,6 +131,8 @@ Paginated Next/Back, rotating field-set names, and Submit are explicit focusable
 
 ## 9. Component catalog
 
+This catalog is historical. ADR-0004 superseded it with the structurally honest 19-type catalog, and ADR-0005 then folded text suggestions into `TextInput` and `MultilineTextInput`, reducing the current catalog to 18 public field types.
+
 Every catalog component follows the same standalone state-owning contract. V1 may implement the catalog incrementally, but the target families are:
 
 - text-like inputs: single-line text, multiline text, search, email, URL, telephone, password, and text with suggestions;

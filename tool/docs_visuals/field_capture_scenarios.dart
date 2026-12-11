@@ -65,8 +65,12 @@ final fieldScenarios = <FieldScenario>[
       label: 'project name',
       placeholder: 'lowercase package name',
       width: 34,
+      suggestions: [
+        TextSuggestion(label: 'noctua'),
+        TextSuggestion(label: 'nocterm'),
+      ],
     ),
-    steps: const [TypeStep('noctua')],
+    steps: const [TypeStep('noc'), _down],
   ),
   FieldScenario(
     fileName: 'multiline-text-input.png',
@@ -86,21 +90,6 @@ final fieldScenarios = <FieldScenario>[
     buildField: () => const PasswordInput(label: 'api token', width: 24),
     steps: const [TypeStep('s3cret-token')],
   ),
-  FieldScenario(
-    fileName: 'suggested-text-input.png',
-    buildField: () => const SuggestedTextInput(
-      label: 'region',
-      placeholder: 'Start typing a region',
-      width: 34,
-      suggestions: [
-        TextSuggestion(label: 'US East', value: 'us-east-1'),
-        TextSuggestion(label: 'US West', value: 'us-west-1'),
-        TextSuggestion(label: 'EU West', value: 'eu-west-1'),
-      ],
-    ),
-    steps: const [TypeStep('us'), _down],
-  ),
-
   // Boolean family.
   FieldScenario(
     fileName: 'checkbox-field.png',
