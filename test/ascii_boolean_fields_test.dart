@@ -89,7 +89,7 @@ void main() {
             children: [
               const CheckboxField(label: 'subscribe'),
               const SwitchField(label: 'enabled'),
-              ConfirmField(label: 'confirm', initialValue: YesNo.yes),
+              ConfirmField(label: 'confirm', initialValue: 'yes'),
             ],
           ),
         );
@@ -136,7 +136,7 @@ void main() {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const CheckboxField(label: 'subscribe', initialValue: true),
-                  ConfirmField(label: 'confirm', initialValue: YesNo.no),
+                  ConfirmField(label: 'confirm', initialValue: 'no'),
                 ],
               ),
             ),
@@ -144,8 +144,8 @@ void main() {
 
           final output = tester.terminalState.getText();
           expect(output, contains('<x> checked'));
-          expect(output, contains('{ } Yes'));
-          expect(output, contains('{*} No'));
+          expect(output, contains('{ } yes'));
+          expect(output, contains('{*} no'));
           expect(output, contains('%'));
           expect(output, isNot(contains('●')));
           expect(output, isNot(contains('○')));
@@ -173,7 +173,7 @@ void main() {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const CheckboxField(label: 'subscribe', initialValue: true),
-                    ConfirmField(label: 'confirm', initialValue: YesNo.yes),
+                    ConfirmField(label: 'confirm', initialValue: 'yes'),
                   ],
                 ),
               ),
@@ -181,7 +181,7 @@ void main() {
 
             final output = tester.terminalState.getText();
             expect(output, contains('${entry.value.checkboxChecked} checked'));
-            expect(output, contains('${entry.value.radioSelected} Yes'));
+            expect(output, contains('${entry.value.radioSelected} yes'));
             expect(output, isNot(contains('●')));
             expect(output, isNot(contains('○')));
           });
@@ -236,7 +236,7 @@ void main() {
                 children: [
                   const CheckboxField(label: 'subscribe'),
                   const SwitchField(label: 'enabled', initialValue: true),
-                  ConfirmField(label: 'confirm', initialValue: YesNo.no),
+                  ConfirmField(label: 'confirm', initialValue: 'no'),
                 ],
               ),
             ),
@@ -251,7 +251,7 @@ void main() {
           expect(submitted, {
             'subscribe': true,
             'enabled': true,
-            'confirm': YesNo.no,
+            'confirm': 'no',
           });
         });
       },
@@ -296,14 +296,14 @@ void main() {
 
           final state = tester.findState<ConfirmFieldState>();
           expect(state.value, isNull);
-          expect(tester.terminalState.getText(), contains('[ ] Yes [off]'));
-          expect(tester.terminalState.getText(), contains('[ ] No [off]'));
+          expect(tester.terminalState.getText(), contains('[ ] yes [off]'));
+          expect(tester.terminalState.getText(), contains('[ ] no [off]'));
 
           await tester.sendArrowRight();
           expect(state.value, isNull);
           await tester.sendEnter();
-          expect(state.value, YesNo.no);
-          expect(tester.terminalState.getText(), contains('[x] No [ON]'));
+          expect(state.value, 'no');
+          expect(tester.terminalState.getText(), contains('[x] no [ON]'));
         });
       },
     );
@@ -323,9 +323,9 @@ void main() {
 
           final state = tester.findState<ConfirmFieldState>();
           expect(state.value, isNull);
-          expect(tester.terminalState.getText(), contains('( ) Yes'));
-          expect(tester.terminalState.getText(), contains('( ) No'));
-          expect(tester.terminalState.getText(), isNot(contains('[x] Yes')));
+          expect(tester.terminalState.getText(), contains('( ) yes'));
+          expect(tester.terminalState.getText(), contains('( ) no'));
+          expect(tester.terminalState.getText(), isNot(contains('[x] yes')));
           expect('^'.allMatches(tester.terminalState.getText()), hasLength(1));
 
           final initialTunerX = tester.terminalState.findText('^').first.x;
@@ -335,8 +335,8 @@ void main() {
           expect(movedTunerX, greaterThan(initialTunerX));
 
           await tester.sendEnter();
-          expect(state.value, YesNo.no);
-          expect(tester.terminalState.getText(), contains('(*) No'));
+          expect(state.value, 'no');
+          expect(tester.terminalState.getText(), contains('(*) no'));
         });
       },
     );
@@ -426,15 +426,15 @@ void main() {
       expect(state.value, isNull);
 
       await tester.sendArrowRight();
-      expect(state.highlighted, YesNo.no);
+      expect(state.highlightedIndex, 1);
       expect(state.value, isNull);
       await tester.sendEnter();
-      expect(state.value, YesNo.no);
+      expect(state.value, 'no');
 
       await tester.sendKey(LogicalKey.keyY);
-      expect(state.value, YesNo.yes);
+      expect(state.value, 'yes');
       await tester.sendKey(LogicalKey.keyN);
-      expect(state.value, YesNo.no);
+      expect(state.value, 'no');
       await _sendCtrlU(tester);
       expect(state.value, isNull);
     });

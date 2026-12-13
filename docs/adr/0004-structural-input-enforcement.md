@@ -4,7 +4,7 @@ Status: accepted
 
 Amended in part by [ADR-0005](0005-fold-text-suggestions-into-exact-text-inputs.md): `SuggestedTextInput` was later folded into `TextInput` and `MultilineTextInput`, reducing the target catalog to 18 public field types.
 
-Amended in part by the choice/confirmation field rename: `RadioList` and `CheckboxGroup` became `Select` and `MultiSelect` with configurable marker styles, and `YesNoField` became the enum-emitting `ConfirmField`. The catalog size and structural-input philosophy are unchanged. `Select` and `MultiSelect` are deliberate exceptions to the `Input`/`Field` suffix rule because those names are the public editing-model terms requested for the choice API.
+Amended in part by the choice/confirmation field rename: `RadioList` and `CheckboxGroup` became `Select` and `MultiSelect` with configurable marker styles, and `YesNoField` became the word-emitting `ConfirmField`. The catalog size and structural-input philosophy are unchanged. `Select` and `MultiSelect` are deliberate exceptions to the `Input`/`Field` suffix rule because those names are the public editing-model terms requested for the choice API.
 
 ## Context
 

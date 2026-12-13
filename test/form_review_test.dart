@@ -30,31 +30,27 @@ void main() {
     });
   });
 
-  test(
-    'confirm review displays configured words while the answer stays enum',
-    () async {
-      await testNocterm('confirm review formatting', (tester) async {
-        await tester.pumpComponent(
-          SingleForm(
-            onSubmit: (_) {},
-            children: [
-              ConfirmField(
-                label: 'visibility',
-                affirmativeWord: 'public',
-                negativeWord: 'private',
-                initialValue: YesNo.yes,
-              ),
-              const FormReview(),
-            ],
-          ),
-        );
+  test('confirm review displays the configured emitted word', () async {
+    await testNocterm('confirm review formatting', (tester) async {
+      await tester.pumpComponent(
+        SingleForm(
+          onSubmit: (_) {},
+          children: [
+            ConfirmField(
+              label: 'visibility',
+              affirmativeWord: 'public',
+              negativeWord: 'private',
+              initialValue: 'public',
+            ),
+            const FormReview(),
+          ],
+        ),
+      );
 
-        expect(tester.findState<ConfirmFieldState>().value, YesNo.yes);
-        expect(tester.terminalState.containsText('visibility: public'), isTrue);
-        expect(tester.terminalState.containsText('YesNo.yes'), isFalse);
-      });
-    },
-  );
+      expect(tester.findState<ConfirmFieldState>().value, 'public');
+      expect(tester.terminalState.containsText('visibility: public'), isTrue);
+    });
+  });
 
   test(
     'paginated review includes values from inactive and unvisited field sets',

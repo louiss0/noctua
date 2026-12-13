@@ -460,7 +460,7 @@ void main() {
             'name': 'Ada',
             'count': 2,
             'contact': 'phone',
-            'confirm': YesNo.yes,
+            'confirm': 'yes',
           });
           expect(submitted!.keys.toList(), [
             'name',
@@ -509,13 +509,13 @@ void main() {
           await tester.sendArrowRight();
           expect(confirm.value, isNull);
           await tester.sendEnter();
-          expect(confirm.value, YesNo.no);
+          expect(confirm.value, 'no');
           await tester.sendKey(LogicalKey.keyY);
-          expect(confirm.value, YesNo.yes);
+          expect(confirm.value, 'yes');
 
           await tester.sendTab();
           await tester.sendEnter();
-          expect(submitted, {'contact': 'phone', 'confirm': YesNo.yes});
+          expect(submitted, {'contact': 'phone', 'confirm': 'yes'});
         });
       },
     );

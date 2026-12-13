@@ -17,7 +17,7 @@ The field-component responsibility for constraining input alphabet, grammar, com
 _Avoid_: input validation, auto-correction
 
 **Confirmation answer**:
-A nullable binary decision whose affirmative and negative answers are canonical domain values independent of their visible wording. The unanswered state is distinct from either explicit answer.
+A nullable binary decision whose affirmative and negative answers are the exact configured words emitted by the field. The unanswered state is distinct from either explicit answer.
 
 **Text suggestion**:
 An application-supplied free-text hint for an exact-text field. It is assistance rather than a choice constraint; the user may ignore it and submit unmatched text.

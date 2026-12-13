@@ -14,9 +14,9 @@ Imagine a destructive-action confirmation in a single form. The user reaches `pr
 
 ## What it expresses
 
-The answer is `YesNo?`: `YesNo.yes`, `YesNo.no`, or `null` for unanswered. The enum is the canonical submission value, so application code can switch on the decision exhaustively instead of comparing booleans or presentation strings.
+The answer is `String?`: exactly one of the two configured words, or `null` for unanswered. The default words come from the public `YesNo` enum's `.name` values: `YesNo.yes.name` is `'yes'` and `YesNo.no.name` is `'no'`.
 
-The application chooses the two visible words with `affirmativeWord` and `negativeWord`. Those words are presentation, not submitted data. This separation makes the control appropriate for consent, confirmation, and binary decisions whose language belongs to the domain: `approve`/`reject`, `delete`/`keep`, `publish`/`hold`, and similar pairs.
+The application chooses the two visible and emitted words with `affirmativeWord` and `negativeWord`. Because the exact words are submitted data, the control is appropriate for consent, confirmation, and binary decisions whose language belongs to the domain: `approve`/`reject`, `delete`/`keep`, `publish`/`hold`, and similar pairs.
 
 ## How it behaves in a single form
 
@@ -37,16 +37,16 @@ SingleForm(
 )
 ```
 
-`initialValue` seeds a starting enum answer. When the application wants the question genuinely open, it simply omits the seed and the control starts as `null`:
+`initialValue` seeds a starting answer. The seed must exactly match one of the configured words. When the application wants the question genuinely open, it simply omits the seed and the control starts as `null`:
 
 ```dart
 ConfirmField(
   label: 'overwrite existing file',
-  initialValue: YesNo.no,
+  initialValue: 'no',
 )
 ```
 
-`affirmativeWord` and `negativeWord` choose the visible language without changing the emitted enum:
+`affirmativeWord` and `negativeWord` choose both the visible language and the exact emitted values:
 
 ```dart
 ConfirmField(
@@ -60,11 +60,11 @@ Inside a `SingleForm`, `standaloneFocused` is ignored.
 
 ## What Submit emits
 
-Submit emits `YesNo?` under the label:
+Submit emits `String?` under the label:
 
 ```dart
 // If the label is 'visibility':
-values['visibility'] // YesNo.yes, YesNo.no, or null
+values['visibility'] // 'public', 'private', or null
 ```
 
-Choosing the affirmative word emits `YesNo.yes`; choosing the negative word emits `YesNo.no`, regardless of the visible labels. The application decides what `null` means in context: it might block submission, treat it as the negative response, or ask again. The field's job is only to preserve the unanswered state and emit the canonical enum answer.
+Choosing the affirmative word emits that exact word; choosing the negative word emits that exact word. The application decides what `null` means in context: it might block submission, treat it as the negative response, or ask again. The field's job is only to preserve the unanswered state and emit the chosen word verbatim.

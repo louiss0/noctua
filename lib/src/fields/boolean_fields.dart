@@ -236,15 +236,17 @@ class SwitchFieldState extends _StrictBooleanFieldState<SwitchField> {
   String get falseStateText => 'disabled';
 }
 
-/// A binary yes/no confirmation answer, independent of the visible words.
+/// Source identifiers for the default confirmation words.
 ///
-/// This is the canonical value emitted by [ConfirmField]. Applications can
-/// switch on it exhaustively instead of comparing presentation strings.
+/// The enum names are the default words used by [ConfirmField]; they are not
+/// the field's submitted answer type. Applications can replace those lowercase
+/// defaults with custom words through the field's affirmativeWord and
+/// negativeWord parameters.
 enum YesNo {
-  /// The affirmative confirmation answer.
+  /// The affirmative confirmation choice.
   yes,
 
-  /// The negative confirmation answer.
+  /// The negative confirmation choice.
   no,
 }
 
@@ -254,7 +256,7 @@ enum YesNo {
 /// activated. Left and Right move the highlight without answering, Enter or
 /// Space activates the highlighted word, either word's distinct first letter
 /// answers directly, and Ctrl+U clears the answer. The emitted answer is the
-/// canonical [YesNo] enum, never a boolean or presentation string.
+/// exact configured word, never a boolean.
 ///
 /// ### Basic usage
 ///
@@ -264,15 +266,16 @@ enum YesNo {
 ///
 /// ### Pre-selected answer (`initialValue`)
 ///
+/// The seed must exactly match one of the configured words:
+///
 /// ```dart
-/// ConfirmField(label: 'send invitation email', initialValue: YesNo.yes);
+/// ConfirmField(label: 'send invitation email', initialValue: 'yes');
 /// ```
 ///
-/// ### Custom visible words (`affirmativeWord`, `negativeWord`)
+/// ### Custom emitted words (`affirmativeWord`, `negativeWord`)
 ///
-/// The two visible choices are application-owned presentation words. They do
-/// not become submission values; affirmative activation emits [YesNo.yes] and
-/// negative activation emits [YesNo.no]:
+/// The two visible choices are also the exact values emitted in a submission
+/// map. By default they are the `.name` values of [YesNo.yes] and [YesNo.no]:
 ///
 /// ```dart
 /// ConfirmField(
@@ -292,28 +295,38 @@ class ConfirmField extends StatefulFormField {
     super.key,
     required super.label,
     this.initialValue,
-    this.affirmativeWord = 'Yes',
-    this.negativeWord = 'No',
+    String? affirmativeWord,
+    String? negativeWord,
     super.standaloneFocused,
-  }) {
-    _checkConfirmWord(affirmativeWord, 'affirmativeWord');
-    _checkConfirmWord(negativeWord, 'negativeWord');
-    if (affirmativeWord == negativeWord) {
+  }) : affirmativeWord = affirmativeWord ?? YesNo.yes.name,
+       negativeWord = negativeWord ?? YesNo.no.name {
+    _checkConfirmWord(this.affirmativeWord, 'affirmativeWord');
+    _checkConfirmWord(this.negativeWord, 'negativeWord');
+    if (this.affirmativeWord == this.negativeWord) {
       throw ArgumentError.value(
-        negativeWord,
+        this.negativeWord,
         'negativeWord',
         'affirmativeWord and negativeWord must be distinct',
       );
     }
+    if (initialValue != null &&
+        initialValue != this.affirmativeWord &&
+        initialValue != this.negativeWord) {
+      throw ArgumentError.value(
+        initialValue,
+        'initialValue',
+        'must exactly match one of the configured words',
+      );
+    }
   }
 
-  /// The initial nullable yes/no answer seed.
-  final YesNo? initialValue;
+  /// The initial nullable word answer seed.
+  final String? initialValue;
 
-  /// The visible affirmative word.
+  /// The visible affirmative word and exact affirmative emitted answer.
   final String affirmativeWord;
 
-  /// The visible negative word.
+  /// The visible negative word and exact negative emitted answer.
   final String negativeWord;
 
   @override
@@ -335,28 +348,20 @@ void _checkConfirmWord(String word, String parameterName) {
 
 /// Public state for [ConfirmField].
 class ConfirmFieldState extends FormFieldState<ConfirmField> {
-  late YesNo? _value = component.initialValue;
-  late YesNo _highlighted = component.initialValue ?? YesNo.yes;
+  late String? _value = component.initialValue;
+  late int _highlightedIndex = component.initialValue == component.negativeWord
+      ? 1
+      : 0;
 
-  /// The current nullable yes/no answer.
-  YesNo? get value => _value;
+  /// The current nullable emitted word.
+  String? get value => _value;
 
-  /// The yes/no answer currently highlighted for activation.
-  YesNo get highlighted => _highlighted;
+  /// Zero when the affirmative word is highlighted, one when the negative
+  /// word is highlighted.
+  int get highlightedIndex => _highlightedIndex;
 
   @override
-  YesNo? readValue() => _value;
-
-  @override
-  String? formatValue(Object? value) {
-    if (value == YesNo.yes) {
-      return component.affirmativeWord;
-    }
-    if (value == YesNo.no) {
-      return component.negativeWord;
-    }
-    return null;
-  }
+  String? readValue() => _value;
 
   @override
   String get controlKind => 'confirm';
@@ -384,25 +389,29 @@ class ConfirmFieldState extends FormFieldState<ConfirmField> {
     if (event.logicalKey == LogicalKey.arrowLeft ||
         event.logicalKey == LogicalKey.arrowRight) {
       setState(
-        () => _highlighted = event.logicalKey == LogicalKey.arrowLeft
-            ? YesNo.yes
-            : YesNo.no,
+        () => _highlightedIndex = event.logicalKey == LogicalKey.arrowLeft
+            ? 0
+            : 1,
       );
       return true;
     }
 
-    final directAnswer = _directAnswer(_typedCharacter(event));
-    if (directAnswer != null) {
+    final directWord = _directWord(_typedCharacter(event));
+    if (directWord != null) {
       setState(() {
-        _value = directAnswer;
-        _highlighted = directAnswer;
+        _value = directWord;
+        _highlightedIndex = directWord == component.affirmativeWord ? 0 : 1;
       });
       return true;
     }
 
     if (event.logicalKey == LogicalKey.enter ||
         event.logicalKey == LogicalKey.space) {
-      setState(() => _value = _highlighted);
+      setState(
+        () => _value = _highlightedIndex == 0
+            ? component.affirmativeWord
+            : component.negativeWord,
+      );
       return true;
     }
     if (event.matches(LogicalKey.keyU, ctrl: true)) {
@@ -427,7 +436,7 @@ class ConfirmFieldState extends FormFieldState<ConfirmField> {
     return null;
   }
 
-  YesNo? _directAnswer(String? character) {
+  String? _directWord(String? character) {
     if (character == null || character.isEmpty) {
       return null;
     }
@@ -438,10 +447,10 @@ class ConfirmFieldState extends FormFieldState<ConfirmField> {
     }
     final typed = character.toLowerCase();
     if (typed == affirmativeInitial.toLowerCase()) {
-      return YesNo.yes;
+      return component.affirmativeWord;
     }
     if (typed == negativeInitial.toLowerCase()) {
-      return YesNo.no;
+      return component.negativeWord;
     }
     return null;
   }
@@ -456,9 +465,9 @@ class ConfirmFieldState extends FormFieldState<ConfirmField> {
     final cockpit = confirmOwner == AsciiComponentTreatment.cockpitChecklist;
     final radioDial = confirmOwner == AsciiComponentTreatment.radioDial;
 
-    String choiceText(YesNo answer, String word) {
-      final highlighted = isFocused && _highlighted == answer;
-      final selected = _value == answer;
+    String choiceText(int index, String word) {
+      final highlighted = isFocused && _highlightedIndex == index;
+      final selected = _value == word;
       if (ascii == null) {
         return ' ${highlighted ? '>' : ' '}${selected ? '●' : '○'} $word ';
       }
@@ -483,12 +492,12 @@ class ConfirmFieldState extends FormFieldState<ConfirmField> {
           '$radioMarker $word ';
     }
 
-    final affirmativeText = choiceText(YesNo.yes, component.affirmativeWord);
-    final negativeText = choiceText(YesNo.no, component.negativeWord);
+    final affirmativeText = choiceText(0, component.affirmativeWord);
+    final negativeText = choiceText(1, component.negativeWord);
 
-    Component choice(YesNo answer, String text) {
-      final highlighted = isFocused && _highlighted == answer;
-      final selected = _value == answer;
+    Component choice(int index, String text, String word) {
+      final highlighted = isFocused && _highlightedIndex == index;
+      final selected = _value == word;
       return Text(
         text,
         style: TextStyle(
@@ -502,9 +511,9 @@ class ConfirmFieldState extends FormFieldState<ConfirmField> {
     final gap = radioDial ? 4 : 1;
     final choicesRow = Row(
       children: [
-        choice(YesNo.yes, affirmativeText),
+        choice(0, affirmativeText, component.affirmativeWord),
         SizedBox(width: gap.toDouble()),
-        choice(YesNo.no, negativeText),
+        choice(1, negativeText, component.negativeWord),
       ],
     );
 
@@ -515,7 +524,7 @@ class ConfirmFieldState extends FormFieldState<ConfirmField> {
       // been selected. That distinction preserves the nullable answer state.
       final affirmativeWidth = affirmativeText.length;
       final negativeWidth = negativeText.length;
-      final tunerColumn = _highlighted == YesNo.yes
+      final tunerColumn = _highlightedIndex == 0
           ? affirmativeWidth ~/ 2
           : affirmativeWidth + gap + (negativeWidth ~/ 2);
       choices = Column(

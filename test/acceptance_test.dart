@@ -51,7 +51,7 @@ void main() {
             children: [
               const TextInput(label: 'name'),
               const CheckboxField(label: 'newsletter', initialValue: true),
-              ConfirmField(label: 'contact permission', initialValue: YesNo.no),
+              ConfirmField(label: 'contact permission', initialValue: 'no'),
             ],
           ),
         );
@@ -66,7 +66,7 @@ void main() {
         expect(submitted, {
           'name': 'Ada',
           'newsletter': true,
-          'contact permission': YesNo.no,
+          'contact permission': 'no',
         });
         expect(submitted!.keys.toList(), [
           'name',

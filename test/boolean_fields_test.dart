@@ -69,6 +69,13 @@ void main() {
   });
 
   group('ConfirmField', () {
+    test('uses YesNo enum names as the default emitted words', () {
+      final field = ConfirmField(label: 'confirm');
+
+      expect(field.affirmativeWord, YesNo.yes.name);
+      expect(field.negativeWord, YesNo.no.name);
+    });
+
     test('is nullable and arrows move highlight without answering', () async {
       await testNocterm('confirm nullable', (tester) async {
         await tester.pumpComponent(ConfirmField(label: 'confirm'));
@@ -77,20 +84,20 @@ void main() {
         expect(state.value, isNull);
         expect(state.readValue(), isNull);
         expect(tester.terminalState.containsText('confirm'), isTrue);
-        expect(tester.terminalState.containsText('Yes'), isTrue);
-        expect(tester.terminalState.containsText('No'), isTrue);
+        expect(tester.terminalState.containsText('yes'), isTrue);
+        expect(tester.terminalState.containsText('no'), isTrue);
 
         await tester.sendArrowRight();
         expect(state.value, isNull);
-        expect(state.highlighted, YesNo.no);
+        expect(state.highlightedIndex, 1);
         await tester.sendEnter();
-        expect(state.value, YesNo.no);
+        expect(state.value, 'no');
 
         await tester.sendArrowLeft();
-        expect(state.value, YesNo.no);
-        expect(state.highlighted, YesNo.yes);
+        expect(state.value, 'no');
+        expect(state.highlightedIndex, 0);
         await tester.sendKey(LogicalKey.space);
-        expect(state.value, YesNo.yes);
+        expect(state.value, 'yes');
 
         await sendCtrlU(tester);
         expect(state.value, isNull);
@@ -103,9 +110,9 @@ void main() {
 
         final state = tester.findState<ConfirmFieldState>();
         await tester.sendKey(LogicalKey.keyY);
-        expect(state.value, YesNo.yes);
+        expect(state.value, 'yes');
         await tester.sendKey(LogicalKey.keyN);
-        expect(state.value, YesNo.no);
+        expect(state.value, 'no');
       });
     });
 
@@ -124,8 +131,8 @@ void main() {
       });
     });
 
-    test('emits enum answers rather than booleans or display words', () async {
-      await testNocterm('confirm emits enum answers', (tester) async {
+    test('emits configured words rather than booleans', () async {
+      await testNocterm('confirm emits configured words', (tester) async {
         Map<String, Object?>? submitted;
         await tester.pumpComponent(
           SingleForm(
@@ -146,15 +153,15 @@ void main() {
         expect(tester.terminalState.containsText('hold back'), isTrue);
 
         await tester.sendEnter();
-        expect(state.value, YesNo.yes);
-        expect(state.readValue(), YesNo.yes);
+        expect(state.value, 'ship it');
+        expect(state.readValue(), 'ship it');
         await tester.sendArrowRight();
         await tester.sendEnter();
-        expect(state.value, YesNo.no);
+        expect(state.value, 'hold back');
 
         await tester.sendTab();
         await tester.sendEnter();
-        expect(submitted, {'deployment decision': YesNo.no});
+        expect(submitted, {'deployment decision': 'hold back'});
       });
     });
 
@@ -174,11 +181,11 @@ void main() {
           await tester.sendKeyEvent(
             const KeyboardEvent(logicalKey: LogicalKey.keyR, character: 'r'),
           );
-          expect(state.value, YesNo.no);
+          expect(state.value, 'reject');
           await tester.sendKeyEvent(
             const KeyboardEvent(logicalKey: LogicalKey.keyA, character: 'a'),
           );
-          expect(state.value, YesNo.yes);
+          expect(state.value, 'approve');
         });
       },
     );
@@ -199,11 +206,11 @@ void main() {
           await tester.sendKeyEvent(
             const KeyboardEvent(logicalKey: LogicalKey.keyR, character: 'r'),
           );
-          expect(state.value, YesNo.no);
-          expect(state.highlighted, YesNo.no);
+          expect(state.value, 'reject');
+          expect(state.highlightedIndex, 1);
 
           await tester.sendEnter();
-          expect(state.value, YesNo.no);
+          expect(state.value, 'reject');
         });
       },
     );
@@ -229,7 +236,7 @@ void main() {
           await tester.sendKeyEvent(
             const KeyboardEvent(logicalKey: LogicalKey.keyL, character: '🚀'),
           );
-          expect(state.value, YesNo.yes);
+          expect(state.value, '🚀 launch');
         });
       },
     );
@@ -270,7 +277,7 @@ void main() {
         await tester.sendKeyEvent(
           const KeyboardEvent(logicalKey: LogicalKey.keyU, character: 'u'),
         );
-        expect(state.value, YesNo.yes);
+        expect(state.value, 'undo');
 
         await tester.sendKeyEvent(
           const KeyboardEvent(
@@ -282,13 +289,13 @@ void main() {
       });
     });
 
-    test('blank or duplicate configured words are invalid', () {
+    test('blank, duplicate, or unknown configured words are invalid', () {
       expect(
         () => ConfirmField(label: 'broken', affirmativeWord: ''),
         throwsArgumentError,
       );
       expect(
-        () => ConfirmField(label: 'broken', affirmativeWord: ' Yes'),
+        () => ConfirmField(label: 'broken', affirmativeWord: ' yes'),
         throwsArgumentError,
       );
       expect(
@@ -299,18 +306,22 @@ void main() {
         ),
         throwsArgumentError,
       );
+      expect(
+        () => ConfirmField(label: 'broken', initialValue: 'unknown'),
+        throwsArgumentError,
+      );
     });
 
     test('initial value seeds without controlling later edits', () async {
       await testNocterm('confirm initial', (tester) async {
         await tester.pumpComponent(
-          ConfirmField(label: 'confirm', initialValue: YesNo.yes),
+          ConfirmField(label: 'confirm', initialValue: 'yes'),
         );
 
         final state = tester.findState<ConfirmFieldState>();
-        expect(state.value, YesNo.yes);
+        expect(state.value, 'yes');
         await tester.sendKey(LogicalKey.keyN);
-        expect(state.value, YesNo.no);
+        expect(state.value, 'no');
       });
     });
   });
@@ -324,7 +335,7 @@ void main() {
           children: [
             const CheckboxField(label: 'subscribe'),
             const SwitchField(label: 'enabled', initialValue: true),
-            ConfirmField(label: 'confirm', initialValue: YesNo.no),
+            ConfirmField(label: 'confirm', initialValue: 'no'),
           ],
         ),
       );
@@ -337,11 +348,7 @@ void main() {
       await tester.sendTab();
       await tester.sendEnter();
 
-      expect(submitted, {
-        'subscribe': true,
-        'enabled': true,
-        'confirm': YesNo.no,
-      });
+      expect(submitted, {'subscribe': true, 'enabled': true, 'confirm': 'no'});
     });
   });
 }
