@@ -2,6 +2,7 @@ import 'package:nocterm/nocterm.dart';
 
 import '../ascii/ascii_chrome.dart';
 import 'form_controller.dart';
+import 'form_overflow.dart';
 import 'form_scope.dart';
 
 /// The ambient surface a [FormAction] is rendered on.
@@ -163,6 +164,7 @@ class _FormActionState extends State<FormAction> {
   FormController? _controller;
   int? _token;
   int? _fieldSetIndex;
+  final _overflowRegistration = FormOverflowParticipantRegistration();
 
   // `mounted` stays true while the element is inactive (deactivated but
   // not yet unmounted); controller notifications can arrive in that
@@ -210,6 +212,7 @@ class _FormActionState extends State<FormAction> {
       );
       controller.addListener(_handleControllerChange);
     }
+    _syncOverflowRegistration();
   }
 
   @override
@@ -219,6 +222,7 @@ class _FormActionState extends State<FormAction> {
   }
 
   void _unregister() {
+    _overflowRegistration.unregister();
     final controller = _controller;
     final token = _token;
     if (controller != null && token != null) {
@@ -229,9 +233,22 @@ class _FormActionState extends State<FormAction> {
     _token = null;
   }
 
+  void _syncOverflowRegistration() {
+    _overflowRegistration.sync(
+      context: context,
+      token: _token,
+      elementActive: () => _elementActive,
+      focused: () => _focused,
+    );
+  }
+
   void _handleControllerChange() {
     if (mounted && _elementActive) {
       setState(() {});
+      final token = _token;
+      if (token != null && _focused) {
+        _overflowRegistration.reveal();
+      }
     }
   }
 

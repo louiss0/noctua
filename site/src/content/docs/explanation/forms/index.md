@@ -33,7 +33,7 @@ These distinctions matter because similar visuals can imply different promises. 
 
 The single, paginated, and rotating form explanations each begin with a short looping capture. Read those captures as behavioral evidence, not as demonstrations of color or decoration.
 
-- In the [SingleForm capture](/explanation/forms/single-form/), watch the fields while focus moves. Every answer remains visible because the form has one continuous body and movement is ordinary focus traversal.
+- In the [SingleForm capture](/explanation/forms/single-form/), watch the fields while focus moves. They share one continuous editing session; if the body overflows, focus-following scroll keeps the focused answer visible instead of ending that continuity.
 - In the [PaginatedForm capture](/explanation/forms/paginated-form/), watch the typed display name. The user moves forward and then back; the answer is still present because inactive field sets remain mounted.
 - In the [RotatingForm capture](/explanation/forms/rotating-form/), watch the typed profile input. The user switches away and then returns; the body has been recreated from its initial configuration because rotation is destructive.
 

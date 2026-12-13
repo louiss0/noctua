@@ -1,6 +1,7 @@
 import 'package:nocterm/nocterm.dart';
 
 import 'form_controller.dart';
+import 'form_overflow.dart';
 import 'form_scope.dart';
 
 /// Base contract for a state-owning form field component.
@@ -55,6 +56,7 @@ abstract class FormFieldState<T extends StatefulFormField> extends State<T> {
   FormController? _controller;
   int? _token;
   int? _fieldSetIndex;
+  final _overflowRegistration = FormOverflowParticipantRegistration();
 
   /// Exposes the current answer value for form aggregation.
   ///
@@ -197,6 +199,7 @@ abstract class FormFieldState<T extends StatefulFormField> extends State<T> {
       _primeAnswerBaseline();
       controller.addListener(_handleControllerChange);
     }
+    _syncOverflowRegistration();
   }
 
   @override
@@ -206,6 +209,7 @@ abstract class FormFieldState<T extends StatefulFormField> extends State<T> {
   }
 
   void _unregister() {
+    _overflowRegistration.unregister();
     final controller = _controller;
     final token = _token;
     if (controller != null && token != null) {
@@ -216,9 +220,22 @@ abstract class FormFieldState<T extends StatefulFormField> extends State<T> {
     _token = null;
   }
 
+  void _syncOverflowRegistration() {
+    _overflowRegistration.sync(
+      context: context,
+      token: _token,
+      elementActive: () => _elementActive,
+      focused: () => isFocused,
+    );
+  }
+
   void _handleControllerChange() {
     if (mounted && _elementActive) {
       setState(() {});
+      final token = _token;
+      if (token != null && isFocused) {
+        _overflowRegistration.reveal();
+      }
     }
   }
 }

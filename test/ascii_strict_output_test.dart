@@ -229,7 +229,7 @@ void main() {
     test('representative no-scope output remains Unicode compatibility mode and remains operable', () async {
       await testNocterm(
         'integration no-scope unicode compatibility',
-        size: const Size(80, 32),
+        size: const Size(80, 36),
         (tester) async {
           Map<String, Object?>? submitted;
           await tester.pumpComponent(

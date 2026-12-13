@@ -11,6 +11,7 @@ import '../core/form_controller.dart';
 import '../core/form_interaction.dart';
 import '../core/form_help_hint.dart';
 import '../core/form_layout.dart';
+import '../core/form_overflow.dart';
 import '../core/form_field.dart';
 import '../core/form_scope.dart';
 import 'field_set.dart';
@@ -257,6 +258,8 @@ class RotatingForm extends StatefulComponent {
 class _RotatingFormState extends State<RotatingForm> {
   late final FormController _controller =
       component.controller ?? FormController();
+  late final FormOverflowScrollCoordinator _overflowCoordinator =
+      FormOverflowScrollCoordinator();
 
   late int _activeIndex;
   late final List<String> _names;
@@ -290,6 +293,7 @@ class _RotatingFormState extends State<RotatingForm> {
   @override
   void dispose() {
     _controller.removeListener(_handleControllerChange);
+    _overflowCoordinator.dispose();
     super.dispose();
   }
 
@@ -374,6 +378,7 @@ class _RotatingFormState extends State<RotatingForm> {
       activeName: _names[target],
     );
     _controller.setActiveFieldSet(target, _names[target]);
+    _overflowCoordinator.resetScroll();
     setState(() {
       _activeIndex = target;
       _focusFirstFieldPending = true;
@@ -448,40 +453,43 @@ class _RotatingFormState extends State<RotatingForm> {
             activeFieldSetIndex: _activeIndex,
           ),
           navigateStructural: _navigateStructural,
-          child: FormInteractionShell(
-            controller: _controller,
-            navigationChord: component.navigationChord,
-            vimNavigation: component.vimNavigation,
-            leadingHelpSections: component.leadingHelpSections,
-            trailingHelpSections: component.trailingHelpSections,
-            fieldHelpHints: component.fieldHelpHints,
-            child: Focusable(
-              focused: true,
-              onKeyEvent: _handleRootKey,
-              child: LayoutBuilder(
-                // The key forces a full remount of the shell and body on every
-                // committed switch, so outgoing field state is destroyed and all
-                // participants re-register in visual order.
-                key: ValueKey(_activeIndex),
-                builder: (context, constraints) {
-                  final theme = TuiTheme.of(context);
-                  final fieldSet = _activeSet;
-                  final width = fieldSet.width ?? component.width;
-                  final boundedHeight = constraints.maxHeight.isFinite;
-                  final formWidth = width.resolve(constraints.maxWidth);
-                  return Align(
-                    alignment: Alignment.topCenter,
-                    child: SizedBox(
-                      width: formWidth,
-                      height: boundedHeight ? constraints.maxHeight : null,
-                      child: _buildStructure(
-                        theme,
-                        fieldSet,
-                        boundedHeight: boundedHeight,
+          child: FormOverflowScope(
+            coordinator: _overflowCoordinator,
+            child: FormInteractionShell(
+              controller: _controller,
+              navigationChord: component.navigationChord,
+              vimNavigation: component.vimNavigation,
+              leadingHelpSections: component.leadingHelpSections,
+              trailingHelpSections: component.trailingHelpSections,
+              fieldHelpHints: component.fieldHelpHints,
+              child: Focusable(
+                focused: true,
+                onKeyEvent: _handleRootKey,
+                child: LayoutBuilder(
+                  // The key forces a full remount of the shell and body on every
+                  // committed switch, so outgoing field state is destroyed and all
+                  // participants re-register in visual order.
+                  key: ValueKey(_activeIndex),
+                  builder: (context, constraints) {
+                    final theme = TuiTheme.of(context);
+                    final fieldSet = _activeSet;
+                    final width = fieldSet.width ?? component.width;
+                    final boundedHeight = constraints.maxHeight.isFinite;
+                    final formWidth = width.resolve(constraints.maxWidth);
+                    return Align(
+                      alignment: Alignment.topCenter,
+                      child: SizedBox(
+                        width: formWidth,
+                        height: boundedHeight ? constraints.maxHeight : null,
+                        child: _buildStructure(
+                          theme,
+                          fieldSet,
+                          boundedHeight: boundedHeight,
+                        ),
                       ),
-                    ),
-                  );
-                },
+                    );
+                  },
+                ),
               ),
             ),
           ),
@@ -570,17 +578,21 @@ class _RotatingFormState extends State<RotatingForm> {
     return body;
   }
 
-  /// The body area matches [SingleForm]'s layout contract: children sit in
-  /// a bounded [Column] with no internal scrolling, so flex children such
-  /// as [Spacer] or [Expanded] behave exactly as they do in a single form.
-  /// Content taller than the shell is the host layout's responsibility to
-  /// scroll or clip.
-  Component _bodyArea(
-    FieldSet fieldSet,
-    bool boundedHeight, {
-    EdgeInsets padding = EdgeInsets.zero,
-  }) {
-    final content = Padding(padding: padding, child: _body(fieldSet));
+  /// The body area uses the shared overflowing-body arrangement. Fitting
+  /// bodies retain the ordinary bounded-column layout; overflowing bodies
+  /// are clipped by the internal scrollable body region.
+  Component _bodyArea(FieldSet fieldSet, bool boundedHeight) {
+    final layout = fieldSet.layout ?? component.layout;
+    final content = FormOverflowBody(
+      coordinator: _overflowCoordinator,
+      pinnedTrailingExtent: fieldSet.ownsSubmitAction
+          ? 0
+          : shellSubmitActionRowHeight + layout.padding.bottom,
+      hasDirectVerticalFlex: formChildrenHaveDirectVerticalFlex(
+        fieldSet.children,
+      ),
+      child: _body(fieldSet),
+    );
     if (!boundedHeight) {
       return content;
     }

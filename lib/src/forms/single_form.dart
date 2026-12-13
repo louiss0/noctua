@@ -8,6 +8,7 @@ import '../core/form_field.dart';
 import '../core/form_help_hint.dart';
 import '../core/form_interaction.dart';
 import '../core/form_layout.dart';
+import '../core/form_overflow.dart';
 import '../core/form_scope.dart';
 
 /// The horizontal extent of a [SingleForm] within the available width.
@@ -41,6 +42,13 @@ enum SingleFormStructureTheme {
 /// label-keyed map when the user activates Submit. It has no field set model
 /// and no validation gate: the consuming application decides what the
 /// emitted values mean and what happens next.
+///
+/// Continuity means one shared mounted editing session, focus traversal,
+/// ownership boundary, and submission context; it does not promise
+/// simultaneous visibility of every child. When the ordinary inline body is
+/// an overflowing body, the form automatically clips it in a scrollable body
+/// region with focus-following scroll and keeps the shell-provided Submit in
+/// a pinned submit region.
 ///
 /// ### Basic usage
 ///
@@ -180,11 +188,19 @@ class _SingleFormState extends State<SingleForm> {
 
   late final FormController _controller =
       component.controller ?? FormController();
+  late final FormOverflowScrollCoordinator _overflowCoordinator =
+      FormOverflowScrollCoordinator();
 
   @override
   void initState() {
     super.initState();
     validateUniqueFormFieldLabels(component.children);
+  }
+
+  @override
+  void dispose() {
+    _overflowCoordinator.dispose();
+    super.dispose();
   }
 
   void _submit() {
@@ -264,10 +280,19 @@ class _SingleFormState extends State<SingleForm> {
   }
 
   Component _bodyArea(bool boundedHeight, {Component? trailing}) {
-    final content = FormBodyLayout(
-      layout: component.layout,
-      children: component.children,
-      trailing: trailing,
+    final content = FormOverflowBody(
+      coordinator: _overflowCoordinator,
+      pinnedTrailingExtent: trailing == null
+          ? 0
+          : shellSubmitActionRowHeight + component.layout.padding.bottom,
+      hasDirectVerticalFlex: formChildrenHaveDirectVerticalFlex(
+        component.children,
+      ),
+      child: FormBodyLayout(
+        layout: component.layout,
+        children: component.children,
+        trailing: trailing,
+      ),
     );
     if (!boundedHeight) {
       return content;
@@ -521,33 +546,36 @@ class _SingleFormState extends State<SingleForm> {
           describe: () =>
               const FormStructureDescription(kind: FormStructureKind.single),
           navigateStructural: (_) => false,
-          child: FormInteractionShell(
-            controller: _controller,
-            navigationChord: component.navigationChord,
-            vimNavigation: component.vimNavigation,
-            leadingHelpSections: component.leadingHelpSections,
-            trailingHelpSections: component.trailingHelpSections,
-            fieldHelpHints: component.fieldHelpHints,
-            child: Focusable(
-              focused: true,
-              onKeyEvent: _handleRootKey,
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final theme = TuiTheme.of(context);
-                  final ascii = AsciiChrome.maybeOf(context);
-                  final boundedHeight = constraints.maxHeight.isFinite;
-                  final formWidth = component.width.resolve(
-                    constraints.maxWidth,
-                  );
-                  return Align(
-                    alignment: Alignment.topCenter,
-                    child: SizedBox(
-                      width: formWidth,
-                      height: boundedHeight ? constraints.maxHeight : null,
-                      child: _buildStructure(theme, boundedHeight, ascii),
-                    ),
-                  );
-                },
+          child: FormOverflowScope(
+            coordinator: _overflowCoordinator,
+            child: FormInteractionShell(
+              controller: _controller,
+              navigationChord: component.navigationChord,
+              vimNavigation: component.vimNavigation,
+              leadingHelpSections: component.leadingHelpSections,
+              trailingHelpSections: component.trailingHelpSections,
+              fieldHelpHints: component.fieldHelpHints,
+              child: Focusable(
+                focused: true,
+                onKeyEvent: _handleRootKey,
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final theme = TuiTheme.of(context);
+                    final ascii = AsciiChrome.maybeOf(context);
+                    final boundedHeight = constraints.maxHeight.isFinite;
+                    final formWidth = component.width.resolve(
+                      constraints.maxWidth,
+                    );
+                    return Align(
+                      alignment: Alignment.topCenter,
+                      child: SizedBox(
+                        width: formWidth,
+                        height: boundedHeight ? constraints.maxHeight : null,
+                        child: _buildStructure(theme, boundedHeight, ascii),
+                      ),
+                    );
+                  },
+                ),
               ),
             ),
           ),

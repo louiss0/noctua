@@ -103,6 +103,18 @@ Application-owned validation feedback that updates after a submit-initiated fail
 **Form layout**:
 The arrangement of body padding, whole-body alignment, automatic child spacing, and action alignment shared by form structures. Form layout carries no color choices.
 
+**Overflowing body**:
+A form body whose natural height exceeds the height available inside its form structure.
+
+**Scrollable body region**:
+The portion of a form structure that clips an overflowing body and allows vertical movement through it.
+
+**Pinned submit region**:
+A structure-owned bottom action area that keeps the shell-provided submit action outside the scrollable body region.
+
+**Focus-following scroll**:
+The minimal automatic adjustment of a scrollable body region that keeps the focused field or action visible.
+
 **Ambient color theme**:
 The terminal-wide color palette (`TuiThemeData`) supplied by the consuming application. Structural themes reference its semantic color roles but carry no palette of their own. A field set may apply an ambient color theme to its active body only; the surrounding form shell always uses the outer ambient theme.
 

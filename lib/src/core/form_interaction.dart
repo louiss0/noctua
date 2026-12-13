@@ -2,6 +2,7 @@ import 'package:nocterm/nocterm.dart';
 
 import '../ascii/ascii_chrome.dart';
 import 'form_controller.dart';
+import 'form_overflow.dart';
 
 /// A keyboard chord used to activate a form interaction mode.
 final class FormKeyChord {
@@ -267,6 +268,7 @@ class _FormInteractionShellState extends State<FormInteractionShell> {
     }
 
     final structure = FormStructureScope.maybeOf(context);
+    final overflowCoordinator = FormOverflowScope.maybeOf(context)?.coordinator;
     final key = event.logicalKey;
     if (key == LogicalKey.arrowLeft ||
         (component.vimNavigation && key == LogicalKey.keyH)) {
@@ -276,6 +278,22 @@ class _FormInteractionShellState extends State<FormInteractionShell> {
     if (key == LogicalKey.arrowRight ||
         (component.vimNavigation && key == LogicalKey.keyL)) {
       structure?.navigateStructural(1);
+      return true;
+    }
+    if (key == LogicalKey.pageUp) {
+      overflowCoordinator?.pageUp();
+      return true;
+    }
+    if (key == LogicalKey.pageDown) {
+      overflowCoordinator?.pageDown();
+      return true;
+    }
+    if (key == LogicalKey.home) {
+      overflowCoordinator?.scrollToStart();
+      return true;
+    }
+    if (key == LogicalKey.end) {
+      overflowCoordinator?.scrollToEnd();
       return true;
     }
     if (key == LogicalKey.arrowUp ||

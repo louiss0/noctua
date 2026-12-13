@@ -42,8 +42,9 @@ Future<void> main(List<String> args) async {
 ///
 /// The same field lists are used in both modes so the single and paginated
 /// demonstrations ask exactly the same questions with exactly the same
-/// labels. Decorative copy stays outside the form kit; terminal clipping or
-/// scrolling remains the host layout's responsibility.
+/// labels. Decorative copy stays outside the form kit. Single forms scroll
+/// their own overflowing bodies; oversized paginated content remains the host
+/// layout's responsibility.
 Component buildQuestionnaireForm({
   required String mode,
   required void Function(Map<String, Object?> values) onSubmit,

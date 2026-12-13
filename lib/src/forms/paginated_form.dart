@@ -970,10 +970,10 @@ class _PaginatedFormState extends State<PaginatedForm> {
     return Expanded(child: content);
   }
 
-  /// Field set bodies use the same bounded-column contract as
-  /// [SingleForm]: no internal scrolling, so flex children such as
-  /// [Spacer] or [Expanded] lay out exactly as they would in a single
-  /// form, and oversized content is the host layout's responsibility.
+  /// Paginated field set bodies remain bounded columns with no internal
+  /// scrolling, so flex children such as [Spacer] or [Expanded] lay out as
+  /// bounded flex content and oversized content is the host layout's
+  /// responsibility.
   ///
   /// When the Step Rail shell treatment is active the field-set column gains a
   /// vertical progress rail on its leading edge. The rail is visual chrome

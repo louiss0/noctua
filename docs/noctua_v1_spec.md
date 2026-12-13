@@ -75,7 +75,7 @@ It provides:
 - focus traversal through the visible fields and actions;
 - one Submit action by default.
 
-A single form has no page model and no built-in validation gate. If its content is larger than the terminal, the host layout is responsible for scrolling or clipping.
+A single form has no page model and no built-in validation gate. Its continuity means one shared mounted editing session, focus traversal, ownership boundary, and submission context rather than simultaneous visibility of every child. When the ordinary inline body fits, the existing arrangement is unchanged. When it becomes an overflowing body, the form automatically provides a scrollable body region with a persistent vertical scrollbar, focus-following scroll, mouse-wheel scrolling, navigation-mode PageUp/PageDown/Home/End scrolling, and a bottom pinned submit region for the shell-provided Submit action. There is no consuming-application opt-out.
 
 ## 6. Paginated form
 
@@ -95,7 +95,7 @@ All pages remain mounted so component state survives page changes. Inactive page
 
 A submission from the final page includes values from all pages, including pages the user never visited. Components supply their initial or default values in that case.
 
-Page bodies lay out exactly like single-form bodies: a bounded column with no internal scrolling, so flex children such as `Spacer` or `Expanded` behave identically and oversized content is the host layout's responsibility to scroll or clip.
+Page bodies remain bounded columns with no internal scrolling, so flex children such as `Spacer` or `Expanded` behave as bounded flex content and oversized paginated content is the host layout's responsibility to scroll or clip.
 
 ## 7. Rotating form
 
@@ -115,7 +115,7 @@ Each field set may override the rotating-level defaults for `submitLabel`, `stru
 
 A field set's optional `TuiThemeData` wraps only that field set's active body — fields, presentation children, and Submit. The navigation shell always resolves colors from the outer ambient theme. As recorded in ADR-0002, per-field-set ambient color overrides apply to active bodies in both paginated and rotating forms; `SingleForm` remains color-blind.
 
-Field set bodies lay out exactly like single-form bodies: a bounded column with no internal scrolling, so flex children such as `Spacer` or `Expanded` behave identically and oversized content is the host layout's responsibility to scroll or clip.
+Rotating field set bodies use the same automatic overflowing-body arrangement as single forms. A committed switch mounts the incoming field set at the top of its scrollable body region. A field set with `ownsSubmitAction` keeps that custom action inside scrollable content; the pinned-submit guarantee applies only to shell-provided Submit actions.
 
 Submit emits a rotating-form submission identifying the source field set through `formName` and `formIndex` alongside the active form's label-keyed values, fixed at activation. `onFormChanged` is notification-only and fires only after an actual committed transition, never for the initial form. There is no public rotating controller and no imperative rotation API; consuming applications choose only `initialIndex`.
 

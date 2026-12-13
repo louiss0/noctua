@@ -1,5 +1,6 @@
 ## Unreleased
 
+- Add automatic overflow scrolling to `SingleForm` and `RotatingForm`: overflowing bodies use a scrollable body region with a persistent scrollbar, focus-following scroll, mouse-wheel and navigation-mode scrolling keys, and a pinned shell-provided Submit region. `PaginatedForm` is unchanged, and `SingleForm` continuity no longer means simultaneous visibility of every child.
 - Rename the package from `vesper` to `noctua`: imports become `package:noctua/noctua.dart` and `package:noctua/themes.dart`.
 - Add `FormSubmitScope` and `FormSubmitAction` so body content — such as a review screen — can host the form's real submit button. `FieldSet.ownsSubmitAction` suppresses the shell's own submit while that set is active; `FormReview.fieldSetEditing` groups live answers by field set with per-set Edit actions that jump back to that set, and `FormReview.submitLabel` renders a `FormSubmitAction` inside the review body.
 - Reorganize examples by form type: one runnable file per practical form — five `SingleForm`, four `PaginatedForm`, and three `RotatingForm` examples.
