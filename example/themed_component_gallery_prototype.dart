@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:nocterm/nocterm.dart';
+import 'package:noctua/noctua.dart' show YesNo;
 
 void main() async {
   await runApp(
@@ -145,8 +146,8 @@ class _ThemedComponentGalleryPrototypeState
   int _multiIndex = 0;
   bool _standalone = false;
   bool _switchValue = false;
-  String? _confirm;
-  int _confirmHighlight = 0;
+  YesNo? _confirm;
+  YesNo _confirmHighlight = YesNo.yes;
 
   final _integer = TextEditingController(text: '3');
   final _decimal = TextEditingController(text: '0.3');
@@ -1229,9 +1230,9 @@ class _ThemedComponentGalleryPrototypeState
 
   Component _confirmControl(TuiThemeData theme) {
     final focused = _isFocused('confirm');
-    Component confirmText(int index, String word) {
-      final highlighted = focused && _confirmHighlight == index;
-      final selected = _confirm == word;
+    Component confirmText(YesNo answer, String word) {
+      final highlighted = focused && _confirmHighlight == answer;
+      final selected = _confirm == answer;
       return Text(
         ' ${highlighted ? '>' : ' '}${selected ? '●' : '○'} $word ',
         style: TextStyle(
@@ -1252,21 +1253,21 @@ class _ThemedComponentGalleryPrototypeState
             event.logicalKey == LogicalKey.arrowRight) {
           setState(
             () => _confirmHighlight = event.logicalKey == LogicalKey.arrowRight
-                ? 1
-                : 0,
+                ? YesNo.no
+                : YesNo.yes,
           );
           return true;
         }
         if (event.logicalKey == LogicalKey.keyY) {
-          setState(() => _confirm = 'Yes');
+          setState(() => _confirm = YesNo.yes);
           return true;
         }
         if (event.logicalKey == LogicalKey.keyN) {
-          setState(() => _confirm = 'No');
+          setState(() => _confirm = YesNo.no);
           return true;
         }
         if (_activation(event)) {
-          setState(() => _confirm = _confirmHighlight == 0 ? 'Yes' : 'No');
+          setState(() => _confirm = _confirmHighlight);
           return true;
         }
         if (_clearKey(event)) {
@@ -1278,7 +1279,12 @@ class _ThemedComponentGalleryPrototypeState
       child: _panel(
         theme,
         'confirm',
-        Row(children: [confirmText(0, 'Yes'), confirmText(1, 'No')]),
+        Row(
+          children: [
+            confirmText(YesNo.yes, 'Yes'),
+            confirmText(YesNo.no, 'No'),
+          ],
+        ),
         width: 24,
       ),
     );

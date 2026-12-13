@@ -82,15 +82,15 @@ void main() {
 
         await tester.sendArrowRight();
         expect(state.value, isNull);
-        expect(state.highlightedIndex, 1);
+        expect(state.highlighted, YesNo.no);
         await tester.sendEnter();
-        expect(state.value, 'No');
+        expect(state.value, YesNo.no);
 
         await tester.sendArrowLeft();
-        expect(state.value, 'No');
-        expect(state.highlightedIndex, 0);
+        expect(state.value, YesNo.no);
+        expect(state.highlighted, YesNo.yes);
         await tester.sendKey(LogicalKey.space);
-        expect(state.value, 'Yes');
+        expect(state.value, YesNo.yes);
 
         await sendCtrlU(tester);
         expect(state.value, isNull);
@@ -103,9 +103,9 @@ void main() {
 
         final state = tester.findState<ConfirmFieldState>();
         await tester.sendKey(LogicalKey.keyY);
-        expect(state.value, 'Yes');
+        expect(state.value, YesNo.yes);
         await tester.sendKey(LogicalKey.keyN);
-        expect(state.value, 'No');
+        expect(state.value, YesNo.no);
       });
     });
 
@@ -124,8 +124,8 @@ void main() {
       });
     });
 
-    test('emits configured words rather than booleans', () async {
-      await testNocterm('confirm emits configured words', (tester) async {
+    test('emits enum answers rather than booleans or display words', () async {
+      await testNocterm('confirm emits enum answers', (tester) async {
         Map<String, Object?>? submitted;
         await tester.pumpComponent(
           SingleForm(
@@ -146,15 +146,15 @@ void main() {
         expect(tester.terminalState.containsText('hold back'), isTrue);
 
         await tester.sendEnter();
-        expect(state.value, 'ship it');
-        expect(state.readValue(), 'ship it');
+        expect(state.value, YesNo.yes);
+        expect(state.readValue(), YesNo.yes);
         await tester.sendArrowRight();
         await tester.sendEnter();
-        expect(state.value, 'hold back');
+        expect(state.value, YesNo.no);
 
         await tester.sendTab();
         await tester.sendEnter();
-        expect(submitted, {'deployment decision': 'hold back'});
+        expect(submitted, {'deployment decision': YesNo.no});
       });
     });
 
@@ -174,11 +174,11 @@ void main() {
           await tester.sendKeyEvent(
             const KeyboardEvent(logicalKey: LogicalKey.keyR, character: 'r'),
           );
-          expect(state.value, 'reject');
+          expect(state.value, YesNo.no);
           await tester.sendKeyEvent(
             const KeyboardEvent(logicalKey: LogicalKey.keyA, character: 'a'),
           );
-          expect(state.value, 'approve');
+          expect(state.value, YesNo.yes);
         });
       },
     );
@@ -199,11 +199,37 @@ void main() {
           await tester.sendKeyEvent(
             const KeyboardEvent(logicalKey: LogicalKey.keyR, character: 'r'),
           );
-          expect(state.value, 'reject');
-          expect(state.highlightedIndex, 1);
+          expect(state.value, YesNo.no);
+          expect(state.highlighted, YesNo.no);
 
           await tester.sendEnter();
-          expect(state.value, 'reject');
+          expect(state.value, YesNo.no);
+        });
+      },
+    );
+
+    test(
+      'non-BMP first letters use whole runes for shortcut availability',
+      () async {
+        await testNocterm('confirm non-BMP shortcuts', (tester) async {
+          await tester.pumpComponent(
+            ConfirmField(
+              label: 'launch',
+              affirmativeWord: '🚀 launch',
+              negativeWord: '🚂 hold',
+            ),
+          );
+
+          final state = tester.findState<ConfirmFieldState>();
+          expect(
+            state.keyHelp.map((help) => help.key),
+            contains('Distinct first letters'),
+          );
+
+          await tester.sendKeyEvent(
+            const KeyboardEvent(logicalKey: LogicalKey.keyL, character: '🚀'),
+          );
+          expect(state.value, YesNo.yes);
         });
       },
     );
@@ -244,7 +270,7 @@ void main() {
         await tester.sendKeyEvent(
           const KeyboardEvent(logicalKey: LogicalKey.keyU, character: 'u'),
         );
-        expect(state.value, 'undo');
+        expect(state.value, YesNo.yes);
 
         await tester.sendKeyEvent(
           const KeyboardEvent(
@@ -256,7 +282,7 @@ void main() {
       });
     });
 
-    test('blank, duplicate, or unknown configured words are invalid', () {
+    test('blank or duplicate configured words are invalid', () {
       expect(
         () => ConfirmField(label: 'broken', affirmativeWord: ''),
         throwsArgumentError,
@@ -273,22 +299,18 @@ void main() {
         ),
         throwsArgumentError,
       );
-      expect(
-        () => ConfirmField(label: 'broken', initialValue: 'unknown'),
-        throwsArgumentError,
-      );
     });
 
     test('initial value seeds without controlling later edits', () async {
       await testNocterm('confirm initial', (tester) async {
         await tester.pumpComponent(
-          ConfirmField(label: 'confirm', initialValue: 'Yes'),
+          ConfirmField(label: 'confirm', initialValue: YesNo.yes),
         );
 
         final state = tester.findState<ConfirmFieldState>();
-        expect(state.value, 'Yes');
+        expect(state.value, YesNo.yes);
         await tester.sendKey(LogicalKey.keyN);
-        expect(state.value, 'No');
+        expect(state.value, YesNo.no);
       });
     });
   });
@@ -302,7 +324,7 @@ void main() {
           children: [
             const CheckboxField(label: 'subscribe'),
             const SwitchField(label: 'enabled', initialValue: true),
-            ConfirmField(label: 'confirm', initialValue: 'No'),
+            ConfirmField(label: 'confirm', initialValue: YesNo.no),
           ],
         ),
       );
@@ -315,7 +337,11 @@ void main() {
       await tester.sendTab();
       await tester.sendEnter();
 
-      expect(submitted, {'subscribe': true, 'enabled': true, 'confirm': 'No'});
+      expect(submitted, {
+        'subscribe': true,
+        'enabled': true,
+        'confirm': YesNo.no,
+      });
     });
   });
 }

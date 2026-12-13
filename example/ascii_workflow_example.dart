@@ -97,7 +97,7 @@ NoctermApp buildAsciiWorkflowExample({
                   initialValue: 'ada@example.com',
                   width: 30,
                 ),
-                ConfirmField(label: 'send receipt', initialValue: 'Yes'),
+                ConfirmField(label: 'send receipt', initialValue: YesNo.yes),
               ],
             ),
             FieldSet(

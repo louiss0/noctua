@@ -16,6 +16,9 @@ The way a field component turns user interaction into its current answer: the co
 The field-component responsibility for constraining input alphabet, grammar, completeness state, and answer shape so structurally malformed input cannot become a submission value. It is not validation: requiredness and domain acceptability remain consuming-application responsibilities.
 _Avoid_: input validation, auto-correction
 
+**Confirmation answer**:
+A nullable binary decision whose affirmative and negative answers are canonical domain values independent of their visible wording. The unanswered state is distinct from either explicit answer.
+
 **Text suggestion**:
 An application-supplied free-text hint for an exact-text field. It is assistance rather than a choice constraint; the user may ignore it and submit unmatched text.
 _Avoid_: autocomplete constraint, closed completion

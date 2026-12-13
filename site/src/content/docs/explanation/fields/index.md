@@ -29,7 +29,7 @@ Forms still emit one label-keyed `Map<String, Object?>`. The runtime type of eac
 ### Boolean
 
 - [CheckboxField](/explanation/fields/boolean/checkbox-field/) and [SwitchField](/explanation/fields/boolean/switch-field/) are strict `bool` controls.
-- [ConfirmField](/explanation/fields/boolean/confirm-field/) emits one of two configured words or `null`, so “not answered” remains distinct from either explicit response.
+- [ConfirmField](/explanation/fields/boolean/confirm-field/) emits a canonical yes/no decision (`YesNo?`), so “not answered” remains distinct from either explicit response.
 
 ### Choice
 

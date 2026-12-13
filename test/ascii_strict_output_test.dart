@@ -80,7 +80,7 @@ void main() {
                         width: 18,
                       ),
                       const CheckboxField(label: 'enabled', initialValue: true),
-                      ConfirmField(label: 'confirm', initialValue: 'Yes'),
+                      ConfirmField(label: 'confirm', initialValue: YesNo.yes),
                       Select<String>(
                         label: 'contact',
                         horizontal: true,
@@ -245,7 +245,7 @@ void main() {
                   options: _strictContactOptions,
                   initialValue: 'email',
                 ),
-                ConfirmField(label: 'confirm', initialValue: 'Yes'),
+                ConfirmField(label: 'confirm', initialValue: YesNo.yes),
                 const PasswordInput(label: 'password', initialValue: 'secret'),
                 FormReview.fixed(
                   sensitiveLabels: const {'fixed secret'},
@@ -277,7 +277,7 @@ void main() {
           expect(submitted, {
             'name': 'Adax',
             'contact': 'phone',
-            'confirm': 'No',
+            'confirm': YesNo.no,
             'password': 'secret2',
           });
         },

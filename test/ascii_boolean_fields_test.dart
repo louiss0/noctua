@@ -89,7 +89,7 @@ void main() {
             children: [
               const CheckboxField(label: 'subscribe'),
               const SwitchField(label: 'enabled'),
-              ConfirmField(label: 'confirm', initialValue: 'Yes'),
+              ConfirmField(label: 'confirm', initialValue: YesNo.yes),
             ],
           ),
         );
@@ -136,7 +136,7 @@ void main() {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const CheckboxField(label: 'subscribe', initialValue: true),
-                  ConfirmField(label: 'confirm', initialValue: 'No'),
+                  ConfirmField(label: 'confirm', initialValue: YesNo.no),
                 ],
               ),
             ),
@@ -173,7 +173,7 @@ void main() {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const CheckboxField(label: 'subscribe', initialValue: true),
-                    ConfirmField(label: 'confirm', initialValue: 'Yes'),
+                    ConfirmField(label: 'confirm', initialValue: YesNo.yes),
                   ],
                 ),
               ),
@@ -236,7 +236,7 @@ void main() {
                 children: [
                   const CheckboxField(label: 'subscribe'),
                   const SwitchField(label: 'enabled', initialValue: true),
-                  ConfirmField(label: 'confirm', initialValue: 'No'),
+                  ConfirmField(label: 'confirm', initialValue: YesNo.no),
                 ],
               ),
             ),
@@ -251,7 +251,7 @@ void main() {
           expect(submitted, {
             'subscribe': true,
             'enabled': true,
-            'confirm': 'No',
+            'confirm': YesNo.no,
           });
         });
       },
@@ -302,7 +302,7 @@ void main() {
           await tester.sendArrowRight();
           expect(state.value, isNull);
           await tester.sendEnter();
-          expect(state.value, 'No');
+          expect(state.value, YesNo.no);
           expect(tester.terminalState.getText(), contains('[x] No [ON]'));
         });
       },
@@ -335,7 +335,7 @@ void main() {
           expect(movedTunerX, greaterThan(initialTunerX));
 
           await tester.sendEnter();
-          expect(state.value, 'No');
+          expect(state.value, YesNo.no);
           expect(tester.terminalState.getText(), contains('(*) No'));
         });
       },
@@ -426,15 +426,15 @@ void main() {
       expect(state.value, isNull);
 
       await tester.sendArrowRight();
-      expect(state.highlightedIndex, 1);
+      expect(state.highlighted, YesNo.no);
       expect(state.value, isNull);
       await tester.sendEnter();
-      expect(state.value, 'No');
+      expect(state.value, YesNo.no);
 
       await tester.sendKey(LogicalKey.keyY);
-      expect(state.value, 'Yes');
+      expect(state.value, YesNo.yes);
       await tester.sendKey(LogicalKey.keyN);
-      expect(state.value, 'No');
+      expect(state.value, YesNo.no);
       await _sendCtrlU(tester);
       expect(state.value, isNull);
     });
