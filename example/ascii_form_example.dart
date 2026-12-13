@@ -85,7 +85,7 @@ NoctermApp buildAsciiFormExample({
               placeholder: 'Ada Lovelace',
               width: 28,
             ),
-            RadioList<String>(
+            Select<String>(
               label: 'contact channel',
               initialValue: 'email',
               horizontal: true,

@@ -40,7 +40,7 @@ class _Example extends StatelessComponent {
             name: 'Workspace',
             children: [
               const TextInput(label: 'team name', width: 32),
-              RadioList<String>(
+              Select<String>(
                 label: 'team size',
                 options: const [
                   ChoiceOption(value: '1-5', label: '1–5'),
@@ -52,9 +52,9 @@ class _Example extends StatelessComponent {
           ),
           FieldSet(
             name: 'Consent',
-            children: const [
-              CheckboxField(label: 'accept terms of service'),
-              YesNoField(label: 'share anonymous usage data'),
+            children: [
+              const CheckboxField(label: 'accept terms of service'),
+              ConfirmField(label: 'share anonymous usage data'),
             ],
           ),
           FieldSet(

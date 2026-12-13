@@ -122,7 +122,7 @@ NoctermApp buildRotatingFormExample({
                 structureTheme: RotatingFormStructureTheme.inverseBands,
                 width: RotatingFormWidth.compact,
                 children: [
-                  RadioList<String>(
+                  Select<String>(
                     label: 'accent',
                     initialValue: 'auto',
                     options: [
@@ -131,7 +131,7 @@ NoctermApp buildRotatingFormExample({
                       ChoiceOption(value: 'light', label: 'Always light'),
                     ],
                   ),
-                  const YesNoField(label: 'weekly digest'),
+                  ConfirmField(label: 'weekly digest'),
                 ],
               ),
               FieldSet(

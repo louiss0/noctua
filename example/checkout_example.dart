@@ -51,7 +51,7 @@ class _ExampleState extends State<_Example> {
               const TextInput(label: 'full name', width: 36),
               const TextInput(label: 'street address', width: 42),
               const TextInput(label: 'city', width: 24),
-              RadioList<String>(
+              Select<String>(
                 label: 'speed',
                 options: const [
                   ChoiceOption(value: 'standard', label: 'Standard'),
@@ -63,7 +63,7 @@ class _ExampleState extends State<_Example> {
           FieldSet(
             name: 'Payment',
             children: [
-              RadioList<String>(
+              Select<String>(
                 label: 'payment method',
                 options: const [
                   ChoiceOption(value: 'card', label: 'Card'),

@@ -73,7 +73,7 @@ NoctermApp buildAsciiWorkflowExample({
             onSubmit?.call(values);
             submit(values);
           },
-          fieldSets: const [
+          fieldSets: [
             FieldSet(
               name: 'Profile',
               children: [
@@ -97,7 +97,7 @@ NoctermApp buildAsciiWorkflowExample({
                   initialValue: 'ada@example.com',
                   width: 30,
                 ),
-                YesNoField(label: 'send receipt', initialValue: true),
+                ConfirmField(label: 'send receipt', initialValue: 'Yes'),
               ],
             ),
             FieldSet(

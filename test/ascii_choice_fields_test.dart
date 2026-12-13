@@ -30,7 +30,7 @@ void main() {
         await tester.pumpComponent(
           AsciiThemeScope(
             profile: AsciiThemePresets.classicPlus,
-            child: RadioList<String>(
+            child: Select<String>(
               label: 'contact',
               options: asciiContactOptions,
               initialValue: 'email',
@@ -46,30 +46,27 @@ void main() {
       });
     });
 
-    test(
-      'star console routes checkbox-group markers through the skin',
-      () async {
-        await testNocterm('ascii checkbox group star console', (tester) async {
-          await tester.pumpComponent(
-            AsciiThemeScope(
-              profile: AsciiThemePresets.starConsole,
-              child: CheckboxGroup<String>(
-                label: 'contact',
-                options: asciiContactOptions,
-                initialValues: const ['email'],
-              ),
+    test('star console routes multi-select markers through the skin', () async {
+      await testNocterm('ascii multi-select star console', (tester) async {
+        await tester.pumpComponent(
+          AsciiThemeScope(
+            profile: AsciiThemePresets.starConsole,
+            child: MultiSelect<String>(
+              label: 'contact',
+              options: asciiContactOptions,
+              initialValues: const ['email'],
             ),
-          );
+          ),
+        );
 
-          expect(tester.terminalState.containsText('[*] Email'), isTrue);
-          expect(tester.terminalState.containsText('[x] Email'), isFalse);
-          expect(tester.terminalState.containsText('[ ] Phone'), isTrue);
-          final frameLine = tester.terminalState.getTextAt(0, 2, length: 40)!;
-          expect(frameLine, startsWith('*'));
-          expect(frameLine, contains('='));
-        });
-      },
-    );
+        expect(tester.terminalState.containsText('[*] Email'), isTrue);
+        expect(tester.terminalState.containsText('[x] Email'), isFalse);
+        expect(tester.terminalState.containsText('[ ] Phone'), isTrue);
+        final frameLine = tester.terminalState.getTextAt(0, 2, length: 40)!;
+        expect(frameLine, startsWith('*'));
+        expect(frameLine, contains('='));
+      });
+    });
   });
 
   group('Radio Dial', () {
@@ -78,7 +75,7 @@ void main() {
         await tester.pumpComponent(
           AsciiThemeScope(
             profile: AsciiThemePresets.radioDial,
-            child: RadioList<String>(
+            child: Select<String>(
               label: 'contact',
               options: asciiContactOptions,
               initialValue: 'email',
@@ -94,7 +91,7 @@ void main() {
         final firstTunerX = line(4).indexOf('^');
         expect(firstTunerX, greaterThanOrEqualTo(0));
 
-        final state = tester.findState<RadioListState<String>>();
+        final state = tester.findState<SelectState<String>>();
         await tester.sendArrowRight();
         expect(state.highlightedIndex, 1);
         expect(state.value, 'email');
@@ -117,12 +114,12 @@ void main() {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  RadioList<String>(
+                  Select<String>(
                     label: 'contact',
                     options: asciiContactOptions,
                     initialValue: 'email',
                   ),
-                  CheckboxGroup<String>(
+                  MultiSelect<String>(
                     label: 'topics',
                     options: asciiContactOptions,
                     initialValues: const ['email'],
@@ -146,7 +143,7 @@ void main() {
         await tester.pumpComponent(
           AsciiThemeScope(
             profile: AsciiThemePresets.checkboxMatrix,
-            child: CheckboxGroup<String>(
+            child: MultiSelect<String>(
               label: 'permissions',
               initialValues: const ['read'],
               options: const [
@@ -170,7 +167,7 @@ void main() {
         expect(tester.terminalState.containsText('+'), isTrue);
         expect(tester.terminalState.containsText('|'), isTrue);
 
-        final state = tester.findState<CheckboxGroupState<String>>();
+        final state = tester.findState<MultiSelectState<String>>();
         await tester.sendArrowDown();
         expect(state.highlightedIndex, 1);
         await tester.sendKey(LogicalKey.space);
@@ -188,7 +185,7 @@ void main() {
                 AsciiComponentTreatment.checkboxMatrix,
               ],
             ),
-            child: CheckboxGroup<String>(
+            child: MultiSelect<String>(
               label: 'permissions',
               options: const [
                 ChoiceOption(value: 'read', label: 'read'),
@@ -226,27 +223,30 @@ void main() {
       });
     });
 
-    test('cockpit checklist owns grouped boolean state rows inside a checkbox group', () async {
-      await testNocterm('ascii cockpit grouped rows', (tester) async {
-        await tester.pumpComponent(
-          AsciiThemeScope(
-            profile: AsciiThemePresets.cockpitChecklist,
-            child: CheckboxGroup<String>(
-              label: 'channels',
-              initialValues: const ['email'],
-              options: const [
-                ChoiceOption(value: 'email', label: 'Email'),
-                ChoiceOption(value: 'slack', label: 'Slack'),
-              ],
+    test(
+      'cockpit checklist owns grouped boolean state rows inside a multi-select',
+      () async {
+        await testNocterm('ascii cockpit grouped rows', (tester) async {
+          await tester.pumpComponent(
+            AsciiThemeScope(
+              profile: AsciiThemePresets.cockpitChecklist,
+              child: MultiSelect<String>(
+                label: 'channels',
+                initialValues: const ['email'],
+                options: const [
+                  ChoiceOption(value: 'email', label: 'Email'),
+                  ChoiceOption(value: 'slack', label: 'Slack'),
+                ],
+              ),
             ),
-          ),
-        );
+          );
 
-        final output = tester.terminalState.getText();
-        expect(output, contains('[x] Email [ON]'));
-        expect(output, contains('[ ] Slack [off]'));
-      });
-    });
+          final output = tester.terminalState.getText();
+          expect(output, contains('[x] Email [ON]'));
+          expect(output, contains('[ ] Slack [off]'));
+        });
+      },
+    );
 
     test('cockpit state rows compose with matrix-owned arrangement', () async {
       await testNocterm('ascii cockpit matrix composition', (tester) async {
@@ -259,7 +259,7 @@ void main() {
                 AsciiComponentTreatment.cockpitChecklist,
               ],
             ),
-            child: CheckboxGroup<String>(
+            child: MultiSelect<String>(
               label: 'permissions',
               initialValues: const ['read'],
               options: const [
@@ -288,7 +288,7 @@ void main() {
           await tester.pumpComponent(
             AsciiThemeScope(
               profile: AsciiThemePresets.checkboxMatrix,
-              child: CheckboxGroup<String>(
+              child: MultiSelect<String>(
                 label: 'permissions',
                 options: const [
                   ChoiceOption(value: 'read', label: 'read'),
@@ -310,6 +310,55 @@ void main() {
         },
       );
     });
+  });
+
+  group('choice marker styles', () {
+    test(
+      'non-skin marker styles remain strict ASCII under an ASCII theme',
+      () async {
+        await testNocterm('ascii choice marker styles', (tester) async {
+          await tester.pumpComponent(
+            AsciiThemeScope(
+              profile: AsciiThemePresets.classicPlus,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Select<String>(
+                    label: 'bullet',
+                    options: asciiContactOptions,
+                    initialValue: 'email',
+                    markerStyle: ChoiceMarkerStyle.bullet,
+                  ),
+                  Select<String>(
+                    label: 'arrow',
+                    options: asciiContactOptions,
+                    initialValue: 'email',
+                    markerStyle: ChoiceMarkerStyle.arrow,
+                  ),
+                  Select<String>(
+                    label: 'star',
+                    options: asciiContactOptions,
+                    initialValue: 'email',
+                    markerStyle: ChoiceMarkerStyle.star,
+                  ),
+                ],
+              ),
+            ),
+          );
+
+          final output = tester.terminalState.getText();
+          expect(output, contains('[o] Email'));
+          expect(output, contains('[>] Email'));
+          expect(output, contains('[*] Email'));
+          expect(output, isNot(contains('●')));
+          expect(output, isNot(contains('▶')));
+          expect(output, isNot(contains('★')));
+          for (final rune in output.runes) {
+            expect(rune, lessThanOrEqualTo(0x7f));
+          }
+        });
+      },
+    );
   });
 
   group('compatibility and strict output', () {});

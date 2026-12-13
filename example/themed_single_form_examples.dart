@@ -158,7 +158,7 @@ List<Component> cliProjectSetupFields() {
       placeholder: 'https://github.com/example/prompt-forge',
       width: 42,
     ),
-    RadioList<String>(
+    Select<String>(
       label: 'license',
       initialValue: 'mit',
       options: const [
@@ -185,7 +185,7 @@ List<Component> teamAccessInviteFields() {
       placeholder: 'ada@example.com',
       width: 42,
     ),
-    RadioList<String>(
+    Select<String>(
       label: 'access role',
       initialValue: 'member',
       horizontal: true,
@@ -196,7 +196,7 @@ List<Component> teamAccessInviteFields() {
       ],
     ),
     const DateField(label: 'access expiration'),
-    const YesNoField(label: 'send invitation email'),
+    ConfirmField(label: 'send invitation email'),
   ];
 }
 
@@ -207,7 +207,7 @@ List<Component> incidentTriageFields() {
       placeholder: 'Elevated API error rate',
       width: 48,
     ),
-    RadioList<String>(
+    Select<String>(
       label: 'severity',
       options: const [
         ChoiceOption(value: 'sev1', label: 'SEV1 - critical'),
@@ -225,7 +225,7 @@ List<Component> incidentTriageFields() {
         TextSuggestion(label: 'Infrastructure'),
       ],
     ),
-    CheckboxGroup<String>(
+    MultiSelect<String>(
       label: 'notification channels',
       initialValues: const ['status-page'],
       maxSelections: 3,
@@ -251,7 +251,7 @@ List<Component> releaseDeploymentFields() {
       placeholder: 'billing-api',
       width: 42,
     ),
-    RadioList<String>(
+    Select<String>(
       label: 'environment',
       initialValue: 'staging',
       options: const [
@@ -317,7 +317,7 @@ List<Component> issueReportFields() {
       placeholder: 'https://example.com/reproduction',
       width: 48,
     ),
-    RadioList<String>(
+    Select<String>(
       label: 'impact',
       options: const [
         ChoiceOption(value: 'blocker', label: 'Blocks work'),
@@ -366,7 +366,7 @@ List<Component> customerFeedbackFields() {
       minimum: 1,
       maximum: 5,
     ),
-    RadioList<String>(
+    Select<String>(
       label: 'feedback category',
       initialValue: 'usability',
       horizontal: true,
@@ -387,7 +387,7 @@ List<Component> customerFeedbackFields() {
       placeholder: 'you@example.com',
       width: 42,
     ),
-    const YesNoField(label: 'may we contact you'),
+    ConfirmField(label: 'may we contact you'),
   ];
 }
 
@@ -399,7 +399,7 @@ List<Component> editorialPlanningFields() {
       width: 48,
     ),
     const DateField(label: 'publication month'),
-    RadioList<String>(
+    Select<String>(
       label: 'section',
       initialValue: 'engineering',
       options: const [
@@ -434,7 +434,7 @@ List<Component> appPreferencesFields() {
       label: 'accent color',
       initialValue: RgbColor(0x0f, 0x68, 0xa0),
     ),
-    RadioList<String>(
+    Select<String>(
       label: 'landing page',
       initialValue: 'dashboard',
       options: const [
@@ -444,6 +444,6 @@ List<Component> appPreferencesFields() {
       ],
     ),
     const SwitchField(label: 'notifications enabled', initialValue: true),
-    const YesNoField(label: 'send weekly digest'),
+    ConfirmField(label: 'send weekly digest'),
   ];
 }

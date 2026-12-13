@@ -78,6 +78,28 @@ class ChoiceOption<T> {
   final bool initiallySelected;
 }
 
+/// The visual marker family used by a choice control.
+///
+/// Marker style is presentation-only. It never changes option ordering,
+/// keyboard behavior, nullability, answer type, or submission semantics.
+/// Select defaults to [radio] and MultiSelect defaults to [checkbox].
+enum ChoiceMarkerStyle {
+  /// Radio-button markers, using the active ASCII skin when one is present.
+  radio,
+
+  /// Checkbox markers, using the active ASCII skin when one is present.
+  checkbox,
+
+  /// Filled and empty bullet markers.
+  bullet,
+
+  /// Filled and empty arrow markers.
+  arrow,
+
+  /// Filled and empty star markers.
+  star,
+}
+
 /// Shared highlight and committed-value state for single-choice controls.
 final class _SingleChoiceSelection<T> {
   factory _SingleChoiceSelection(
@@ -114,7 +136,7 @@ final class _SingleChoiceSelection<T> {
   }
 }
 
-/// A single-choice radio list.
+/// A single-choice select.
 ///
 /// The answer is `null` until the user explicitly commits an enabled option
 /// or the control is seeded. Arrow keys move the highlight without changing
@@ -124,7 +146,7 @@ final class _SingleChoiceSelection<T> {
 /// ### Basic usage
 ///
 /// ```dart
-/// RadioList<String>(
+/// Select<String>(
 ///   label: 'environment',
 ///   options: const [
 ///     ChoiceOption(value: 'dev', label: 'Development'),
@@ -136,7 +158,7 @@ final class _SingleChoiceSelection<T> {
 /// ### Pre-selected answer (`initialValue`)
 ///
 /// ```dart
-/// RadioList<String>(
+/// Select<String>(
 ///   label: 'environment',
 ///   initialValue: 'dev',
 ///   options: const [
@@ -152,7 +174,7 @@ final class _SingleChoiceSelection<T> {
 /// Left/Right arrows:
 ///
 /// ```dart
-/// RadioList<String>(
+/// Select<String>(
 ///   label: 'role',
 ///   horizontal: true,
 ///   options: const [
@@ -165,7 +187,7 @@ final class _SingleChoiceSelection<T> {
 /// ### Standalone focus (`standaloneFocused`)
 ///
 /// ```dart
-/// RadioList<String>(
+/// Select<String>(
 ///   label: 'role',
 ///   standaloneFocused: false,
 ///   options: const [
@@ -174,13 +196,14 @@ final class _SingleChoiceSelection<T> {
 ///   ],
 /// );
 /// ```
-class RadioList<T> extends StatefulFormField {
-  RadioList({
+class Select<T> extends StatefulFormField {
+  Select({
     super.key,
     required super.label,
     required List<ChoiceOption<T>> options,
     this.initialValue,
     this.horizontal = false,
+    this.markerStyle = ChoiceMarkerStyle.radio,
     super.standaloneFocused,
   }) : options = _checkedOptions(options);
 
@@ -193,12 +216,15 @@ class RadioList<T> extends StatefulFormField {
   /// Whether options are laid out horizontally and use Left/Right movement.
   final bool horizontal;
 
+  /// The visual marker family used for selected and unselected options.
+  final ChoiceMarkerStyle markerStyle;
+
   @override
-  State<RadioList<T>> createState() => RadioListState<T>();
+  State<Select<T>> createState() => SelectState<T>();
 }
 
-/// Public state for [RadioList], exposing its current typed answer.
-class RadioListState<T> extends FormFieldState<RadioList<T>> {
+/// Public state for [Select], exposing its current typed answer.
+class SelectState<T> extends FormFieldState<Select<T>> {
   late final _selection = _SingleChoiceSelection<T>(
     component.options,
     component.initialValue,
@@ -214,7 +240,7 @@ class RadioListState<T> extends FormFieldState<RadioList<T>> {
   T? readValue() => _selection.value;
 
   @override
-  String get controlKind => 'radio list';
+  String get controlKind => 'single select';
 
   @override
   List<FormKeyHelp> get keyHelp => const [
@@ -258,8 +284,9 @@ class RadioListState<T> extends FormFieldState<RadioList<T>> {
       compatibility: ' — ',
       ascii: ' - ',
     );
-    final selectedMarker = ascii == null ? '(•)' : ascii.skin.radioSelected;
-    final unselectedMarker = ascii == null ? '( )' : ascii.skin.radioUnselected;
+    final markers = _choiceMarkers(component.markerStyle, ascii);
+    final selectedMarker = markers.selected;
+    final unselectedMarker = markers.unselected;
     final focusMarker = AsciiChrome.focusMarker(context);
     final optionTexts = <String>[
       for (var i = 0; i < component.options.length; i++)
@@ -279,7 +306,7 @@ class RadioListState<T> extends FormFieldState<RadioList<T>> {
     final useRadioDial =
         component.horizontal &&
         ascii != null &&
-        ascii.ownsAnatomy(AsciiComponentAnatomy.horizontalRadioOptions) &&
+        ascii.ownsAnatomy(AsciiComponentAnatomy.horizontalSelectOptions) &&
         _selection.highlightedIndex >= 0;
     final Component control;
     if (useRadioDial) {
@@ -324,7 +351,7 @@ class RadioListState<T> extends FormFieldState<RadioList<T>> {
   }
 }
 
-/// A multiple-choice checkbox group.
+/// A multiple-choice multi-select.
 ///
 /// The answer is `null` until the user meaningfully toggles an option or the
 /// control is seeded. Selected values are exposed in user selection order as
@@ -334,7 +361,7 @@ class RadioListState<T> extends FormFieldState<RadioList<T>> {
 /// ### Basic usage
 ///
 /// ```dart
-/// CheckboxGroup<String>(
+/// MultiSelect<String>(
 ///   label: 'channels',
 ///   options: const [
 ///     ChoiceOption(value: 'email', label: 'Email'),
@@ -346,7 +373,7 @@ class RadioListState<T> extends FormFieldState<RadioList<T>> {
 /// ### Pre-selected answers (`initialValues`)
 ///
 /// ```dart
-/// CheckboxGroup<String>(
+/// MultiSelect<String>(
 ///   label: 'channels',
 ///   initialValues: const ['email'],
 ///   options: const [
@@ -362,7 +389,7 @@ class RadioListState<T> extends FormFieldState<RadioList<T>> {
 /// counts are application-owned validation rather than editing structure:
 ///
 /// ```dart
-/// CheckboxGroup<String>(
+/// MultiSelect<String>(
 ///   label: 'top priorities',
 ///   maxSelections: 2,
 ///   options: const [
@@ -376,7 +403,7 @@ class RadioListState<T> extends FormFieldState<RadioList<T>> {
 /// ### Horizontal layout (`horizontal`)
 ///
 /// ```dart
-/// CheckboxGroup<String>(
+/// MultiSelect<String>(
 ///   label: 'days',
 ///   horizontal: true,
 ///   options: const [
@@ -390,20 +417,21 @@ class RadioListState<T> extends FormFieldState<RadioList<T>> {
 /// ### Standalone focus (`standaloneFocused`)
 ///
 /// ```dart
-/// CheckboxGroup<String>(
+/// MultiSelect<String>(
 ///   label: 'channels',
 ///   standaloneFocused: false,
 ///   options: const [ChoiceOption(value: 'email', label: 'Email')],
 /// );
 /// ```
-class CheckboxGroup<T> extends StatefulFormField {
-  CheckboxGroup({
+class MultiSelect<T> extends StatefulFormField {
+  MultiSelect({
     super.key,
     required super.label,
     required List<ChoiceOption<T>> options,
     this.initialValues,
     int? maxSelections,
     this.horizontal = false,
+    this.markerStyle = ChoiceMarkerStyle.checkbox,
     super.standaloneFocused,
   }) : options = _checkedOptions(options),
        maxSelections = _checkedMaxSelections(maxSelections);
@@ -420,12 +448,15 @@ class CheckboxGroup<T> extends StatefulFormField {
   /// Whether options are laid out horizontally and use Left/Right movement.
   final bool horizontal;
 
+  /// The visual marker family used for selected and unselected options.
+  final ChoiceMarkerStyle markerStyle;
+
   @override
-  State<CheckboxGroup<T>> createState() => CheckboxGroupState<T>();
+  State<MultiSelect<T>> createState() => MultiSelectState<T>();
 }
 
-/// Public state for [CheckboxGroup].
-class CheckboxGroupState<T> extends FormFieldState<CheckboxGroup<T>> {
+/// Public state for [MultiSelect].
+class MultiSelectState<T> extends FormFieldState<MultiSelect<T>> {
   late List<T>? _values = _initialValues();
   late int _highlightedIndex = _firstEnabledIndex(component.options);
   String? _feedback;
@@ -442,7 +473,7 @@ class CheckboxGroupState<T> extends FormFieldState<CheckboxGroup<T>> {
   List<T>? readValue() => values;
 
   @override
-  String get controlKind => 'checkbox group';
+  String get controlKind => 'multi select';
 
   @override
   List<FormKeyHelp> get keyHelp => const [
@@ -520,8 +551,9 @@ class CheckboxGroupState<T> extends FormFieldState<CheckboxGroup<T>> {
       ascii: ' - ',
     );
     final selected = _values ?? <T>[];
-    final checkedMarker = ascii?.skin.checkboxChecked ?? '[x]';
-    final uncheckedMarker = ascii?.skin.checkboxUnchecked ?? '[ ]';
+    final markers = _choiceMarkers(component.markerStyle, ascii);
+    final checkedMarker = markers.selected;
+    final uncheckedMarker = markers.unselected;
     final focusMarker = AsciiChrome.focusMarker(context);
     final children = <Component>[
       for (var i = 0; i < component.options.length; i++)
@@ -556,6 +588,7 @@ class CheckboxGroupState<T> extends FormFieldState<CheckboxGroup<T>> {
             focusActive: isFocused,
             descriptionSeparator: descriptionSeparator,
             focusMarker: focusMarker,
+            markerStyle: component.markerStyle,
             fallback: verticalOptions,
           )
         : verticalOptions;
@@ -583,6 +616,62 @@ class CheckboxGroupState<T> extends FormFieldState<CheckboxGroup<T>> {
       ),
     );
   }
+}
+
+final class _ChoiceMarkers {
+  const _ChoiceMarkers({required this.selected, required this.unselected});
+
+  final String selected;
+  final String unselected;
+}
+
+_ChoiceMarkers _choiceMarkers(ChoiceMarkerStyle style, AsciiChrome? ascii) {
+  if (ascii != null) {
+    return switch (style) {
+      ChoiceMarkerStyle.radio => _ChoiceMarkers(
+        selected: ascii.skin.radioSelected,
+        unselected: ascii.skin.radioUnselected,
+      ),
+      ChoiceMarkerStyle.checkbox => _ChoiceMarkers(
+        selected: ascii.skin.checkboxChecked,
+        unselected: ascii.skin.checkboxUnchecked,
+      ),
+      ChoiceMarkerStyle.bullet => const _ChoiceMarkers(
+        selected: '[o]',
+        unselected: '[ ]',
+      ),
+      ChoiceMarkerStyle.arrow => const _ChoiceMarkers(
+        selected: '[>]',
+        unselected: '[ ]',
+      ),
+      ChoiceMarkerStyle.star => const _ChoiceMarkers(
+        selected: '[*]',
+        unselected: '[ ]',
+      ),
+    };
+  }
+  return switch (style) {
+    ChoiceMarkerStyle.radio => const _ChoiceMarkers(
+      selected: '(•)',
+      unselected: '( )',
+    ),
+    ChoiceMarkerStyle.checkbox => const _ChoiceMarkers(
+      selected: '[x]',
+      unselected: '[ ]',
+    ),
+    ChoiceMarkerStyle.bullet => const _ChoiceMarkers(
+      selected: '●',
+      unselected: '○',
+    ),
+    ChoiceMarkerStyle.arrow => const _ChoiceMarkers(
+      selected: '▶',
+      unselected: '▷',
+    ),
+    ChoiceMarkerStyle.star => const _ChoiceMarkers(
+      selected: '★',
+      unselected: '☆',
+    ),
+  };
 }
 
 List<ChoiceOption<T>> _checkedOptions<T>(List<ChoiceOption<T>> options) {
@@ -794,13 +883,15 @@ Component _checkboxMatrix<T>({
   required bool focusActive,
   required String descriptionSeparator,
   required String focusMarker,
+  required ChoiceMarkerStyle markerStyle,
   required Component fallback,
 }) {
   final frame = ascii.skin.controlFrame;
+  final markers = _choiceMarkers(markerStyle, ascii);
   final cellTexts = <String>[
     for (var i = 0; i < options.length; i++)
       '${focusActive && i == highlightedIndex ? focusMarker : ' '} '
-          '${isSelected(options[i].value) ? ascii.skin.checkboxChecked : ascii.skin.checkboxUnchecked} '
+          '${isSelected(options[i].value) ? markers.selected : markers.unselected} '
           '${_optionText(options[i], descriptionSeparator: descriptionSeparator)}'
           '${_groupedBooleanStateReadout(ascii, isSelected(options[i].value))}',
   ];

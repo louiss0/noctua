@@ -16,7 +16,7 @@ Imagine a project single form. The user reaches `public`, sees an unchecked box,
 
 The answer is a non-nullable `bool`. This is the central semantic choice: `false` is a real answer, not a lack of answer. A checkbox claims that the application does not need to distinguish "the user said no" from "the user never addressed the question," because the initial state already means something.
 
-If that distinction matters, `YesNoField` is the honest control. The checkbox is for settings, flags, and toggles where a default state is a legitimate answer.
+If that distinction matters, `ConfirmField` is the honest control. The checkbox is for settings, flags, and toggles where a default state is a legitimate answer.
 
 ## How it behaves in a single form
 
@@ -57,4 +57,4 @@ Submit emits a non-nullable `bool` under the label:
 values['public'] // type: bool, never null
 ```
 
-The form never emits `null` for this control. If the application needs to know whether the user actively confirmed the setting, it must model that as a separate question or use `YesNoField`.
+The form never emits `null` for this control. If the application needs to know whether the user actively confirmed the setting, it must model that as a separate question or use `ConfirmField`.

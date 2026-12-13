@@ -84,12 +84,12 @@ void main() {
     test('no ASCII scope preserves existing boolean output markers', () async {
       await testNocterm('ascii boolean compatibility', (tester) async {
         await tester.pumpComponent(
-          const Column(
+          Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              CheckboxField(label: 'subscribe'),
-              SwitchField(label: 'enabled'),
-              YesNoField(label: 'confirm', initialValue: true),
+              const CheckboxField(label: 'subscribe'),
+              const SwitchField(label: 'enabled'),
+              ConfirmField(label: 'confirm', initialValue: 'Yes'),
             ],
           ),
         );
@@ -104,51 +104,54 @@ void main() {
   });
 
   group('universal ASCII skins', () {
-    test('checkbox and yes/no markers route through the active skin', () async {
-      await testNocterm('ascii boolean skin markers', (tester) async {
-        final skin = _booleanSkin(
-          controlFrame: _frame(
-            topLeft: '%',
-            topRight: '%',
-            bottomLeft: '%',
-            bottomRight: '%',
-            vertical: '!',
-          ),
-          focusedControlFrame: _frame(
-            topLeft: '%',
-            topRight: '%',
-            bottomLeft: '%',
-            bottomRight: '%',
-            horizontal: '=',
-            vertical: '!',
-          ),
-          checkboxChecked: '<x>',
-          checkboxUnchecked: '< >',
-          radioSelected: '{*}',
-          radioUnselected: '{ }',
-        );
-        await tester.pumpComponent(
-          AsciiThemeScope(
-            profile: AsciiThemeProfile(skin: skin),
-            child: const Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                CheckboxField(label: 'subscribe', initialValue: true),
-                YesNoField(label: 'confirm', initialValue: false),
-              ],
+    test(
+      'checkbox and confirm markers route through the active skin',
+      () async {
+        await testNocterm('ascii boolean skin markers', (tester) async {
+          final skin = _booleanSkin(
+            controlFrame: _frame(
+              topLeft: '%',
+              topRight: '%',
+              bottomLeft: '%',
+              bottomRight: '%',
+              vertical: '!',
             ),
-          ),
-        );
+            focusedControlFrame: _frame(
+              topLeft: '%',
+              topRight: '%',
+              bottomLeft: '%',
+              bottomRight: '%',
+              horizontal: '=',
+              vertical: '!',
+            ),
+            checkboxChecked: '<x>',
+            checkboxUnchecked: '< >',
+            radioSelected: '{*}',
+            radioUnselected: '{ }',
+          );
+          await tester.pumpComponent(
+            AsciiThemeScope(
+              profile: AsciiThemeProfile(skin: skin),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const CheckboxField(label: 'subscribe', initialValue: true),
+                  ConfirmField(label: 'confirm', initialValue: 'No'),
+                ],
+              ),
+            ),
+          );
 
-        final output = tester.terminalState.getText();
-        expect(output, contains('<x> checked'));
-        expect(output, contains('{ } Yes'));
-        expect(output, contains('{*} No'));
-        expect(output, contains('%'));
-        expect(output, isNot(contains('●')));
-        expect(output, isNot(contains('○')));
-      });
-    });
+          final output = tester.terminalState.getText();
+          expect(output, contains('<x> checked'));
+          expect(output, contains('{ } Yes'));
+          expect(output, contains('{*} No'));
+          expect(output, contains('%'));
+          expect(output, isNot(contains('●')));
+          expect(output, isNot(contains('○')));
+        });
+      },
+    );
 
     test(
       'representative foundational skins supply boolean state markers',
@@ -166,11 +169,11 @@ void main() {
             await tester.pumpComponent(
               AsciiThemeScope(
                 profile: AsciiThemeProfile(skin: entry.value),
-                child: const Column(
+                child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    CheckboxField(label: 'subscribe', initialValue: true),
-                    YesNoField(label: 'confirm', initialValue: true),
+                    const CheckboxField(label: 'subscribe', initialValue: true),
+                    ConfirmField(label: 'confirm', initialValue: 'Yes'),
                   ],
                 ),
               ),
@@ -230,10 +233,10 @@ void main() {
               profile: AsciiThemePresets.classicPlus,
               child: SingleForm(
                 onSubmit: (values) => submitted = values,
-                children: const [
-                  CheckboxField(label: 'subscribe'),
-                  SwitchField(label: 'enabled', initialValue: true),
-                  YesNoField(label: 'confirm', initialValue: false),
+                children: [
+                  const CheckboxField(label: 'subscribe'),
+                  const SwitchField(label: 'enabled', initialValue: true),
+                  ConfirmField(label: 'confirm', initialValue: 'No'),
                 ],
               ),
             ),
@@ -248,7 +251,7 @@ void main() {
           expect(submitted, {
             'subscribe': true,
             'enabled': true,
-            'confirm': false,
+            'confirm': 'No',
           });
         });
       },
@@ -281,17 +284,17 @@ void main() {
     );
 
     test(
-      'preserves yes/no nullability while presenting cockpit state rows',
+      'preserves confirm nullability while presenting cockpit state rows',
       () async {
-        await testNocterm('ascii cockpit yes no', (tester) async {
+        await testNocterm('ascii cockpit confirm', (tester) async {
           await tester.pumpComponent(
             AsciiThemeScope(
               profile: AsciiThemePresets.cockpitChecklist,
-              child: const YesNoField(label: 'confirm'),
+              child: ConfirmField(label: 'confirm'),
             ),
           );
 
-          final state = tester.findState<YesNoFieldState>();
+          final state = tester.findState<ConfirmFieldState>();
           expect(state.value, isNull);
           expect(tester.terminalState.getText(), contains('[ ] Yes [off]'));
           expect(tester.terminalState.getText(), contains('[ ] No [off]'));
@@ -299,26 +302,26 @@ void main() {
           await tester.sendArrowRight();
           expect(state.value, isNull);
           await tester.sendEnter();
-          expect(state.value, isFalse);
+          expect(state.value, 'No');
           expect(tester.terminalState.getText(), contains('[x] No [ON]'));
         });
       },
     );
   });
 
-  group('Radio Dial yes/no treatment', () {
+  group('Radio Dial confirm treatment', () {
     test(
       'uses radio markers and a moving tuner without checkbox semantics',
       () async {
-        await testNocterm('ascii radio dial yes no', (tester) async {
+        await testNocterm('ascii radio dial confirm', (tester) async {
           await tester.pumpComponent(
             AsciiThemeScope(
               profile: AsciiThemePresets.radioDial,
-              child: const YesNoField(label: 'confirm'),
+              child: ConfirmField(label: 'confirm'),
             ),
           );
 
-          final state = tester.findState<YesNoFieldState>();
+          final state = tester.findState<ConfirmFieldState>();
           expect(state.value, isNull);
           expect(tester.terminalState.getText(), contains('( ) Yes'));
           expect(tester.terminalState.getText(), contains('( ) No'));
@@ -332,7 +335,7 @@ void main() {
           expect(movedTunerX, greaterThan(initialTunerX));
 
           await tester.sendEnter();
-          expect(state.value, isFalse);
+          expect(state.value, 'No');
           expect(tester.terminalState.getText(), contains('(*) No'));
         });
       },
@@ -365,12 +368,12 @@ void main() {
         await tester.pumpComponent(
           AsciiThemeScope(
             profile: AsciiThemePresets.classicPlus,
-            child: const Column(
+            child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                CheckboxField(label: 'subscribe'),
-                SwitchField(label: 'enabled'),
-                YesNoField(label: 'confirm'),
+                const CheckboxField(label: 'subscribe'),
+                const SwitchField(label: 'enabled'),
+                ConfirmField(label: 'confirm'),
               ],
             ),
           ),
@@ -393,10 +396,10 @@ void main() {
           await tester.pumpComponent(
             AsciiThemeScope(
               profile: AsciiThemePresets.classicPlus,
-              child: const YesNoField(
+              child: ConfirmField(
                 label: 'confirmación 雪',
-                yesLabel: 'Oui 雪',
-                noLabel: '非',
+                affirmativeWord: 'Oui 雪',
+                negativeWord: '非',
               ),
             ),
           );
@@ -410,28 +413,28 @@ void main() {
     );
   });
 
-  test('yes/no keyboard contract is unchanged under ASCII theming', () async {
-    await testNocterm('ascii yes no keyboard contract', (tester) async {
+  test('confirm keyboard contract is unchanged under ASCII theming', () async {
+    await testNocterm('ascii confirm keyboard contract', (tester) async {
       await tester.pumpComponent(
         AsciiThemeScope(
           profile: AsciiThemePresets.classicPlus,
-          child: const YesNoField(label: 'confirm'),
+          child: ConfirmField(label: 'confirm'),
         ),
       );
 
-      final state = tester.findState<YesNoFieldState>();
+      final state = tester.findState<ConfirmFieldState>();
       expect(state.value, isNull);
 
       await tester.sendArrowRight();
       expect(state.highlightedIndex, 1);
       expect(state.value, isNull);
       await tester.sendEnter();
-      expect(state.value, isFalse);
+      expect(state.value, 'No');
 
       await tester.sendKey(LogicalKey.keyY);
-      expect(state.value, isTrue);
+      expect(state.value, 'Yes');
       await tester.sendKey(LogicalKey.keyN);
-      expect(state.value, isFalse);
+      expect(state.value, 'No');
       await _sendCtrlU(tester);
       expect(state.value, isNull);
     });

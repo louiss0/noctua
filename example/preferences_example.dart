@@ -28,7 +28,7 @@ class _Example extends StatelessComponent {
         structureTheme: SingleFormStructureTheme.inverseBands,
         onSubmit: submit,
         children: [
-          RadioList<String>(
+          Select<String>(
             label: 'theme',
             horizontal: true,
             options: const [
@@ -38,7 +38,7 @@ class _Example extends StatelessComponent {
             ],
           ),
           const SwitchField(label: 'notifications', initialValue: true),
-          RadioList<String>(
+          Select<String>(
             label: 'digest frequency',
             options: const [
               ChoiceOption(value: 'daily', label: 'Daily'),

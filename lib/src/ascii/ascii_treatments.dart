@@ -15,15 +15,15 @@ enum AsciiComponentAnatomy {
   numericRangeControl,
 
   /// Horizontal radio option arrangement and tuner-style selection chrome.
-  horizontalRadioOptions,
+  horizontalSelectOptions,
 
   /// Restrained dial treatment for compact single-select controls.
   compactSingleSelectControl,
 
-  /// Presentation of a yes/no control's answer state and selection chrome.
-  yesNoControl,
+  /// Presentation of a confirm control's answer state and selection chrome.
+  confirmControl,
 
-  /// Arrangement of checkbox-group or compact multi-select options.
+  /// Arrangement of multi-select options.
   multiSelectOptionArrangement,
 
   /// State readout for standalone checkbox and switch controls.
@@ -87,14 +87,14 @@ enum AsciiComponentTreatment {
   }),
 
   /// Tuned-dial treatment for horizontal radio, compact single-select, and
-  /// yes/no controls.
+  /// confirm controls.
   radioDial({
-    AsciiComponentAnatomy.horizontalRadioOptions,
+    AsciiComponentAnatomy.horizontalSelectOptions,
     AsciiComponentAnatomy.compactSingleSelectControl,
-    AsciiComponentAnatomy.yesNoControl,
+    AsciiComponentAnatomy.confirmControl,
   }),
 
-  /// Matrix arrangement for suitable checkbox groups and multi-select input.
+  /// Matrix arrangement for suitable multi-selects and multi-select input.
   checkboxMatrix({AsciiComponentAnatomy.multiSelectOptionArrangement}),
 
   /// Bracketed, fixed-width treatment for segmented civil date/time values.
@@ -118,12 +118,12 @@ enum AsciiComponentTreatment {
   /// Attached drawer treatment for typeahead suggestions.
   suggestionDock({AsciiComponentAnatomy.suggestionListAttachment}),
 
-  /// Checklist-style boolean state treatment for checkbox, switch, yes/no,
+  /// Checklist-style boolean state treatment for checkbox, switch, confirm,
   /// and suitable grouped multi-select rows.
   cockpitChecklist({
     AsciiComponentAnatomy.standaloneBooleanState,
     AsciiComponentAnatomy.groupedBooleanStateRows,
-    AsciiComponentAnatomy.yesNoControl,
+    AsciiComponentAnatomy.confirmControl,
   }),
 
   /// Calendar context treatment surrounding date-oriented input.

@@ -359,7 +359,7 @@ void main() {
           children: [
             const TextInput(label: 'text'),
             CheckboxField(label: 'boolean'),
-            RadioList<String>(
+            Select<String>(
               label: 'choice',
               options: [ChoiceOption(value: 'a', label: 'A')],
             ),
@@ -395,7 +395,7 @@ void main() {
         expect(view!.controlKind.isNotEmpty, isTrue, reason: label);
         expect(view.keyHelp.isNotEmpty, isTrue, reason: label);
       }
-      expect(views['choice']!.controlKind, contains('radio'));
+      expect(views['choice']!.controlKind, contains('select'));
       expect(
         views['date']!.keyHelp.map((help) => help.key).join(' '),
         contains('Left/Right'),
@@ -410,7 +410,7 @@ void main() {
       final state = tester.terminalState;
       expect(state.containsText('text — text'), isTrue);
       expect(state.containsText('boolean — checkbox'), isTrue);
-      expect(state.containsText('choice — radio list'), isTrue);
+      expect(state.containsText('choice — single select'), isTrue);
       expect(state.containsText('number — integer control'), isTrue);
       expect(state.containsText('date — date'), isTrue);
       expect(state.containsText('file — file picker'), isTrue);

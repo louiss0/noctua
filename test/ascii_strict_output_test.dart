@@ -80,8 +80,8 @@ void main() {
                         width: 18,
                       ),
                       const CheckboxField(label: 'enabled', initialValue: true),
-                      const YesNoField(label: 'confirm', initialValue: true),
-                      RadioList<String>(
+                      ConfirmField(label: 'confirm', initialValue: 'Yes'),
+                      Select<String>(
                         label: 'contact',
                         horizontal: true,
                         options: _strictContactOptions,
@@ -164,7 +164,7 @@ void main() {
                     initialValue: unicodeSecret,
                     width: 24,
                   ),
-                  RadioList<String>(
+                  Select<String>(
                     label: unicodeChoiceLabel,
                     initialValue: 'cafe',
                     options: const [
@@ -239,13 +239,13 @@ void main() {
               onSubmit: (values) => submitted = values,
               children: [
                 const TextInput(label: 'name', initialValue: 'Ada', width: 18),
-                RadioList<String>(
+                Select<String>(
                   label: 'contact',
                   horizontal: true,
                   options: _strictContactOptions,
                   initialValue: 'email',
                 ),
-                const YesNoField(label: 'confirm', initialValue: true),
+                ConfirmField(label: 'confirm', initialValue: 'Yes'),
                 const PasswordInput(label: 'password', initialValue: 'secret'),
                 FormReview.fixed(
                   sensitiveLabels: const {'fixed secret'},
@@ -277,7 +277,7 @@ void main() {
           expect(submitted, {
             'name': 'Adax',
             'contact': 'phone',
-            'confirm': false,
+            'confirm': 'No',
             'password': 'secret2',
           });
         },

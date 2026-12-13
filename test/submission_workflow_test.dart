@@ -498,7 +498,7 @@ void main() {
                 FieldSet(
                   name: 'Plan',
                   children: [
-                    RadioList<String>(
+                    Select<String>(
                       label: 'tier',
                       initialValue: 'pro',
                       options: const [

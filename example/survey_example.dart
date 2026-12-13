@@ -31,7 +31,7 @@ class _Example extends StatelessComponent {
           FieldSet(
             name: 'Satisfaction',
             children: [
-              RadioList<String>(
+              Select<String>(
                 label: 'overall satisfaction',
                 horizontal: true,
                 options: const [
@@ -52,7 +52,7 @@ class _Example extends StatelessComponent {
           FieldSet(
             name: 'Details',
             children: [
-              CheckboxGroup<String>(
+              MultiSelect<String>(
                 label: 'what should improve',
                 options: const [
                   ChoiceOption(value: 'speed', label: 'Faster load times'),

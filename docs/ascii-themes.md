@@ -66,7 +66,7 @@ final profile = AsciiThemeProfile(
 );
 ```
 
-Profile data is immutable. The constructor defensively copies the treatment list, rejects duplicate treatments, and rejects treatments that claim the same visual anatomy. For example, `AsciiComponentTreatment.radioDial` and `AsciiComponentTreatment.cockpitChecklist` cannot be combined because both own yes/no presentation. `AsciiComponentTreatment.checkboxMatrix` and `AsciiComponentTreatment.cockpitChecklist` can coexist because matrix arrangement and boolean state-row treatment are separate surfaces.
+Profile data is immutable. The constructor defensively copies the treatment list, rejects duplicate treatments, and rejects treatments that claim the same visual anatomy. For example, `AsciiComponentTreatment.radioDial` and `AsciiComponentTreatment.cockpitChecklist` cannot be combined because both own confirm-control presentation. `AsciiComponentTreatment.checkboxMatrix` and `AsciiComponentTreatment.cockpitChecklist` can coexist because matrix arrangement and boolean state-row treatment are separate surfaces.
 
 `AsciiThemePresets` provides named compositions for common catalog concepts. A narrow preset uses Classic Plus as its ordinary neutral skin, but that is only a default composition. You can pair the same treatment with another skin explicitly:
 
@@ -86,7 +86,7 @@ Inside a scope, strict ASCII applies to **Noctua-owned chrome and default librar
 Strict ASCII does **not** rewrite user- or host-supplied content. The following are preserved exactly, including Unicode:
 
 - field labels and field-set names;
-- option labels, option descriptions, yes/no labels, and placeholder text supplied by the application;
+- option labels, option descriptions, confirmation words, and placeholder text supplied by the application;
 - descriptions, help text, validation messages, workflow messages, and review headings;
 - file paths, directory names, typed input, initial values, answers, and submission-map keys and values;
 - explicitly supplied masks or punctuation, such as a custom `PasswordInput.obscuringCharacter` or `FormReview.maskedValue`;
@@ -133,7 +133,7 @@ Neutral fallback means ordinary strict-ASCII chrome from the profile's `skin`:
 - Classic Plus when the profile uses the default skin;
 - the explicitly composed ordinary skin (for example Soft Slash or Hash Wall) when one was supplied.
 
-Fallback remains ASCII and remains interactive. Examples include a vertical `RadioList` under Radio Dial, a `RotatingForm` under Kanban Console, a picker that has no honest hierarchy beyond the current directory, a checkbox matrix that cannot fit its options honestly, and a shell treatment whose required title or progress surface does not exist.
+Fallback remains ASCII and remains interactive. Examples include a vertical `Select` under Radio Dial, a `RotatingForm` under Kanban Console, a picker that has no honest hierarchy beyond the current directory, a checkbox matrix that cannot fit its options honestly, and a shell treatment whose required title or progress surface does not exist.
 
 ## Interaction invariants
 
@@ -179,8 +179,8 @@ All 18 public field component classes receive universal skin chrome. This table 
 | Date/time | `DateField`, `TimeField` | segment delimiters, separators, fixed-width blanks, active-segment emphasis |
 | File | `SingleFilePickerField`, `MultiFilePickerField` | input/picker frames, list markers, selection markers, picker instructions, tree glyphs where applicable |
 | Color | `ColorInput`, `ColorPaletteField` | input frame, swatch preview, palette-grid dividers, selected-swatch markers |
-| Choice | `RadioList`, `CheckboxGroup` | radio/checkbox markers, open/closed indicators, focus markers, option-list frames |
-| Boolean | `CheckboxField`, `SwitchField`, `YesNoField` | boolean state markers, yes/no markers, focus treatment |
+| Choice | `Select`, `MultiSelect` | configurable radio, checkbox, bullet, arrow, and star markers; focus markers; option-list frames |
+| Boolean | `CheckboxField`, `SwitchField`, `ConfirmField` | boolean state markers, confirm markers, focus treatment |
 
 In the treatment matrix below:
 
@@ -191,14 +191,14 @@ In the treatment matrix below:
 | Treatment | Strong-fit public classes | Limited or conditional public classes | Important weak fits and fallback behavior |
 |---|---|---|---|
 | Gauge Cluster (`AsciiComponentTreatment.gaugeCluster`) | `IntegerField`, `DecimalField` | `IntegerInput` and `DecimalInput` may receive restrained readout/alignment treatment only; they must not pretend to be gauges | All non-numeric fields use neutral fallback |
-| Radio Dial (`AsciiComponentTreatment.radioDial`) | `RadioList` with `horizontal: true`, `YesNoField` | No fake spatial tuner is added to other single-choice presentations | Vertical `RadioList`, `CheckboxGroup`, and `CheckboxField` use neutral fallback rather than a radio-dial metaphor |
-| Checkbox Matrix (`AsciiComponentTreatment.checkboxMatrix`) | Vertical `CheckboxGroup` option arrangements | `CheckboxField` remains a concise row rather than becoming a matrix | Horizontal groups, too few options, options with descriptions, difficult terminal-width labels, insufficient width, radio controls, and yes/no controls fall back |
+| Radio Dial (`AsciiComponentTreatment.radioDial`) | `Select` with `horizontal: true`, `ConfirmField` | No fake spatial tuner is added to other single-choice presentations | Vertical `Select`, `MultiSelect`, and `CheckboxField` use neutral fallback rather than a radio-dial metaphor |
+| Checkbox Matrix (`AsciiComponentTreatment.checkboxMatrix`) | Vertical `MultiSelect` option arrangements | `CheckboxField` remains a concise row rather than becoming a matrix | Horizontal groups, too few options, options with descriptions, difficult terminal-width labels, insufficient width, radio controls, and confirm controls fall back |
 | Segment Ledger (`AsciiComponentTreatment.segmentLedger`) | `DateField`, `TimeField` | None needed; both segmented civil-value controls are strong fits | Non-date/time fields use neutral fallback |
 | Path Explorer (`AsciiComponentTreatment.pathExplorer`) | `SingleFilePickerField`, `MultiFilePickerField` | No typed-path inputs remain in the catalog | Non-file fields use neutral fallback. Pickers shape the honestly loaded current-directory listing as branches; they do not invent recursive descendants |
 | Swatchboard (`AsciiComponentTreatment.swatchboard`) | `ColorPaletteField` | `ColorInput` receives restrained swatch-preview framing | Non-color fields use neutral fallback |
 | Vault Door (`AsciiComponentTreatment.vaultDoor`) | `PasswordInput` | None; ordinary `TextInput` remains neutral even when it contains a token or secret | All non-password fields use neutral fallback. The exact secret text is unchanged |
 | Suggestion Dock (`AsciiComponentTreatment.suggestionDock`) | `TextInput` and `MultilineTextInput` when `suggestions` are configured | None | Controls without suggestions use neutral fallback |
-| Cockpit Checklist (`AsciiComponentTreatment.cockpitChecklist`) | `CheckboxField`, `SwitchField`, `YesNoField` | `CheckboxGroup` may use checklist-style state rows where that surface fits, but they do not become switches | Text, file, color, numeric, and date/time fields use neutral fallback. When composed with Checkbox Matrix, arrangement remains matrix-owned |
+| Cockpit Checklist (`AsciiComponentTreatment.cockpitChecklist`) | `CheckboxField`, `SwitchField`, `ConfirmField` | `MultiSelect` may use checklist-style state rows where that surface fits, but they do not become switches | Text, file, color, numeric, and date/time fields use neutral fallback. When composed with Checkbox Matrix, arrangement remains matrix-owned |
 | Calendar Strip (`AsciiComponentTreatment.calendarStrip`) | `DateField` | None for `TimeField`; that control use segmented treatment only when Segment Ledger is composed, otherwise neutral ASCII treatment | Non-date fields and time-only surfaces use neutral or segmented fallback rather than a fake strip |
 
 Checkbox Matrix arranges the existing flat option list into columns. It does not add row/column answer data, infer matrix axes from labels, or change selection order. User-supplied Unicode option labels are preserved; if their terminal-width behavior makes an honest fixed grid unavailable, the control falls back instead of rewriting the labels.

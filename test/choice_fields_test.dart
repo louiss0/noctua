@@ -28,14 +28,14 @@ const topicOptions = [
 ];
 
 void main() {
-  group('RadioList', () {
+  group('Select', () {
     test('owns a typed nullable answer and arrows do not commit', () async {
-      await testNocterm('radio list state', (tester) async {
+      await testNocterm('select state', (tester) async {
         await tester.pumpComponent(
-          RadioList<String>(label: 'contact', options: contactOptions),
+          Select<String>(label: 'contact', options: contactOptions),
         );
 
-        final state = tester.findState<RadioListState<String>>();
+        final state = tester.findState<SelectState<String>>();
         expect(state.value, isNull);
         expect(state.readValue(), isNull);
         expect(tester.terminalState.containsText('contact'), isTrue);
@@ -54,12 +54,12 @@ void main() {
     });
 
     test('skips disabled options during keyboard movement', () async {
-      await testNocterm('radio disabled movement', (tester) async {
+      await testNocterm('select disabled movement', (tester) async {
         await tester.pumpComponent(
-          RadioList<String>(label: 'contact', options: contactOptions),
+          Select<String>(label: 'contact', options: contactOptions),
         );
 
-        final state = tester.findState<RadioListState<String>>();
+        final state = tester.findState<SelectState<String>>();
         expect(state.highlightedIndex, 0);
         await tester.sendArrowDown();
         expect(state.highlightedIndex, 1);
@@ -69,16 +69,16 @@ void main() {
     });
 
     test('initial value seeds rather than controls the answer', () async {
-      await testNocterm('radio initial value', (tester) async {
+      await testNocterm('select initial value', (tester) async {
         await tester.pumpComponent(
-          RadioList<String>(
+          Select<String>(
             label: 'contact',
             options: contactOptions,
             initialValue: 'email',
           ),
         );
 
-        final state = tester.findState<RadioListState<String>>();
+        final state = tester.findState<SelectState<String>>();
         expect(state.value, 'email');
         await tester.sendArrowDown();
         await tester.sendKey(LogicalKey.space);
@@ -88,7 +88,7 @@ void main() {
 
     test('duplicate option values are invalid', () {
       expect(
-        () => RadioList<String>(
+        () => Select<String>(
           label: 'broken',
           options: const [
             ChoiceOption(value: 'same', label: 'One'),
@@ -100,14 +100,14 @@ void main() {
     });
   });
 
-  group('CheckboxGroup', () {
+  group('MultiSelect', () {
     test('is null until touched and preserves user selection order', () async {
-      await testNocterm('checkbox group order', (tester) async {
+      await testNocterm('multi-select order', (tester) async {
         await tester.pumpComponent(
-          CheckboxGroup<String>(label: 'topics', options: topicOptions),
+          MultiSelect<String>(label: 'topics', options: topicOptions),
         );
 
-        final state = tester.findState<CheckboxGroupState<String>>();
+        final state = tester.findState<MultiSelectState<String>>();
         expect(state.values, isNull);
         expect(state.readValue(), isNull);
 
@@ -137,14 +137,14 @@ void main() {
     test('deduplicates initial values in first-selection order', () async {
       await testNocterm('checkbox initial order', (tester) async {
         await tester.pumpComponent(
-          CheckboxGroup<String>(
+          MultiSelect<String>(
             label: 'topics',
             options: topicOptions,
             initialValues: const ['theming', 'forms', 'theming'],
           ),
         );
 
-        final state = tester.findState<CheckboxGroupState<String>>();
+        final state = tester.findState<MultiSelectState<String>>();
         expect(state.values, ['theming', 'forms']);
       });
     });
@@ -152,14 +152,14 @@ void main() {
     test('prevents selections above the configured maximum', () async {
       await testNocterm('checkbox maximum', (tester) async {
         await tester.pumpComponent(
-          CheckboxGroup<String>(
+          MultiSelect<String>(
             label: 'topics',
             options: topicOptions,
             maxSelections: 1,
           ),
         );
 
-        final state = tester.findState<CheckboxGroupState<String>>();
+        final state = tester.findState<MultiSelectState<String>>();
         await tester.sendKey(LogicalKey.space);
         expect(state.values, ['forms']);
         await tester.sendArrowDown();
@@ -173,13 +173,110 @@ void main() {
     });
   });
 
+  group('choice marker styles', () {
+    test(
+      'select supports radio checkbox bullet arrow and star markers',
+      () async {
+        await testNocterm('select marker styles', (tester) async {
+          await tester.pumpComponent(
+            Column(
+              children: [
+                Select<String>(
+                  label: 'radio style',
+                  options: contactOptions,
+                  initialValue: 'email',
+                ),
+                Select<String>(
+                  label: 'checkbox style',
+                  options: contactOptions,
+                  initialValue: 'email',
+                  markerStyle: ChoiceMarkerStyle.checkbox,
+                ),
+                Select<String>(
+                  label: 'bullet style',
+                  options: contactOptions,
+                  initialValue: 'email',
+                  markerStyle: ChoiceMarkerStyle.bullet,
+                ),
+                Select<String>(
+                  label: 'arrow style',
+                  options: contactOptions,
+                  initialValue: 'email',
+                  markerStyle: ChoiceMarkerStyle.arrow,
+                ),
+                Select<String>(
+                  label: 'star style',
+                  options: contactOptions,
+                  initialValue: 'email',
+                  markerStyle: ChoiceMarkerStyle.star,
+                ),
+              ],
+            ),
+          );
+
+          final output = tester.terminalState.getText();
+          expect(output, contains('(•) Email'));
+          expect(output, contains('[x] Email'));
+          expect(output, contains('● Email'));
+          expect(output, contains('▶ Email'));
+          expect(output, contains('★ Email'));
+          expect(output, contains('( ) Phone'));
+          expect(output, contains('[ ] Phone'));
+          expect(output, contains('○ Phone'));
+          expect(output, contains('▷ Phone'));
+          expect(output, contains('☆ Phone'));
+        });
+      },
+    );
+
+    test(
+      'multi-select supports alternative markers without changing behavior',
+      () async {
+        await testNocterm('multi-select radio marker style', (tester) async {
+          await tester.pumpComponent(
+            MultiSelect<String>(
+              label: 'topics',
+              options: topicOptions,
+              initialValues: const ['forms'],
+              markerStyle: ChoiceMarkerStyle.radio,
+            ),
+          );
+
+          final output = tester.terminalState.getText();
+          expect(output, contains('(•) Forms'));
+          expect(output, contains('( ) Validation'));
+        });
+
+        await testNocterm('multi-select star marker style', (tester) async {
+          await tester.pumpComponent(
+            MultiSelect<String>(
+              label: 'topics',
+              options: topicOptions,
+              initialValues: const ['forms'],
+              markerStyle: ChoiceMarkerStyle.star,
+            ),
+          );
+
+          final output = tester.terminalState.getText();
+          expect(output, contains('★ Forms'));
+          expect(output, contains('☆ Validation'));
+
+          final state = tester.findState<MultiSelectState<String>>();
+          await tester.sendArrowDown();
+          await tester.sendKey(LogicalKey.space);
+          expect(state.values, ['forms', 'validation']);
+        });
+      },
+    );
+  });
+
   group('choice contract details', () {
     test('initial-selection flags seed but do not control answers', () async {
       await testNocterm('initial-selection flags', (tester) async {
         await tester.pumpComponent(
           Column(
             children: [
-              RadioList<String>(
+              Select<String>(
                 label: 'contact',
                 options: const [
                   ChoiceOption(value: 'email', label: 'Email'),
@@ -190,7 +287,7 @@ void main() {
                   ),
                 ],
               ),
-              CheckboxGroup<String>(
+              MultiSelect<String>(
                 label: 'topics',
                 options: const [
                   ChoiceOption(
@@ -210,25 +307,25 @@ void main() {
           ),
         );
 
-        expect(tester.findState<RadioListState<String>>().value, 'phone');
-        expect(tester.findState<CheckboxGroupState<String>>().values, [
+        expect(tester.findState<SelectState<String>>().value, 'phone');
+        expect(tester.findState<MultiSelectState<String>>().values, [
           'forms',
           'theming',
         ]);
       });
     });
 
-    test('horizontal radio lists use left and right movement', () async {
-      await testNocterm('horizontal radio', (tester) async {
+    test('horizontal select lists use left and right movement', () async {
+      await testNocterm('horizontal select', (tester) async {
         await tester.pumpComponent(
-          RadioList<String>(
+          Select<String>(
             label: 'contact',
             options: contactOptions,
             horizontal: true,
           ),
         );
 
-        final state = tester.findState<RadioListState<String>>();
+        final state = tester.findState<SelectState<String>>();
         await tester.sendArrowRight();
         expect(state.highlightedIndex, 1);
         expect(state.value, isNull);
@@ -244,14 +341,14 @@ void main() {
     test('missing seeded multiple-choice values are preserved', () async {
       await testNocterm('missing seeded choice', (tester) async {
         await tester.pumpComponent(
-          CheckboxGroup<String>(
+          MultiSelect<String>(
             label: 'topics',
             options: topicOptions,
             initialValues: const ['missing'],
           ),
         );
 
-        final state = tester.findState<CheckboxGroupState<String>>();
+        final state = tester.findState<MultiSelectState<String>>();
         await tester.sendKey(LogicalKey.space);
         expect(state.values, ['missing', 'forms']);
         await tester.sendKey(LogicalKey.space);
@@ -261,7 +358,7 @@ void main() {
   });
 
   test(
-    'choice fields participate in form aggregation with typed values',
+    'select and multi-select participate in form aggregation with typed values',
     () async {
       await testNocterm('choice form aggregation', (tester) async {
         Map<String, Object?>? submitted;
@@ -269,8 +366,8 @@ void main() {
           SingleForm(
             onSubmit: (values) => submitted = values,
             children: [
-              RadioList<String>(label: 'contact', options: contactOptions),
-              CheckboxGroup<String>(label: 'topics', options: topicOptions),
+              Select<String>(label: 'contact', options: contactOptions),
+              MultiSelect<String>(label: 'topics', options: topicOptions),
             ],
           ),
         );

@@ -31,7 +31,7 @@ class _Example extends StatelessComponent {
             name: 'Deploy',
             submitLabel: 'Deploy now',
             children: [
-              RadioList<String>(
+              Select<String>(
                 label: 'environment',
                 options: const [
                   ChoiceOption(value: 'staging', label: 'Staging'),
@@ -39,14 +39,14 @@ class _Example extends StatelessComponent {
                 ],
               ),
               const TextInput(label: 'release tag', width: 24),
-              const YesNoField(label: 'run migrations'),
+              ConfirmField(label: 'run migrations'),
             ],
           ),
           FieldSet(
             name: 'Incident',
             submitLabel: 'Open incident',
             children: [
-              RadioList<String>(
+              Select<String>(
                 label: 'severity',
                 horizontal: true,
                 options: const [

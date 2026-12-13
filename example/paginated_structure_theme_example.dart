@@ -71,7 +71,7 @@ NoctermApp buildPaginatedStructureThemeExample({
           FieldSet(
             name: 'Preferences',
             children: [
-              RadioList<String>(
+              Select<String>(
                 label: 'primary interest',
                 initialValue: 'cli',
                 options: [
@@ -80,7 +80,7 @@ NoctermApp buildPaginatedStructureThemeExample({
                   ChoiceOption(value: 'services', label: 'Backend services'),
                 ],
               ),
-              YesNoField(label: 'subscribe to updates'),
+              ConfirmField(label: 'subscribe to updates'),
             ],
           ),
           FieldSet(

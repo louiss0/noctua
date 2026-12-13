@@ -236,95 +236,138 @@ class SwitchFieldState extends _StrictBooleanFieldState<SwitchField> {
   String get falseStateText => 'disabled';
 }
 
-/// A nullable yes/no answer field.
+/// A nullable two-word confirmation field.
 ///
-/// The answer is null until Yes or No is explicitly activated. Left and
-/// Right move the highlight without answering, Enter or Space activates the
-/// highlighted side, Y and N answer directly, and Ctrl+U clears the answer.
+/// The answer is null until one of the two configured words is explicitly
+/// activated. Left and Right move the highlight without answering, Enter or
+/// Space activates the highlighted word, either word's distinct first letter
+/// answers directly, and Ctrl+U clears the answer. The emitted answer is the
+/// exact configured word, never a boolean.
 ///
 /// ### Basic usage
 ///
 /// ```dart
-/// const YesNoField(label: 'send invitation email');
+/// ConfirmField(label: 'send invitation email');
 /// ```
 ///
 /// ### Pre-selected answer (`initialValue`)
 ///
+/// The seed must exactly match one of the configured words:
+///
 /// ```dart
-/// const YesNoField(label: 'send invitation email', initialValue: true);
+/// ConfirmField(label: 'send invitation email', initialValue: 'Yes');
 /// ```
 ///
-/// ### Custom affirmative and negative labels (`yesLabel`, `noLabel`)
+/// ### Custom emitted words (`affirmativeWord`, `negativeWord`)
 ///
-/// [yesLabel] and [noLabel] customize the two visible choices together
-/// (defaults `'Yes'` and `'No'`):
+/// The two visible choices are also the exact values emitted in a submission
+/// map (defaults `'Yes'` and `'No'`):
 ///
 /// ```dart
-/// const YesNoField(
+/// ConfirmField(
 ///   label: 'deployment mode',
-///   yesLabel: 'Approve',
-///   noLabel: 'Reject',
+///   affirmativeWord: 'Approve',
+///   negativeWord: 'Reject',
 /// );
 /// ```
 ///
 /// ### Standalone focus (`standaloneFocused`)
 ///
 /// ```dart
-/// const YesNoField(label: 'confirm', standaloneFocused: false);
+/// ConfirmField(label: 'confirm', standaloneFocused: false);
 /// ```
-class YesNoField extends StatefulFormField {
-  const YesNoField({
+class ConfirmField extends StatefulFormField {
+  ConfirmField({
     super.key,
     required super.label,
     this.initialValue,
-    this.yesLabel = 'Yes',
-    this.noLabel = 'No',
+    this.affirmativeWord = 'Yes',
+    this.negativeWord = 'No',
     super.standaloneFocused,
-  });
+  }) {
+    _checkConfirmWord(affirmativeWord, 'affirmativeWord');
+    _checkConfirmWord(negativeWord, 'negativeWord');
+    if (affirmativeWord == negativeWord) {
+      throw ArgumentError.value(
+        negativeWord,
+        'negativeWord',
+        'affirmativeWord and negativeWord must be distinct',
+      );
+    }
+    if (initialValue != null &&
+        initialValue != affirmativeWord &&
+        initialValue != negativeWord) {
+      throw ArgumentError.value(
+        initialValue,
+        'initialValue',
+        'must exactly match one of the configured words',
+      );
+    }
+  }
 
-  /// The initial nullable boolean answer seed.
-  final bool? initialValue;
+  /// The initial nullable word answer seed.
+  final String? initialValue;
 
-  /// The visible affirmative label.
-  final String yesLabel;
+  /// The visible affirmative word and exact affirmative emitted answer.
+  final String affirmativeWord;
 
-  /// The visible negative label.
-  final String noLabel;
+  /// The visible negative word and exact negative emitted answer.
+  final String negativeWord;
 
   @override
-  State<YesNoField> createState() => YesNoFieldState();
+  State<ConfirmField> createState() => ConfirmFieldState();
 }
 
-/// Public state for [YesNoField].
-class YesNoFieldState extends FormFieldState<YesNoField> {
-  late bool? _value = component.initialValue;
-  late int _highlightedIndex = switch (component.initialValue) {
-    true => 0,
-    false => 1,
-    null => 0,
-  };
+void _checkConfirmWord(String word, String parameterName) {
+  if (word.trim().isEmpty) {
+    throw ArgumentError.value(word, parameterName, 'must not be blank');
+  }
+  if (word.trim() != word) {
+    throw ArgumentError.value(
+      word,
+      parameterName,
+      'must not contain leading or trailing whitespace',
+    );
+  }
+}
 
-  /// The current nullable boolean answer.
-  bool? get value => _value;
+/// Public state for [ConfirmField].
+class ConfirmFieldState extends FormFieldState<ConfirmField> {
+  late String? _value = component.initialValue;
+  late int _highlightedIndex = component.initialValue == component.negativeWord
+      ? 1
+      : 0;
 
-  /// Zero when Yes is highlighted, one when No is highlighted.
+  /// The current nullable emitted word.
+  String? get value => _value;
+
+  /// Zero when the affirmative word is highlighted, one when the negative
+  /// word is highlighted.
   int get highlightedIndex => _highlightedIndex;
 
   @override
-  bool? readValue() => _value;
+  String? readValue() => _value;
 
   @override
-  String get controlKind => 'yes/no choice';
+  String get controlKind => 'confirm';
+
+  bool get _firstLettersDistinct =>
+      component.affirmativeWord.substring(0, 1).toLowerCase() !=
+      component.negativeWord.substring(0, 1).toLowerCase();
 
   @override
-  List<FormKeyHelp> get keyHelp => const [
-    FormKeyHelp(key: 'Left/Right', description: 'move the highlight'),
-    FormKeyHelp(
+  List<FormKeyHelp> get keyHelp => [
+    const FormKeyHelp(key: 'Left/Right', description: 'move the highlight'),
+    const FormKeyHelp(
       key: 'Enter/Space',
-      description: 'choose the highlighted answer',
+      description: 'choose the highlighted word',
     ),
-    FormKeyHelp(key: 'Y/N', description: 'answer yes or no directly'),
-    FormKeyHelp(key: 'Ctrl+U', description: 'clear the answer'),
+    if (_firstLettersDistinct)
+      const FormKeyHelp(
+        key: 'Distinct first letters',
+        description: 'answer with a word directly',
+      ),
+    const FormKeyHelp(key: 'Ctrl+U', description: 'clear the answer'),
   ];
 
   bool _handleKey(KeyboardEvent event) {
@@ -337,17 +380,23 @@ class YesNoFieldState extends FormFieldState<YesNoField> {
       );
       return true;
     }
-    if (event.logicalKey == LogicalKey.keyY) {
-      setState(() => _value = true);
+
+    final directWord = _directWord(_typedCharacter(event));
+    if (directWord != null) {
+      setState(() {
+        _value = directWord;
+        _highlightedIndex = directWord == component.affirmativeWord ? 0 : 1;
+      });
       return true;
     }
-    if (event.logicalKey == LogicalKey.keyN) {
-      setState(() => _value = false);
-      return true;
-    }
+
     if (event.logicalKey == LogicalKey.enter ||
         event.logicalKey == LogicalKey.space) {
-      setState(() => _value = _highlightedIndex == 0);
+      setState(
+        () => _value = _highlightedIndex == 0
+            ? component.affirmativeWord
+            : component.negativeWord,
+      );
       return true;
     }
     if (event.matches(LogicalKey.keyU, ctrl: true)) {
@@ -357,21 +406,55 @@ class YesNoFieldState extends FormFieldState<YesNoField> {
     return false;
   }
 
+  String? _typedCharacter(KeyboardEvent event) {
+    if (event.isControlPressed || event.isAltPressed || event.isMetaPressed) {
+      return null;
+    }
+    final character = event.character;
+    if (character != null && character.isNotEmpty) {
+      return character;
+    }
+    final keyId = event.logicalKey.keyId;
+    if (keyId >= 0x61 && keyId <= 0x7a) {
+      return String.fromCharCode(keyId);
+    }
+    return null;
+  }
+
+  String? _directWord(String? character) {
+    if (character == null || character.isEmpty) {
+      return null;
+    }
+    final affirmativeInitial = _firstRuneText(component.affirmativeWord);
+    final negativeInitial = _firstRuneText(component.negativeWord);
+    if (affirmativeInitial.toLowerCase() == negativeInitial.toLowerCase()) {
+      return null;
+    }
+    final typed = character.toLowerCase();
+    if (typed == affirmativeInitial.toLowerCase()) {
+      return component.affirmativeWord;
+    }
+    if (typed == negativeInitial.toLowerCase()) {
+      return component.negativeWord;
+    }
+    return null;
+  }
+
   @override
   Component build(BuildContext context) {
     final theme = TuiTheme.of(context);
     final ascii = AsciiChrome.maybeOf(context);
-    final yesNoOwner = ascii?.treatmentOwning(
-      AsciiComponentAnatomy.yesNoControl,
+    final confirmOwner = ascii?.treatmentOwning(
+      AsciiComponentAnatomy.confirmControl,
     );
-    final cockpit = yesNoOwner == AsciiComponentTreatment.cockpitChecklist;
-    final radioDial = yesNoOwner == AsciiComponentTreatment.radioDial;
+    final cockpit = confirmOwner == AsciiComponentTreatment.cockpitChecklist;
+    final radioDial = confirmOwner == AsciiComponentTreatment.radioDial;
 
-    String choiceText(int index, String label, bool answer) {
+    String choiceText(int index, String word) {
       final highlighted = isFocused && _highlightedIndex == index;
-      final selected = _value == answer;
+      final selected = _value == word;
       if (ascii == null) {
-        return ' ${highlighted ? '>' : ' '}${selected ? '●' : '○'} $label ';
+        return ' ${highlighted ? '>' : ' '}${selected ? '●' : '○'} $word ';
       }
 
       final skin = ascii.skin;
@@ -381,25 +464,25 @@ class YesNoFieldState extends FormFieldState<YesNoField> {
             : skin.checkboxUnchecked;
         final status = selected ? '[ON]' : '[off]';
         return ' ${highlighted ? skin.focusMarker : ' '}'
-            '$checklistMarker $label $status ';
+            '$checklistMarker $word $status ';
       }
 
       final radioMarker = selected ? skin.radioSelected : skin.radioUnselected;
       if (radioDial) {
         // Radio Dial uses the tuner rule below as its position affordance, so
         // the option row itself remains a clean sequence of radio markers.
-        return ' $radioMarker $label ';
+        return ' $radioMarker $word ';
       }
       return ' ${highlighted ? skin.focusMarker : ' '}'
-          '$radioMarker $label ';
+          '$radioMarker $word ';
     }
 
-    final yesText = choiceText(0, component.yesLabel, true);
-    final noText = choiceText(1, component.noLabel, false);
+    final affirmativeText = choiceText(0, component.affirmativeWord);
+    final negativeText = choiceText(1, component.negativeWord);
 
-    Component choice(int index, String text, bool answer) {
+    Component choice(int index, String text, String word) {
       final highlighted = isFocused && _highlightedIndex == index;
-      final selected = _value == answer;
+      final selected = _value == word;
       return Text(
         text,
         style: TextStyle(
@@ -413,9 +496,9 @@ class YesNoFieldState extends FormFieldState<YesNoField> {
     final gap = radioDial ? 4 : 1;
     final choicesRow = Row(
       children: [
-        choice(0, yesText, true),
+        choice(0, affirmativeText, component.affirmativeWord),
         SizedBox(width: gap.toDouble()),
-        choice(1, noText, false),
+        choice(1, negativeText, component.negativeWord),
       ],
     );
 
@@ -424,11 +507,11 @@ class YesNoFieldState extends FormFieldState<YesNoField> {
       // The caret is treatment-owned ASCII chrome: it marks the currently
       // highlighted tuning position independently of whether either side has
       // been selected. That distinction preserves the nullable answer state.
-      final yesWidth = yesText.length;
-      final noWidth = noText.length;
+      final affirmativeWidth = affirmativeText.length;
+      final negativeWidth = negativeText.length;
       final tunerColumn = _highlightedIndex == 0
-          ? yesWidth ~/ 2
-          : yesWidth + gap + (noWidth ~/ 2);
+          ? affirmativeWidth ~/ 2
+          : affirmativeWidth + gap + (negativeWidth ~/ 2);
       choices = Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -456,3 +539,5 @@ class YesNoFieldState extends FormFieldState<YesNoField> {
     );
   }
 }
+
+String _firstRuneText(String value) => String.fromCharCode(value.runes.first);

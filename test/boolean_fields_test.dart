@@ -68,12 +68,12 @@ void main() {
     });
   });
 
-  group('YesNoField', () {
+  group('ConfirmField', () {
     test('is nullable and arrows move highlight without answering', () async {
-      await testNocterm('yes no nullable', (tester) async {
-        await tester.pumpComponent(const YesNoField(label: 'confirm'));
+      await testNocterm('confirm nullable', (tester) async {
+        await tester.pumpComponent(ConfirmField(label: 'confirm'));
 
-        final state = tester.findState<YesNoFieldState>();
+        final state = tester.findState<ConfirmFieldState>();
         expect(state.value, isNull);
         expect(state.readValue(), isNull);
         expect(tester.terminalState.containsText('confirm'), isTrue);
@@ -84,13 +84,13 @@ void main() {
         expect(state.value, isNull);
         expect(state.highlightedIndex, 1);
         await tester.sendEnter();
-        expect(state.value, isFalse);
+        expect(state.value, 'No');
 
         await tester.sendArrowLeft();
-        expect(state.value, isFalse);
+        expect(state.value, 'No');
         expect(state.highlightedIndex, 0);
         await tester.sendKey(LogicalKey.space);
-        expect(state.value, isTrue);
+        expect(state.value, 'Yes');
 
         await sendCtrlU(tester);
         expect(state.value, isNull);
@@ -98,24 +98,24 @@ void main() {
     });
 
     test('Y and N answer directly', () async {
-      await testNocterm('yes no letters', (tester) async {
-        await tester.pumpComponent(const YesNoField(label: 'confirm'));
+      await testNocterm('confirm word shortcuts', (tester) async {
+        await tester.pumpComponent(ConfirmField(label: 'confirm'));
 
-        final state = tester.findState<YesNoFieldState>();
+        final state = tester.findState<ConfirmFieldState>();
         await tester.sendKey(LogicalKey.keyY);
-        expect(state.value, isTrue);
+        expect(state.value, 'Yes');
         await tester.sendKey(LogicalKey.keyN);
-        expect(state.value, isFalse);
+        expect(state.value, 'No');
       });
     });
 
     test('supports configurable affirmative and negative labels', () async {
-      await testNocterm('yes no labels', (tester) async {
+      await testNocterm('confirm labels', (tester) async {
         await tester.pumpComponent(
-          const YesNoField(
+          ConfirmField(
             label: 'confirm',
-            yesLabel: 'Absolutely',
-            noLabel: 'Never',
+            affirmativeWord: 'Absolutely',
+            negativeWord: 'Never',
           ),
         );
 
@@ -124,50 +124,198 @@ void main() {
       });
     });
 
-    test('initial value seeds without controlling later edits', () async {
-      await testNocterm('yes no initial', (tester) async {
-        await tester.pumpComponent(
-          const YesNoField(label: 'confirm', initialValue: true),
-        );
-
-        final state = tester.findState<YesNoFieldState>();
-        expect(state.value, isTrue);
-        await tester.sendKey(LogicalKey.keyN);
-        expect(state.value, isFalse);
-      });
-    });
-  });
-
-  test(
-    'boolean fields participate in form aggregation as strict bools',
-    () async {
-      await testNocterm('boolean form aggregation', (tester) async {
+    test('emits configured words rather than booleans', () async {
+      await testNocterm('confirm emits configured words', (tester) async {
         Map<String, Object?>? submitted;
         await tester.pumpComponent(
           SingleForm(
             onSubmit: (values) => submitted = values,
-            children: const [
-              CheckboxField(label: 'subscribe'),
-              SwitchField(label: 'enabled', initialValue: true),
-              YesNoField(label: 'confirm', initialValue: false),
+            children: [
+              ConfirmField(
+                label: 'deployment decision',
+                affirmativeWord: 'ship it',
+                negativeWord: 'hold back',
+              ),
             ],
           ),
         );
 
-        // Toggle the first checkbox on, leave the switch seeded true, and
-        // submit the nullable yes/no field's seeded false answer.
-        await tester.sendEnter();
-        await tester.sendTab();
-        await tester.sendTab();
-        await tester.sendTab();
-        await tester.sendEnter();
+        final state = tester.findState<ConfirmFieldState>();
+        expect(state.value, isNull);
+        expect(tester.terminalState.containsText('ship it'), isTrue);
+        expect(tester.terminalState.containsText('hold back'), isTrue);
 
-        expect(submitted, {
-          'subscribe': true,
-          'enabled': true,
-          'confirm': false,
-        });
+        await tester.sendEnter();
+        expect(state.value, 'ship it');
+        expect(state.readValue(), 'ship it');
+        await tester.sendArrowRight();
+        await tester.sendEnter();
+        expect(state.value, 'hold back');
+
+        await tester.sendTab();
+        await tester.sendEnter();
+        expect(submitted, {'deployment decision': 'hold back'});
       });
-    },
-  );
+    });
+
+    test(
+      'configured word first letters answer directly when distinct',
+      () async {
+        await testNocterm('confirm custom word shortcuts', (tester) async {
+          await tester.pumpComponent(
+            ConfirmField(
+              label: 'deployment decision',
+              affirmativeWord: 'approve',
+              negativeWord: 'reject',
+            ),
+          );
+
+          final state = tester.findState<ConfirmFieldState>();
+          await tester.sendKeyEvent(
+            const KeyboardEvent(logicalKey: LogicalKey.keyR, character: 'r'),
+          );
+          expect(state.value, 'reject');
+          await tester.sendKeyEvent(
+            const KeyboardEvent(logicalKey: LogicalKey.keyA, character: 'a'),
+          );
+          expect(state.value, 'approve');
+        });
+      },
+    );
+
+    test(
+      'direct word shortcuts move the highlight to the answered word',
+      () async {
+        await testNocterm('confirm shortcut highlight', (tester) async {
+          await tester.pumpComponent(
+            ConfirmField(
+              label: 'deployment decision',
+              affirmativeWord: 'approve',
+              negativeWord: 'reject',
+            ),
+          );
+
+          final state = tester.findState<ConfirmFieldState>();
+          await tester.sendKeyEvent(
+            const KeyboardEvent(logicalKey: LogicalKey.keyR, character: 'r'),
+          );
+          expect(state.value, 'reject');
+          expect(state.highlightedIndex, 1);
+
+          await tester.sendEnter();
+          expect(state.value, 'reject');
+        });
+      },
+    );
+
+    test(
+      'direct-letter help is hidden when configured initials collide',
+      () async {
+        await testNocterm('confirm colliding shortcut help', (tester) async {
+          await tester.pumpComponent(
+            ConfirmField(
+              label: 'visibility',
+              affirmativeWord: 'public',
+              negativeWord: 'private',
+            ),
+          );
+
+          final helpKeys = tester
+              .findState<ConfirmFieldState>()
+              .keyHelp
+              .map((help) => help.key)
+              .toList();
+          expect(helpKeys, isNot(contains('Distinct first letters')));
+        });
+      },
+    );
+
+    test('Ctrl+U clears even when a configured word starts with U', () async {
+      await testNocterm('confirm ctrl clear precedence', (tester) async {
+        await tester.pumpComponent(
+          ConfirmField(
+            label: 'deployment decision',
+            affirmativeWord: 'undo',
+            negativeWord: 'keep',
+          ),
+        );
+
+        final state = tester.findState<ConfirmFieldState>();
+        await tester.sendKeyEvent(
+          const KeyboardEvent(logicalKey: LogicalKey.keyU, character: 'u'),
+        );
+        expect(state.value, 'undo');
+
+        await tester.sendKeyEvent(
+          const KeyboardEvent(
+            logicalKey: LogicalKey.keyU,
+            modifiers: ModifierKeys(ctrl: true),
+          ),
+        );
+        expect(state.value, isNull);
+      });
+    });
+
+    test('blank, duplicate, or unknown configured words are invalid', () {
+      expect(
+        () => ConfirmField(label: 'broken', affirmativeWord: ''),
+        throwsArgumentError,
+      );
+      expect(
+        () => ConfirmField(label: 'broken', affirmativeWord: ' Yes'),
+        throwsArgumentError,
+      );
+      expect(
+        () => ConfirmField(
+          label: 'broken',
+          affirmativeWord: 'same',
+          negativeWord: 'same',
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        () => ConfirmField(label: 'broken', initialValue: 'unknown'),
+        throwsArgumentError,
+      );
+    });
+
+    test('initial value seeds without controlling later edits', () async {
+      await testNocterm('confirm initial', (tester) async {
+        await tester.pumpComponent(
+          ConfirmField(label: 'confirm', initialValue: 'Yes'),
+        );
+
+        final state = tester.findState<ConfirmFieldState>();
+        expect(state.value, 'Yes');
+        await tester.sendKey(LogicalKey.keyN);
+        expect(state.value, 'No');
+      });
+    });
+  });
+
+  test('boolean and confirm fields participate in form aggregation', () async {
+    await testNocterm('boolean form aggregation', (tester) async {
+      Map<String, Object?>? submitted;
+      await tester.pumpComponent(
+        SingleForm(
+          onSubmit: (values) => submitted = values,
+          children: [
+            const CheckboxField(label: 'subscribe'),
+            const SwitchField(label: 'enabled', initialValue: true),
+            ConfirmField(label: 'confirm', initialValue: 'No'),
+          ],
+        ),
+      );
+
+      // Toggle the first checkbox on, leave the switch seeded true, and
+      // submit the nullable confirm field's seeded negative word.
+      await tester.sendEnter();
+      await tester.sendTab();
+      await tester.sendTab();
+      await tester.sendTab();
+      await tester.sendEnter();
+
+      expect(submitted, {'subscribe': true, 'enabled': true, 'confirm': 'No'});
+    });
+  });
 }

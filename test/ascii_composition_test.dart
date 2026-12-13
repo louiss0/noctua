@@ -137,7 +137,7 @@ void main() {
                   name: 'Profile',
                   children: [
                     const TextInput(label: 'name', width: 16),
-                    RadioList<String>(
+                    Select<String>(
                       label: 'contact',
                       options: _contactOptions,
                       initialValue: 'email',
@@ -434,12 +434,12 @@ void main() {
                 children: [
                   const TextInput(label: 'name'),
                   const IntegerField(label: 'count', initialValue: 1),
-                  RadioList<String>(
+                  Select<String>(
                     label: 'contact',
                     horizontal: true,
                     options: _contactOptions,
                   ),
-                  const YesNoField(label: 'confirm'),
+                  ConfirmField(label: 'confirm'),
                 ],
               ),
             ),
@@ -460,7 +460,7 @@ void main() {
             'name': 'Ada',
             'count': 2,
             'contact': 'phone',
-            'confirm': true,
+            'confirm': 'Yes',
           });
           expect(submitted!.keys.toList(), [
             'name',
@@ -485,19 +485,19 @@ void main() {
               child: SingleForm(
                 onSubmit: (values) => submitted = values,
                 children: [
-                  RadioList<String>(
+                  Select<String>(
                     label: 'contact',
                     horizontal: true,
                     options: _contactOptions,
                   ),
-                  const YesNoField(label: 'confirm'),
+                  ConfirmField(label: 'confirm'),
                 ],
               ),
             ),
           );
 
-          final radio = tester.findState<RadioListState<String>>();
-          final yesNo = tester.findState<YesNoFieldState>();
+          final radio = tester.findState<SelectState<String>>();
+          final confirm = tester.findState<ConfirmFieldState>();
 
           await tester.sendArrowRight();
           expect(radio.value, isNull);
@@ -507,15 +507,15 @@ void main() {
 
           await tester.sendTab();
           await tester.sendArrowRight();
-          expect(yesNo.value, isNull);
+          expect(confirm.value, isNull);
           await tester.sendEnter();
-          expect(yesNo.value, isFalse);
+          expect(confirm.value, 'No');
           await tester.sendKey(LogicalKey.keyY);
-          expect(yesNo.value, isTrue);
+          expect(confirm.value, 'Yes');
 
           await tester.sendTab();
           await tester.sendEnter();
-          expect(submitted, {'contact': 'phone', 'confirm': true});
+          expect(submitted, {'contact': 'phone', 'confirm': 'Yes'});
         });
       },
     );

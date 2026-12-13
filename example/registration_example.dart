@@ -315,7 +315,7 @@ class _RegistrationFormExampleState extends State<RegistrationFormExample> {
                       FieldSet(
                         name: 'Preferences',
                         children: [
-                          RadioList<String>(
+                          Select<String>(
                             label: 'preferred language',
                             options: const [
                               ChoiceOption(value: 'english', label: 'English'),
@@ -324,7 +324,7 @@ class _RegistrationFormExampleState extends State<RegistrationFormExample> {
                               ChoiceOption(value: 'german', label: 'German'),
                             ],
                           ),
-                          RadioList<String>(
+                          Select<String>(
                             label: 'preferred theme',
                             horizontal: true,
                             options: const [
@@ -333,7 +333,7 @@ class _RegistrationFormExampleState extends State<RegistrationFormExample> {
                               ChoiceOption(value: 'system', label: 'System'),
                             ],
                           ),
-                          RadioList<String>(
+                          Select<String>(
                             label: 'timezone',
                             options: const [
                               ChoiceOption(value: 'UTC', label: 'UTC'),

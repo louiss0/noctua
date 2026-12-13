@@ -102,15 +102,19 @@ final fieldScenarios = <FieldScenario>[
     steps: const [_space],
   ),
   FieldScenario(
-    fileName: 'yes-no-field.png',
-    buildField: () => const YesNoField(label: 'proceed with deletion'),
-    steps: const [TypeStep('y')],
+    fileName: 'confirm-field.png',
+    buildField: () => ConfirmField(
+      label: 'proceed with deletion',
+      affirmativeWord: 'delete',
+      negativeWord: 'keep',
+    ),
+    steps: const [TypeStep('d')],
   ),
 
   // Choice family.
   FieldScenario(
-    fileName: 'radio-list.png',
-    buildField: () => RadioList<String>(
+    fileName: 'select.png',
+    buildField: () => Select<String>(
       label: 'environment',
       options: const [
         ChoiceOption(value: 'dev', label: 'Development'),
@@ -121,8 +125,8 @@ final fieldScenarios = <FieldScenario>[
     steps: const [_down, _enter],
   ),
   FieldScenario(
-    fileName: 'checkbox-group.png',
-    buildField: () => CheckboxGroup<String>(
+    fileName: 'multi-select.png',
+    buildField: () => MultiSelect<String>(
       label: 'channels',
       options: const [
         ChoiceOption(value: 'email', label: 'Email'),

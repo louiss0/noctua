@@ -116,7 +116,7 @@ class FormPage extends FieldSet {
 ///   onSubmit: (values) => print(values),
 ///   fieldSets: const [
 ///     FieldSet(name: 'Basics', children: [TextInput(label: 'name')]),
-///     FieldSet(name: 'Confirm', children: [YesNoField(label: 'deploy')]),
+///     FieldSet(name: 'Confirm', children: [ConfirmField(label: 'deploy')]),
 ///   ],
 /// );
 /// ```

@@ -89,7 +89,7 @@ List<Component> profileFields() {
 
 List<Component> preferencesFields() {
   return [
-    RadioList<String>(
+    Select<String>(
       label: 'primary interest',
       initialValue: 'cli',
       options: const [
@@ -98,7 +98,7 @@ List<Component> preferencesFields() {
         ChoiceOption(value: 'services', label: 'Backend services'),
       ],
     ),
-    CheckboxGroup<String>(
+    MultiSelect<String>(
       label: 'languages',
       initialValues: const ['dart'],
       maxSelections: 3,
@@ -113,8 +113,8 @@ List<Component> preferencesFields() {
 }
 
 List<Component> followUpFields() {
-  return const [
-    YesNoField(label: 'subscribe to updates'),
+  return [
+    ConfirmField(label: 'subscribe to updates'),
     MultilineTextInput(
       label: 'anything else',
       placeholder: 'Notes, constraints, or questions',

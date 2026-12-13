@@ -32,7 +32,7 @@ Future<void> main() async {
             FieldSet(
               name: 'Deploy',
               children: [
-                RadioList<String>(
+                Select<String>(
                   label: 'service',
                   initialValue: 'api',
                   options: const [
@@ -41,7 +41,7 @@ Future<void> main() async {
                     ChoiceOption(value: 'worker', label: 'Background worker'),
                   ],
                 ),
-                RadioList<String>(
+                Select<String>(
                   label: 'environment',
                   initialValue: 'staging',
                   options: const [
@@ -59,7 +59,7 @@ Future<void> main() async {
               theme: TuiThemeData.gruvboxDark,
               submitLabel: 'Page on-call',
               children: [
-                RadioList<String>(
+                Select<String>(
                   label: 'severity',
                   initialValue: 'sev3',
                   options: const [
@@ -69,7 +69,7 @@ Future<void> main() async {
                     ChoiceOption(value: 'sev4', label: 'SEV-4 low'),
                   ],
                 ),
-                CheckboxGroup<String>(
+                MultiSelect<String>(
                   label: 'affected',
                   initialValues: const ['api'],
                   options: const [
@@ -95,7 +95,7 @@ Future<void> main() async {
               submitLabel: 'File retro',
               children: [
                 const DateField(label: 'retro date'),
-                RadioList<String>(
+                Select<String>(
                   label: 'mood',
                   initialValue: 'mixed',
                   options: const [

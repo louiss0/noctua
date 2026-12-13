@@ -48,7 +48,7 @@ class _Example extends StatelessComponent {
           FieldSet(
             name: 'Extras',
             children: [
-              CheckboxGroup<String>(
+              MultiSelect<String>(
                 label: 'add-ons',
                 options: const [
                   ChoiceOption(value: 'breakfast', label: 'Breakfast'),

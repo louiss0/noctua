@@ -29,12 +29,12 @@ Forms still emit one label-keyed `Map<String, Object?>`. The runtime type of eac
 ### Boolean
 
 - [CheckboxField](/explanation/fields/boolean/checkbox-field/) and [SwitchField](/explanation/fields/boolean/switch-field/) are strict `bool` controls.
-- [YesNoField](/explanation/fields/boolean/yes-no-field/) is nullable so “not answered” remains distinct from an explicit no.
+- [ConfirmField](/explanation/fields/boolean/confirm-field/) emits one of two configured words or `null`, so “not answered” remains distinct from either explicit response.
 
 ### Choice
 
-- [RadioList](/explanation/fields/choice/radio-list/) is the always-visible single-choice control.
-- [CheckboxGroup](/explanation/fields/choice/checkbox-group/) is the always-visible ordered multi-choice control.
+- [Select](/explanation/fields/choice/select/) is the always-visible single-choice control.
+- [MultiSelect](/explanation/fields/choice/multi-select/) is the always-visible ordered multi-choice control.
 
 ### Numeric
 
@@ -58,6 +58,6 @@ Forms still emit one label-keyed `Map<String, Object?>`. The runtime type of eac
 
 ## Migration from the first catalog
 
-The redesign is intentionally hard-breaking. Semantic exact-text aliases were removed; use `TextInput` plus application validation for email, URLs, telephone numbers, and search text. `SuggestedTextInput` was removed as a separate component; use the optional `suggestions` parameter on `TextInput` or `MultilineTextInput`. Compact selects were removed; use `RadioList` or `CheckboxGroup`. Numeric text, stepper, and range types were replaced by the four numeric inputs and controls above. Month, week, and local date-time fields were removed. Typed path strings were replaced by picker-based file fields. Free-notation color text was replaced by explicit-mode `ColorInput`, and palette input is now `ColorPaletteField`.
+The redesign is intentionally hard-breaking. Semantic exact-text aliases were removed; use `TextInput` plus application validation for email, URLs, telephone numbers, and search text. `SuggestedTextInput` was removed as a separate component; use the optional `suggestions` parameter on `TextInput` or `MultilineTextInput`. Compact selects were removed; use `Select` or `MultiSelect`. Numeric text, stepper, and range types were replaced by the four numeric inputs and controls above. Month, week, and local date-time fields were removed. Typed path strings were replaced by picker-based file fields. Free-notation color text was replaced by explicit-mode `ColorInput`, and palette input is now `ColorPaletteField`.
 
 Reusable structural primitives are exported for application-specific fields when the built-in catalog does not fit a domain.

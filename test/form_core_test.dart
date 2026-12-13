@@ -356,7 +356,7 @@ void main() {
               onSubmit: (_) {},
               children: [
                 const TextInput(label: 'name'),
-                RadioList<String>(
+                Select<String>(
                   label: 'choice',
                   options: const [
                     ChoiceOption(value: 'a', label: 'A'),

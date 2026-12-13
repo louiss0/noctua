@@ -145,8 +145,8 @@ class _ThemedComponentGalleryPrototypeState
   int _multiIndex = 0;
   bool _standalone = false;
   bool _switchValue = false;
-  bool? _yesNo;
-  int _yesNoHighlight = 0;
+  String? _confirm;
+  int _confirmHighlight = 0;
 
   final _integer = TextEditingController(text: '3');
   final _decimal = TextEditingController(text: '0.3');
@@ -234,7 +234,7 @@ class _ThemedComponentGalleryPrototypeState
       'multiSelect',
       'standalone',
       'switch',
-      'yesNo',
+      'confirm',
     ],
     GalleryPage.numericDateTime => [
       'integer',
@@ -884,11 +884,11 @@ class _ThemedComponentGalleryPrototypeState
             setState(() => _switchValue = !_switchValue);
           }, isSwitch: true),
           const SizedBox(width: 2),
-          _yesNoControl(theme),
+          _confirmControl(theme),
         ],
       ),
       Text(
-        ' Yes/no is nullable: arrows highlight, Y/N answer, Ctrl+U clears.',
+        ' Confirm is nullable: arrows highlight, Y/N answer, Ctrl+U clears.',
         style: _muted(theme),
       ),
     ]);
@@ -898,7 +898,7 @@ class _ThemedComponentGalleryPrototypeState
         _responsivePair(section0, section1),
         section2,
         Text(
-          'radio=$_radioAnswer select=$_selectAnswer checks=$_checkboxAnswer multi=$_multiAnswer bool=$_standalone switch=$_switchValue yesNo=$_yesNo',
+          'radio=$_radioAnswer select=$_selectAnswer checks=$_checkboxAnswer multi=$_multiAnswer bool=$_standalone switch=$_switchValue confirm=$_confirm',
           style: _muted(theme),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
@@ -1227,13 +1227,13 @@ class _ThemedComponentGalleryPrototypeState
     );
   }
 
-  Component _yesNoControl(TuiThemeData theme) {
-    final focused = _isFocused('yesNo');
-    Component ynText(int index, String label, bool value) {
-      final highlighted = focused && _yesNoHighlight == index;
-      final selected = _yesNo == value;
+  Component _confirmControl(TuiThemeData theme) {
+    final focused = _isFocused('confirm');
+    Component confirmText(int index, String word) {
+      final highlighted = focused && _confirmHighlight == index;
+      final selected = _confirm == word;
       return Text(
-        ' ${highlighted ? '>' : ' '}${selected ? '●' : '○'} $label ',
+        ' ${highlighted ? '>' : ' '}${selected ? '●' : '○'} $word ',
         style: TextStyle(
           color: highlighted ? theme.primary : theme.onSurface,
           backgroundColor:
@@ -1251,34 +1251,34 @@ class _ThemedComponentGalleryPrototypeState
         if (event.logicalKey == LogicalKey.arrowLeft ||
             event.logicalKey == LogicalKey.arrowRight) {
           setState(
-            () => _yesNoHighlight = event.logicalKey == LogicalKey.arrowRight
+            () => _confirmHighlight = event.logicalKey == LogicalKey.arrowRight
                 ? 1
                 : 0,
           );
           return true;
         }
         if (event.logicalKey == LogicalKey.keyY) {
-          setState(() => _yesNo = true);
+          setState(() => _confirm = 'Yes');
           return true;
         }
         if (event.logicalKey == LogicalKey.keyN) {
-          setState(() => _yesNo = false);
+          setState(() => _confirm = 'No');
           return true;
         }
         if (_activation(event)) {
-          setState(() => _yesNo = _yesNoHighlight == 1);
+          setState(() => _confirm = _confirmHighlight == 0 ? 'Yes' : 'No');
           return true;
         }
         if (_clearKey(event)) {
-          setState(() => _yesNo = null);
+          setState(() => _confirm = null);
           return true;
         }
         return false;
       },
       child: _panel(
         theme,
-        'yesNo',
-        Row(children: [ynText(1, 'Yes', true), ynText(0, 'No', false)]),
+        'confirm',
+        Row(children: [confirmText(0, 'Yes'), confirmText(1, 'No')]),
         width: 24,
       ),
     );

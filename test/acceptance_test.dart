@@ -48,10 +48,10 @@ void main() {
         await tester.pumpComponent(
           SingleForm(
             onSubmit: (values) => submitted = values,
-            children: const [
-              TextInput(label: 'name'),
-              CheckboxField(label: 'newsletter', initialValue: true),
-              YesNoField(label: 'contact permission', initialValue: false),
+            children: [
+              const TextInput(label: 'name'),
+              const CheckboxField(label: 'newsletter', initialValue: true),
+              ConfirmField(label: 'contact permission', initialValue: 'No'),
             ],
           ),
         );
@@ -66,7 +66,7 @@ void main() {
         expect(submitted, {
           'name': 'Ada',
           'newsletter': true,
-          'contact permission': false,
+          'contact permission': 'No',
         });
         expect(submitted!.keys.toList(), [
           'name',

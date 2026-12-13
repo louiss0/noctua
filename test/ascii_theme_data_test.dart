@@ -368,11 +368,11 @@ void main() {
       );
       expect(
         AsciiComponentTreatment.radioDial.ownedAnatomies,
-        contains(AsciiComponentAnatomy.yesNoControl),
+        contains(AsciiComponentAnatomy.confirmControl),
       );
       expect(
         AsciiComponentTreatment.cockpitChecklist.ownedAnatomies,
-        contains(AsciiComponentAnatomy.yesNoControl),
+        contains(AsciiComponentAnatomy.confirmControl),
       );
       expect(
         () => AsciiComponentTreatment.gaugeCluster.ownedAnatomies.add(
@@ -458,7 +458,7 @@ void main() {
             allOf(
               contains('radioDial'),
               contains('cockpitChecklist'),
-              contains('yesNoControl'),
+              contains('confirmControl'),
             ),
           ),
         ),
