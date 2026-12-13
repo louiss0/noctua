@@ -14,7 +14,7 @@ Imagine a destructive-action confirmation in a single form. The user reaches `pr
 
 ## What it expresses
 
-The answer is `String?`: exactly one of the two configured words, or `null` for unanswered. The default words come from the public `YesNo` enum's `.name` values: `YesNo.yes.name` is `'yes'` and `YesNo.no.name` is `'no'`.
+The answer is `String?`: exactly one of the two configured words, or `null` for unanswered. The default words come from the public `YesNo` enum's `.name` values: `YesNo.yes.name` is `'yes'` and `YesNo.no.name` is `'no'`. The enum value itself is never submitted; only its `.name` string supplies the default wording.
 
 The application chooses the two visible and emitted words with `affirmativeWord` and `negativeWord`. Because the exact words are submitted data, the control is appropriate for consent, confirmation, and binary decisions whose language belongs to the domain: `approve`/`reject`, `delete`/`keep`, `publish`/`hold`, and similar pairs.
 
@@ -68,3 +68,21 @@ values['visibility'] // 'public', 'private', or null
 ```
 
 Choosing the affirmative word emits that exact word; choosing the negative word emits that exact word. The application decides what `null` means in context: it might block submission, treat it as the negative response, or ask again. The field's job is only to preserve the unanswered state and emit the chosen word verbatim.
+
+:::tip[Use YesNo names for default-word conditions]
+When you keep the default words, use the enum names in application conditions instead of hard-coding `'yes'` or `'no'`:
+
+```dart
+final answer = values['proceed with deletion'];
+
+if (answer == YesNo.yes.name) {
+  deleteFile();
+} else if (answer == YesNo.no.name) {
+  keepFile();
+} else {
+  askAgain();
+}
+```
+
+If you customize `affirmativeWord` or `negativeWord`, compare against those configured words instead; the enum only names the default words.
+:::
