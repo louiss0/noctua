@@ -16,7 +16,7 @@ void main() {
       await testNocterm('single form help', (tester) async {
         await tester.pumpComponent(
           SingleForm(
-            onSubmit: (_) {},
+            onSuccess: (_) => null,
             children: const [TestTextField(label: 'name')],
           ),
         );
@@ -43,7 +43,7 @@ void main() {
     await testNocterm('paginated form help', (tester) async {
       await tester.pumpComponent(
         PaginatedForm(
-          onSubmit: (_) {},
+          onSuccess: (_) => null,
           fieldSets: const [
             FieldSet(
               name: 'Identity',
@@ -73,7 +73,7 @@ void main() {
       await testNocterm('rotating form help', (tester) async {
         await tester.pumpComponent(
           RotatingForm(
-            onSubmit: (_) {},
+            onSuccess: (_) => null,
             fieldSets: const [
               FieldSet(
                 name: 'Signup',
@@ -112,7 +112,7 @@ void main() {
     await testNocterm('paginated navigation mode', (tester) async {
       await tester.pumpComponent(
         PaginatedForm(
-          onSubmit: (_) {},
+          onSuccess: (_) => null,
           fieldSets: const [
             FieldSet(
               name: 'One',
@@ -167,7 +167,7 @@ void main() {
       await testNocterm('navigation mode tab traversal', (tester) async {
         await tester.pumpComponent(
           SingleForm(
-            onSubmit: (_) {},
+            onSuccess: (_) => null,
             children: const [
               TestTextField(label: 'first'),
               TestTextField(label: 'second'),
@@ -193,7 +193,7 @@ void main() {
     await testNocterm('rotating navigation mode', (tester) async {
       await tester.pumpComponent(
         RotatingForm(
-          onSubmit: (_) {},
+          onSuccess: (_) => null,
           fieldSets: const [
             FieldSet(
               name: 'One',
@@ -227,7 +227,7 @@ void main() {
       await tester.pumpComponent(
         PaginatedForm(
           vimNavigation: true,
-          onSubmit: (_) {},
+          onSuccess: (_) => null,
           fieldSets: const [
             FieldSet(
               name: 'One',
@@ -264,7 +264,7 @@ void main() {
       await tester.pumpComponent(
         SingleForm(
           vimNavigation: true,
-          onSubmit: (_) {},
+          onSuccess: (_) => null,
           children: const [TestTextField(label: 'name')],
         ),
       );
@@ -279,7 +279,7 @@ void main() {
     await testNocterm('plain escape does not enter navigation', (tester) async {
       await tester.pumpComponent(
         SingleForm(
-          onSubmit: (_) {},
+          onSuccess: (_) => null,
           children: const [TestTextField(label: 'name')],
         ),
       );
@@ -299,7 +299,7 @@ void main() {
         await tester.pumpComponent(
           SingleForm(
             vimNavigation: true,
-            onSubmit: (_) {},
+            onSuccess: (_) => null,
             children: const [
               TextInput(
                 label: 'city',
@@ -328,7 +328,7 @@ void main() {
       await testNocterm('single navigation mode', (tester) async {
         await tester.pumpComponent(
           SingleForm(
-            onSubmit: (_) {},
+            onSuccess: (_) => null,
             children: const [TestTextField(label: 'name')],
           ),
         );
@@ -355,7 +355,7 @@ void main() {
       await tester.pumpComponent(
         SingleForm(
           controller: controller,
-          onSubmit: (_) {},
+          onSuccess: (_) => null,
           children: [
             const TextInput(label: 'text'),
             CheckboxField(label: 'boolean'),
@@ -422,7 +422,7 @@ void main() {
     await testNocterm('fixed F1 help', (tester) async {
       await tester.pumpComponent(
         SingleForm(
-          onSubmit: (_) {},
+          onSuccess: (_) => null,
           children: const [TestTextField(label: 'name')],
         ),
       );
@@ -449,7 +449,7 @@ void main() {
         await tester.pumpComponent(
           PaginatedForm(
             structureTheme: theme,
-            onSubmit: (_) {},
+            onSuccess: (_) => null,
             fieldSets: const [
               FieldSet(
                 name: 'Identity',
@@ -475,7 +475,7 @@ void main() {
         await tester.pumpComponent(
           RotatingForm(
             structureTheme: theme,
-            onSubmit: (_) {},
+            onSuccess: (_) => null,
             fieldSets: const [
               FieldSet(
                 name: 'Profile',
@@ -508,7 +508,7 @@ void main() {
           },
           child: SingleForm(
             vimNavigation: true,
-            onSubmit: (_) {},
+            onSuccess: (_) => null,
             children: const [TestTextField(label: 'name')],
           ),
         ),
@@ -533,7 +533,7 @@ void main() {
       await tester.pumpComponent(
         RotatingForm(
           rotationEnabled: false,
-          onSubmit: (_) {},
+          onSuccess: (_) => null,
           fieldSets: const [
             FieldSet(
               name: 'One',
@@ -563,7 +563,7 @@ void main() {
       await testNocterm('host help metadata', (tester) async {
         await tester.pumpComponent(
           SingleForm(
-            onSubmit: (_) {},
+            onSuccess: (_) => null,
             leadingHelpSections: const [
               FormHelpSection(
                 title: 'Application rules',
@@ -606,7 +606,7 @@ void main() {
         (tester) async {
           await tester.pumpComponent(
             SingleForm(
-              onSubmit: (_) {},
+              onSuccess: (_) => null,
               trailingHelpSections: [
                 for (var index = 0; index < 30; index++)
                   FormHelpSection(

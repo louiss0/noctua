@@ -24,7 +24,7 @@ class _Example extends StatelessComponent {
       valuesFor: (values) => values,
       builder: (submit) => SingleForm(
         title: 'Search',
-        onSubmit: submit,
+        onSuccess: submit,
         children: const [
           TextInput(label: 'query', placeholder: 'Search the docs…', width: 44),
           CheckboxField(label: 'include archived'),

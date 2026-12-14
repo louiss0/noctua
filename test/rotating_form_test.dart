@@ -5,13 +5,13 @@ import 'package:test/test.dart';
 import 'test_fields.dart';
 
 RotatingForm buildRotatingForm(
-  void Function(RotatingFormSubmission) onSubmit, {
+  SubmissionSuccessHandler<RotatingFormSubmission> onSuccess, {
   List<FieldSet>? fieldSets,
   int initialIndex = 0,
   void Function(RotatingFormChange)? onFormChanged,
 }) {
   return RotatingForm(
-    onSubmit: onSubmit,
+    onSuccess: onSuccess,
     initialIndex: initialIndex,
     onFormChanged: onFormChanged,
     fieldSets:
@@ -122,7 +122,7 @@ void main() {
     'mounts the initial field set and starts focus on its first field',
     () async {
       await testNocterm('initial mount', (tester) async {
-        await tester.pumpComponent(buildRotatingForm((_) {}));
+        await tester.pumpComponent(buildRotatingForm((_) => null));
 
         expect(tester.terminalState.containsText('Account'), isTrue);
         expect(tester.terminalState.containsText('Contact'), isTrue);
@@ -134,7 +134,9 @@ void main() {
 
   test('initialIndex selects the mounted field set', () async {
     await testNocterm('initialIndex', (tester) async {
-      await tester.pumpComponent(buildRotatingForm((_) {}, initialIndex: 1));
+      await tester.pumpComponent(
+        buildRotatingForm((_) => null, initialIndex: 1),
+      );
 
       expect(tester.terminalState.containsText('> email'), isTrue);
       expect(tester.terminalState.containsText('username'), isFalse);
@@ -143,7 +145,7 @@ void main() {
 
   test('field set names are individual tab actions without previous or next actions', () async {
     await testNocterm('name tab actions', (tester) async {
-      await tester.pumpComponent(buildRotatingForm((_) {}));
+      await tester.pumpComponent(buildRotatingForm((_) => null));
 
       expect(tester.terminalState.containsText('[ Account ]'), isTrue);
       expect(tester.terminalState.containsText('[ Contact ]'), isTrue);
@@ -166,7 +168,12 @@ void main() {
   test('submit emits the active form name, index, and values', () async {
     await testNocterm('submission identity', (tester) async {
       RotatingFormSubmission? submission;
-      await tester.pumpComponent(buildRotatingForm((s) => submission = s));
+      await tester.pumpComponent(
+        buildRotatingForm((s) {
+          submission = s;
+          return null;
+        }),
+      );
 
       await tester.enterText('ada');
       // username -> age -> Submit.
@@ -185,7 +192,12 @@ void main() {
   test('switching forms emits only the active form values', () async {
     await testNocterm('active-only values', (tester) async {
       RotatingFormSubmission? submission;
-      await tester.pumpComponent(buildRotatingForm((s) => submission = s));
+      await tester.pumpComponent(
+        buildRotatingForm((s) {
+          submission = s;
+          return null;
+        }),
+      );
 
       // Edit Account, switch to Contact, submit there. Shift+Tab from the
       // first field reaches the Contact name action.
@@ -212,7 +224,7 @@ void main() {
 
   test('switching away and back restores initial field values', () async {
     await testNocterm('state reset', (tester) async {
-      await tester.pumpComponent(buildRotatingForm((_) {}));
+      await tester.pumpComponent(buildRotatingForm((_) => null));
 
       await tester.enterText('ada');
       await tester.sendTab();
@@ -254,7 +266,7 @@ void main() {
     await testNocterm('name enter commit', (tester) async {
       final changes = <RotatingFormChange>[];
       await tester.pumpComponent(
-        buildRotatingForm((_) {}, onFormChanged: changes.add),
+        buildRotatingForm((_) => null, onFormChanged: changes.add),
       );
 
       await focusLastNameAction(tester);
@@ -272,7 +284,7 @@ void main() {
 
   test('Space commits the focused name action', () async {
     await testNocterm('name space commit', (tester) async {
-      await tester.pumpComponent(buildRotatingForm((_) {}));
+      await tester.pumpComponent(buildRotatingForm((_) => null));
 
       await focusLastNameAction(tester);
       await tester.sendKey(LogicalKey.space);
@@ -286,7 +298,7 @@ void main() {
     await testNocterm('name arrows inert', (tester) async {
       var changes = 0;
       await tester.pumpComponent(
-        buildRotatingForm((_) {}, onFormChanged: (_) => changes++),
+        buildRotatingForm((_) => null, onFormChanged: (_) => changes++),
       );
 
       await focusLastNameAction(tester);
@@ -306,7 +318,7 @@ void main() {
     await testNocterm('active name keyboard no-op', (tester) async {
       var changes = 0;
       await tester.pumpComponent(
-        buildRotatingForm((_) {}, onFormChanged: (_) => changes++),
+        buildRotatingForm((_) => null, onFormChanged: (_) => changes++),
       );
 
       await tester.enterText('ada');
@@ -338,7 +350,7 @@ void main() {
         ];
         await tester.pumpComponent(
           RotatingForm(
-            onSubmit: (_) {},
+            onSuccess: (_) => null,
             fieldSets: [
               for (final name in names)
                 FieldSet(
@@ -378,7 +390,7 @@ void main() {
       await tester.pumpComponent(
         RotatingForm(
           initialIndex: names.length - 1,
-          onSubmit: (_) {},
+          onSuccess: (_) => null,
           fieldSets: [
             for (final name in names)
               FieldSet(
@@ -410,7 +422,7 @@ void main() {
         await tester.pumpComponent(
           RotatingForm(
             initialIndex: names.length - 1,
-            onSubmit: (_) {},
+            onSuccess: (_) => null,
             fieldSets: [
               for (final name in names)
                 FieldSet(
@@ -449,7 +461,7 @@ void main() {
 
     test('requires at least one field set', () async {
       final error = await mountError(
-        RotatingForm(onSubmit: (_) {}, fieldSets: const []),
+        RotatingForm(onSuccess: (_) => null, fieldSets: const []),
       );
       expect(error, isA<ArgumentError>());
     });
@@ -457,7 +469,7 @@ void main() {
     test('rejects blank field set names', () async {
       final error = await mountError(
         RotatingForm(
-          onSubmit: (_) {},
+          onSuccess: (_) => null,
           fieldSets: const [
             FieldSet(
               name: '   ',
@@ -472,7 +484,7 @@ void main() {
     test('rejects duplicate field set names', () async {
       final error = await mountError(
         RotatingForm(
-          onSubmit: (_) {},
+          onSuccess: (_) => null,
           fieldSets: const [
             FieldSet(
               name: 'Account',
@@ -492,7 +504,7 @@ void main() {
     test('rejects field set names that collide after trimming', () async {
       final error = await mountError(
         RotatingForm(
-          onSubmit: (_) {},
+          onSuccess: (_) => null,
           fieldSets: const [
             FieldSet(
               name: 'Account',
@@ -513,7 +525,10 @@ void main() {
       await testNocterm('trimmed names', (tester) async {
         await tester.pumpComponent(
           RotatingForm(
-            onSubmit: (s) => submission = s,
+            onSuccess: (s) {
+              submission = s;
+              return null;
+            },
             fieldSets: const [
               FieldSet(
                 name: '  Solo  ',
@@ -536,7 +551,7 @@ void main() {
       await testNocterm('case-sensitive names', (tester) async {
         await tester.pumpComponent(
           RotatingForm(
-            onSubmit: (_) {},
+            onSuccess: (_) => null,
             fieldSets: const [
               FieldSet(
                 name: 'Account',
@@ -558,7 +573,7 @@ void main() {
       for (final index in [-1, 2]) {
         final error = await mountError(
           RotatingForm(
-            onSubmit: (_) {},
+            onSuccess: (_) => null,
             initialIndex: index,
             fieldSets: const [
               FieldSet(
@@ -589,7 +604,7 @@ void main() {
       ]) {
         final error = await mountError(
           RotatingForm(
-            onSubmit: (_) {},
+            onSuccess: (_) => null,
             fieldSets: [FieldSet(name: 'Empty', children: children)],
           ),
         );
@@ -600,7 +615,7 @@ void main() {
     test('rejects duplicate labels within one field set', () async {
       final error = await mountError(
         RotatingForm(
-          onSubmit: (_) {},
+          onSuccess: (_) => null,
           fieldSets: const [
             FieldSet(
               name: 'Account',
@@ -621,7 +636,10 @@ void main() {
       await testNocterm('cross-field set labels', (tester) async {
         await tester.pumpComponent(
           RotatingForm(
-            onSubmit: (s) => submission = s,
+            onSuccess: (s) {
+              submission = s;
+              return null;
+            },
             fieldSets: const [
               FieldSet(
                 name: 'First',
@@ -727,7 +745,7 @@ void main() {
       await testNocterm('single field set shell', (tester) async {
         await tester.pumpComponent(
           RotatingForm(
-            onSubmit: (_) {},
+            onSuccess: (_) => null,
             fieldSets: const [
               FieldSet(
                 name: 'Only',
@@ -759,7 +777,7 @@ void main() {
         ) async {
           await tester.pumpComponent(
             RotatingForm(
-              onSubmit: (_) {},
+              onSuccess: (_) => null,
               fieldSets: [
                 FieldSet(
                   name: 'A',
@@ -791,7 +809,7 @@ void main() {
       final changes = <RotatingFormChange>[];
       await testNocterm('change events', (tester) async {
         await tester.pumpComponent(
-          buildRotatingForm((_) {}, onFormChanged: changes.add),
+          buildRotatingForm((_) => null, onFormChanged: changes.add),
         );
         expect(
           changes.isEmpty,
@@ -826,7 +844,7 @@ void main() {
       final changes = <RotatingFormChange>[];
       await testNocterm('no-op commit', (tester) async {
         await tester.pumpComponent(
-          buildRotatingForm((_) {}, onFormChanged: changes.add),
+          buildRotatingForm((_) => null, onFormChanged: changes.add),
         );
 
         // Edit the active form, then commit its focused name action: the
@@ -849,7 +867,12 @@ void main() {
     test('emitted values are fixed at activation', () async {
       RotatingFormSubmission? submission;
       await testNocterm('fixed values', (tester) async {
-        await tester.pumpComponent(buildRotatingForm((s) => submission = s));
+        await tester.pumpComponent(
+          buildRotatingForm((s) {
+            submission = s;
+            return null;
+          }),
+        );
 
         await tester.enterText('ada');
         // Name actions are registered before the body, so traversal from
@@ -875,7 +898,7 @@ void main() {
 
   group('per-field set overrides', () {
     RotatingForm themedEntriesForm({
-      void Function(RotatingFormSubmission)? onSubmit,
+      SubmissionSuccessHandler<RotatingFormSubmission>? onSuccess,
       void Function(RotatingFormChange)? onFormChanged,
       String submitLabel = 'Submit',
       RotatingFormStructureTheme structureTheme =
@@ -883,7 +906,7 @@ void main() {
       RotatingFormWidth width = RotatingFormWidth.full,
     }) {
       return RotatingForm(
-        onSubmit: onSubmit ?? (_) {},
+        onSuccess: onSuccess ?? (_) => null,
         onFormChanged: onFormChanged,
         submitLabel: submitLabel,
         structureTheme: structureTheme,
@@ -929,7 +952,7 @@ void main() {
         await testNocterm('rotating submit label', (tester) async {
           await tester.pumpComponent(
             RotatingForm(
-              onSubmit: (_) {},
+              onSuccess: (_) => null,
               submitLabel: 'Send',
               fieldSets: const [
                 FieldSet(
@@ -994,7 +1017,7 @@ void main() {
           TuiTheme(
             data: ambient,
             child: RotatingForm(
-              onSubmit: (_) {},
+              onSuccess: (_) => null,
               fieldSets: const [
                 FieldSet(
                   name: 'A',
@@ -1064,7 +1087,7 @@ void main() {
       RotatingFormWidth width = RotatingFormWidth.full,
     }) {
       return RotatingForm(
-        onSubmit: (_) {},
+        onSuccess: (_) => null,
         structureTheme: structureTheme,
         width: width,
         fieldSets: const [
@@ -1251,7 +1274,7 @@ void main() {
       final changes = <RotatingFormChange>[];
       await testNocterm('name tap', (tester) async {
         await tester.pumpComponent(
-          buildRotatingForm((_) {}, onFormChanged: changes.add),
+          buildRotatingForm((_) => null, onFormChanged: changes.add),
         );
 
         final match = tester.terminalState.findText('Contact').first;
@@ -1268,7 +1291,7 @@ void main() {
       var changes = 0;
       await testNocterm('active name tap', (tester) async {
         await tester.pumpComponent(
-          buildRotatingForm((_) {}, onFormChanged: (_) => changes++),
+          buildRotatingForm((_) => null, onFormChanged: (_) => changes++),
         );
 
         final match = tester.terminalState.findText('Account').first;
@@ -1283,7 +1306,12 @@ void main() {
     test('name actions and Submit are clickable', () async {
       RotatingFormSubmission? submission;
       await testNocterm('action taps', (tester) async {
-        await tester.pumpComponent(buildRotatingForm((s) => submission = s));
+        await tester.pumpComponent(
+          buildRotatingForm((s) {
+            submission = s;
+            return null;
+          }),
+        );
 
         // Tap the Contact name action.
         var match = tester.terminalState.findText('[ Contact ]').first;
@@ -1378,7 +1406,7 @@ class _RotationLockHarnessState extends State<_RotationLockHarness> {
   Component build(BuildContext context) {
     return RotatingForm(
       rotationEnabled: _rotationEnabled,
-      onSubmit: (_) {},
+      onSuccess: (_) => null,
       fieldSets: const [
         FieldSet(
           name: 'Account',
@@ -1415,7 +1443,7 @@ class _FieldSetsHarnessState extends State<_FieldSetsHarness> {
   @override
   Component build(BuildContext context) {
     return RotatingForm(
-      onSubmit: (_) {},
+      onSuccess: (_) => null,
       fieldSets: _useSecond ? component.second : component.first,
     );
   }

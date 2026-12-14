@@ -32,7 +32,7 @@ Future<void> main(List<String> args) async {
         titleFor: (_) => 'Submitted questionnaire values',
         valuesFor: (values) => values,
         builder: (submit) =>
-            buildQuestionnaireForm(mode: mode, onSubmit: submit),
+            buildQuestionnaireForm(mode: mode, onSuccess: submit),
       ),
     ),
   );
@@ -47,11 +47,11 @@ Future<void> main(List<String> args) async {
 /// layout's responsibility.
 Component buildQuestionnaireForm({
   required String mode,
-  required void Function(Map<String, Object?> values) onSubmit,
+  required SubmissionSuccessHandler<Map<String, Object?>> onSuccess,
 }) {
   if (mode == 'paginated') {
     return PaginatedForm(
-      onSubmit: onSubmit,
+      onSuccess: onSuccess,
       fieldSets: [
         FieldSet(name: 'Profile', children: profileFields()),
         FieldSet(name: 'Preferences', children: preferencesFields()),
@@ -69,7 +69,7 @@ Component buildQuestionnaireForm({
         'The example application owns validation.',
       ),
       SingleForm(
-        onSubmit: onSubmit,
+        onSuccess: onSuccess,
         children: [
           ...profileFields(),
           ...preferencesFields(),

@@ -83,12 +83,12 @@ Future<void> main(List<String> args) async {
 
 /// Repeatedly mounts a single form until the target array is full.
 ///
-/// Each submission is validated by [catalogEntrySchema]. On failure the
-/// [SubmissionWorkflow] keeps the form mounted and [ValidationSummary]
-/// offers focus actions so the improper fields can be corrected and
-/// resubmitted. On success the element is appended (or, while editing,
-/// replaced) and a Continue action remounts a fresh form via a key change.
-/// Once the array is complete the workflow is replaced by a review screen
+/// Each submission is validated by [catalogEntrySchema] through the form's
+/// own submission pipeline. On failure the form stays mounted and its
+/// validation summary offers focus actions so the improper fields can be
+/// corrected and resubmitted. On success the element is appended (or, while
+/// editing, replaced) and a key change remounts a fresh form.
+/// Once the array is complete the form is replaced by a review screen
 /// that renders every element, offers an Edit action per element, and only
 /// then exposes Exit — so the app cannot be left before the array is
 /// filled with valid values.
@@ -108,7 +108,9 @@ class _ArrayCollectorExampleState extends State<ArrayCollectorExample> {
 
   /// Distinguishes a fresh element form from an edit form so that remounting
   /// always produces empty or correctly prefilled fields.
-  String get _workflowKey =>
+  String? _lastStored;
+
+  String get _formKey =>
       _editingIndex != null ? 'edit-$_editingIndex' : 'new-$_newEntryRound';
 
   CatalogEntry? _entryFor(int index) =>
@@ -119,6 +121,7 @@ class _ArrayCollectorExampleState extends State<ArrayCollectorExample> {
     final theme = TuiTheme.of(context);
     final editing = _editingIndex;
     final complete = _entries.length >= component.count;
+    final seed = editing != null ? _entryFor(editing) : null;
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 2),
@@ -136,6 +139,8 @@ class _ArrayCollectorExampleState extends State<ArrayCollectorExample> {
                       'The app cannot be exited until the array is complete.',
             style: TextStyle(color: theme.outline),
           ),
+          if (_lastStored case final stored?)
+            Text(stored, style: TextStyle(color: theme.success)),
           const SizedBox(height: 1),
           if (complete && editing == null)
             Expanded(
@@ -146,179 +151,68 @@ class _ArrayCollectorExampleState extends State<ArrayCollectorExample> {
             )
           else
             Expanded(
-              child:
-                  SubmissionWorkflow<
-                    Map<String, Object?>,
-                    CatalogEntry,
-                    CatalogEntry
-                  >(
-                    key: ValueKey(_workflowKey),
-                    validate: (values) {
-                      final result = catalogEntrySchema.safeParse(values);
-                      switch (result) {
-                        case ZemaSuccess<CatalogEntry>(value: final entry):
-                          return ValidationSuccess(entry);
-                        case ZemaFailure<CatalogEntry>(errors: final errors):
-                          return ValidationFailure([
-                            for (final error in errors)
-                              ValidationIssue(
-                                path: [error.pathString],
-                                message: error.message,
-                                code: error.code,
-                              ),
-                          ]);
-                      }
-                    },
-                    operation: (entry) {
-                      setState(() {
-                        if (editing != null) {
-                          _entries[editing] = entry;
-                        } else {
-                          _entries.add(entry);
-                        }
-                      });
-                      return entry;
-                    },
-                    statusBuilder: (context, state, workflow, formController) =>
-                        ValidationSummary(
-                          issues: state.validationIssues,
-                          formController: formController,
-                          title: editing != null
-                              ? 'Correct element ${editing + 1}:'
-                              : 'Correct element ${_entries.length + 1}:',
-                        ),
-                    successBuilder: (context, entry, reset) =>
-                        _EntrySavedScreen(
-                          entry: entry,
-                          index: editing ?? _entries.length - 1,
-                          remaining: component.count - _entries.length,
-                          onContinue: () {
-                            setState(() {
-                              _editingIndex = null;
-                              if (_entries.length < component.count) {
-                                _newEntryRound++;
-                              }
-                            });
-                            reset();
-                          },
-                        ),
-                    builder: (submit, formController, isBusy) {
-                      final seed = editing != null ? _entryFor(editing) : null;
-                      return SingleForm(
-                        controller: formController,
-                        title: editing != null
-                            ? 'Editing element ${editing + 1}'
-                            : 'Element ${_entries.length + 1} of '
-                                  '${component.count}',
-                        structureTheme: SingleFormStructureTheme.cardShell,
-                        submitLabel: editing != null
-                            ? 'Save element'
-                            : 'Store element',
-                        onSubmit: submit,
-                        children: [
-                          TextInput(
-                            label: 'name',
-                            initialValue: seed?.name ?? '',
-                            placeholder: 'e.g. release-checklist',
-                            width: 42,
+              child: SingleForm(
+                key: ValueKey(_formKey),
+                title: editing != null
+                    ? 'Editing element ${editing + 1}'
+                    : 'Element ${_entries.length + 1} of ${component.count}',
+                structureTheme: SingleFormStructureTheme.cardShell,
+                submitLabel: editing != null ? 'Save element' : 'Store element',
+                validate: (values) {
+                  final result = catalogEntrySchema.safeParse(values);
+                  switch (result) {
+                    case ZemaSuccess<CatalogEntry>():
+                      return const ValidationSuccess();
+                    case ZemaFailure<CatalogEntry>(errors: final errors):
+                      return ValidationFailure([
+                        for (final error in errors)
+                          ValidationIssue(
+                            path: [error.pathString],
+                            message: error.message,
+                            code: error.code,
                           ),
-                          MultilineTextInput(
-                            label: 'description',
-                            initialValue: seed?.description ?? '',
-                            placeholder: 'What does this element describe?',
-                            width: 48,
-                            maxLines: 3,
-                          ),
-                          _PreviewArrayAction(
-                            entries: _entries,
-                            count: component.count,
-                          ),
-                        ],
-                      );
-                    },
+                      ]);
+                  }
+                },
+                onSuccess: (values) {
+                  final entry = catalogEntrySchema.parse(values);
+                  setState(() {
+                    final index = editing ?? _entries.length;
+                    if (editing != null) {
+                      _entries[editing] = entry;
+                    } else {
+                      _entries.add(entry);
+                    }
+                    _lastStored = 'Stored element ${index + 1}: ${entry.name}';
+                    _editingIndex = null;
+                    if (_entries.length < component.count) {
+                      _newEntryRound++;
+                    }
+                  });
+                  return null;
+                },
+                children: [
+                  TextInput(
+                    label: 'name',
+                    initialValue: seed?.name ?? '',
+                    placeholder: 'e.g. release-checklist',
+                    width: 42,
                   ),
+                  MultilineTextInput(
+                    label: 'description',
+                    initialValue: seed?.description ?? '',
+                    placeholder: 'What does this element describe?',
+                    width: 48,
+                    maxLines: 3,
+                  ),
+                  _PreviewArrayAction(
+                    entries: _entries,
+                    count: component.count,
+                  ),
+                ],
+              ),
             ),
         ],
-      ),
-    );
-  }
-}
-
-/// Shown after each successful submission. Offers one Continue action that
-/// either mounts the next empty element form or — once the array is
-/// complete — returns to the review screen. No Exit affordance exists here.
-class _EntrySavedScreen extends StatefulComponent {
-  const _EntrySavedScreen({
-    required this.entry,
-    required this.index,
-    required this.remaining,
-    required this.onContinue,
-  });
-
-  final CatalogEntry entry;
-  final int index;
-  final int remaining;
-  final void Function() onContinue;
-
-  @override
-  State<_EntrySavedScreen> createState() => _EntrySavedScreenState();
-}
-
-class _EntrySavedScreenState extends State<_EntrySavedScreen> {
-  final _controller = FormController();
-
-  bool _handleRootKey(KeyboardEvent event) {
-    if (event.logicalKey == LogicalKey.tab) {
-      _controller.moveFocus(event.isShiftPressed ? -1 : 1);
-      return true;
-    }
-    return false;
-  }
-
-  @override
-  Component build(BuildContext context) {
-    final theme = TuiTheme.of(context);
-    final done = component.remaining <= 0;
-    return FormScope(
-      controller: _controller,
-      child: Focusable(
-        focused: true,
-        onKeyEvent: _handleRootKey,
-        child: Container(
-          decoration: BoxDecoration(color: theme.background),
-          padding: const EdgeInsets.all(1),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Stored element ${component.index + 1}: '
-                '${component.entry.name} — ${component.entry.description}',
-                style: TextStyle(
-                  color: theme.primary,
-                  fontWeight: FontWeight.bold,
-                ),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
-              Text(
-                done
-                    ? 'The array is complete. Continue to review it.'
-                    : '${component.remaining} element(s) remaining.',
-                style: TextStyle(color: theme.outline),
-              ),
-              const SizedBox(height: 1),
-              GestureDetector(
-                onTap: component.onContinue,
-                child: FormAction(
-                  label: done ? 'Review array' : 'Fill next element',
-                  primary: true,
-                  surface: FormActionSurface.canvas,
-                  onActivated: component.onContinue,
-                ),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }

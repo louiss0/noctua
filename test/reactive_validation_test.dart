@@ -9,22 +9,14 @@ Future<void> settle(NoctermTester tester) async {
   await tester.pump();
 }
 
-SubmissionWorkflow<Map<String, Object?>, Map<String, Object?>, String>
-buildWorkflow({
-  required FutureOr<ValidationResult<Map<String, Object?>>> Function(
-    Map<String, Object?>,
-  )
-  validate,
-  FutureOr<String> Function(Map<String, Object?>)? operation,
+SingleForm buildWorkflow({
+  required FutureOr<ValidationResult> Function(Map<String, Object?>) validate,
+  FutureOr<String?> Function(Map<String, Object?>)? operation,
 }) {
-  return SubmissionWorkflow<Map<String, Object?>, Map<String, Object?>, String>(
+  return SingleForm(
     validate: validate,
-    operation: operation ?? (_) => 'done',
-    builder: (submit, formController, isBusy) => SingleForm(
-      controller: formController,
-      onSubmit: submit,
-      children: const [TextInput(label: 'name')],
-    ),
+    onSuccess: operation ?? (_) => 'done',
+    children: const [TextInput(label: 'name')],
   );
 }
 
@@ -65,7 +57,7 @@ void main() {
                   ValidationIssue(label: 'name', message: 'Name is required'),
                 ]);
               }
-              return ValidationSuccess(values);
+              return const ValidationSuccess();
             },
             operation: (values) {
               operationCalls++;
@@ -108,11 +100,7 @@ void main() {
     () async {
       await testNocterm('partial reactive correction', (tester) async {
         await tester.pumpComponent(
-          SubmissionWorkflow<
-            Map<String, Object?>,
-            Map<String, Object?>,
-            String
-          >(
+          SingleForm(
             validate: (values) {
               final issues = <ValidationIssue>[
                 if ((values['first'] as String? ?? '').isEmpty)
@@ -127,18 +115,14 @@ void main() {
                   ),
               ];
               return issues.isEmpty
-                  ? ValidationSuccess(values)
+                  ? const ValidationSuccess()
                   : ValidationFailure(issues);
             },
-            operation: (_) => 'done',
-            builder: (submit, formController, isBusy) => SingleForm(
-              controller: formController,
-              onSubmit: submit,
-              children: const [
-                TextInput(label: 'first'),
-                TextInput(label: 'second'),
-              ],
-            ),
+            onSuccess: (_) => 'done',
+            children: const [
+              TextInput(label: 'first'),
+              TextInput(label: 'second'),
+            ],
           ),
         );
 
@@ -172,12 +156,11 @@ void main() {
 
   test('stale asynchronous feedback cannot overwrite newer answers', () async {
     await testNocterm('generation guarded feedback', (tester) async {
-      final validations = <Completer<ValidationResult<Map<String, Object?>>>>[];
+      final validations = <Completer<ValidationResult>>[];
       await tester.pumpComponent(
         buildWorkflow(
           validate: (values) {
-            final completer =
-                Completer<ValidationResult<Map<String, Object?>>>();
+            final completer = Completer<ValidationResult>();
             validations.add(completer);
             return completer.future;
           },
@@ -215,7 +198,7 @@ void main() {
       expect(tester.terminalState.containsText('stale invalid'), isFalse);
 
       expect(validations, hasLength(3));
-      validations[2].complete(ValidationSuccess(<String, Object?>{}));
+      validations[2].complete(const ValidationSuccess());
       await settle(tester);
       expect(tester.terminalState.containsText('invalid'), isFalse);
     });
@@ -225,7 +208,7 @@ void main() {
     await testNocterm('retry invalidation', (tester) async {
       await tester.pumpComponent(
         buildWorkflow(
-          validate: (values) => ValidationSuccess(values),
+          validate: (values) => const ValidationSuccess(),
           operation: (_) => throw StateError('offline'),
         ),
       );
@@ -253,11 +236,7 @@ void main() {
     () async {
       await testNocterm('rotating feedback abandonment', (tester) async {
         await tester.pumpComponent(
-          SubmissionWorkflow<
-            RotatingFormSubmission,
-            Map<String, Object?>,
-            String
-          >(
+          RotatingForm(
             validate: (submission) {
               final name = submission.values['name'] as String? ?? '';
               if (name.isEmpty) {
@@ -268,24 +247,19 @@ void main() {
                   ),
                 ]);
               }
-              return ValidationSuccess(submission.values);
+              return const ValidationSuccess();
             },
-            operation: (_) => 'done',
-            builder: (submit, formController, isBusy) => RotatingForm(
-              controller: formController,
-              rotationEnabled: !isBusy,
-              onSubmit: submit,
-              fieldSets: const [
-                FieldSet(
-                  name: 'First',
-                  children: [TextInput(label: 'name')],
-                ),
-                FieldSet(
-                  name: 'Second',
-                  children: [TextInput(label: 'name')],
-                ),
-              ],
-            ),
+            onSuccess: (_) => 'done',
+            fieldSets: const [
+              FieldSet(
+                name: 'First',
+                children: [TextInput(label: 'name')],
+              ),
+              FieldSet(
+                name: 'Second',
+                children: [TextInput(label: 'name')],
+              ),
+            ],
           ),
         );
 
@@ -316,11 +290,7 @@ void main() {
     () async {
       await testNocterm('cross field reactive validation', (tester) async {
         await tester.pumpComponent(
-          SubmissionWorkflow<
-            Map<String, Object?>,
-            Map<String, Object?>,
-            String
-          >(
+          SingleForm(
             validate: (values) {
               final password = values['password'] as String? ?? '';
               final confirm = values['confirm'] as String? ?? '';
@@ -332,17 +302,13 @@ void main() {
                   ),
                 ]);
               }
-              return ValidationSuccess(values);
+              return const ValidationSuccess();
             },
-            operation: (_) => 'done',
-            builder: (submit, formController, isBusy) => SingleForm(
-              controller: formController,
-              onSubmit: submit,
-              children: const [
-                TextInput(label: 'password'),
-                TextInput(label: 'confirm'),
-              ],
-            ),
+            onSuccess: (_) => 'done',
+            children: const [
+              TextInput(label: 'password'),
+              TextInput(label: 'confirm'),
+            ],
           ),
         );
 
@@ -370,8 +336,7 @@ void main() {
     'edits made during submit validation are reconciled when failure arrives',
     () async {
       await testNocterm('in-flight edit reconciliation', (tester) async {
-        final firstValidation =
-            Completer<ValidationResult<Map<String, Object?>>>();
+        final firstValidation = Completer<ValidationResult>();
         var validateCalls = 0;
         await tester.pumpComponent(
           buildWorkflow(
@@ -388,7 +353,7 @@ void main() {
                         message: 'Name is required',
                       ),
                     ])
-                  : ValidationSuccess(values);
+                  : const ValidationSuccess();
             },
           ),
         );
@@ -472,11 +437,7 @@ void main() {
         var authoritativeCalls = 0;
         var feedbackCalls = 0;
         await tester.pumpComponent(
-          SubmissionWorkflow<
-            Map<String, Object?>,
-            Map<String, Object?>,
-            String
-          >(
+          SingleForm(
             validate: (values) {
               authoritativeCalls++;
               return const ValidationFailure([
@@ -485,14 +446,10 @@ void main() {
             },
             feedbackValidator: (values) {
               feedbackCalls++;
-              return ValidationSuccess(values);
+              return const ValidationSuccess();
             },
-            operation: (_) => 'done',
-            builder: (submit, formController, isBusy) => SingleForm(
-              controller: formController,
-              onSubmit: submit,
-              children: const [TextInput(label: 'name')],
-            ),
+            onSuccess: (_) => 'done',
+            children: const [TextInput(label: 'name')],
           ),
         );
 
@@ -516,50 +473,6 @@ void main() {
     },
   );
 
-  test('a custom submission adapter supplies current live answers', () async {
-    await testNocterm('custom submission adapter', (tester) async {
-      var validateCalls = 0;
-      await tester.pumpComponent(
-        SubmissionWorkflow<_CustomSubmission, Map<String, Object?>, String>(
-          validate: (submission) {
-            validateCalls++;
-            final name = submission.values['name'] as String? ?? '';
-            final result = name.isEmpty
-                ? const ValidationFailure<Map<String, Object?>>([
-                    ValidationIssue(label: 'name', message: 'invalid'),
-                  ])
-                : ValidationSuccess<Map<String, Object?>>(submission.values);
-            return Future.value(result);
-          },
-          operation: (_) => 'done',
-          currentSubmissionReader: (controller, active) =>
-              _CustomSubmission(controller.snapshot()),
-          builder: (submit, formController, isBusy) => SingleForm(
-            controller: formController,
-            onSubmit: (values) => submit(_CustomSubmission(values)),
-            children: const [TextInput(label: 'name')],
-          ),
-        ),
-      );
-
-      await tester.sendTab();
-      await tester.sendEnter();
-      await settle(tester);
-      expect(validateCalls, 1);
-
-      await tester.sendKeyEvent(
-        const KeyboardEvent(
-          logicalKey: LogicalKey.tab,
-          modifiers: ModifierKeys(shift: true),
-        ),
-      );
-      await tester.enterText('Ada');
-      await settle(tester);
-
-      expect(validateCalls, greaterThanOrEqualTo(2));
-      expect(tester.terminalState.containsText('invalid'), isFalse);
-    });
-  });
   test('feedback validation resumes after a corrected answer becomes invalid again', () async {
     await testNocterm('feedback session remains active', (tester) async {
       var validateCalls = 0;
@@ -572,7 +485,7 @@ void main() {
                 ? const ValidationFailure([
                     ValidationIssue(label: 'name', message: 'Name is required'),
                   ])
-                : ValidationSuccess(values);
+                : const ValidationSuccess();
           },
         ),
       );
@@ -608,10 +521,4 @@ void main() {
       expect(tester.terminalState.containsText('Name is required'), isTrue);
     });
   });
-}
-
-class _CustomSubmission {
-  const _CustomSubmission(this.values);
-
-  final Map<String, Object?> values;
 }

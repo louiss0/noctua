@@ -8,7 +8,7 @@ import 'test_fields.dart';
 /// deliberately the spec's normative step names so breadcrumb, rail, and
 /// milestone expectations can be compared with the catalog visuals.
 PaginatedForm treatmentForm({
-  void Function(Map<String, Object?>)? onSubmit,
+  SubmissionSuccessHandler<Map<String, Object?>>? onSuccess,
   PaginatedFormStructureTheme structureTheme =
       PaginatedFormStructureTheme.minimal,
   PaginatedFormWidth width = PaginatedFormWidth.full,
@@ -16,7 +16,7 @@ PaginatedForm treatmentForm({
   return PaginatedForm(
     width: width,
     structureTheme: structureTheme,
-    onSubmit: onSubmit ?? (_) {},
+    onSuccess: onSuccess ?? (_) => null,
     fieldSets: const [
       FieldSet(
         name: 'Profile',
@@ -412,7 +412,7 @@ void main() {
             AsciiThemeScope(
               profile: AsciiThemePresets.missionControl,
               child: PaginatedForm(
-                onSubmit: (_) {},
+                onSuccess: (_) => null,
                 fieldSets: const [
                   FieldSet(
                     name: 'lower case name',
@@ -676,7 +676,10 @@ void main() {
           await pumpAsciiForm(
             tester,
             PaginatedForm(
-              onSubmit: (values) => submitted = values,
+              onSuccess: (values) {
+                submitted = values;
+                return null;
+              },
               fieldSets: const [
                 FieldSet(
                   name: 'Identity',
@@ -758,7 +761,10 @@ void main() {
           await pumpAsciiForm(
             tester,
             PaginatedForm(
-              onSubmit: (values) => submitted = values,
+              onSuccess: (values) {
+                submitted = values;
+                return null;
+              },
               fieldSets: const [
                 FieldSet(
                   name: 'Only',
@@ -863,7 +869,7 @@ void main() {
             AsciiThemeScope(
               profile: AsciiThemePresets.stepRail,
               child: PaginatedForm(
-                onSubmit: (_) {},
+                onSuccess: (_) => null,
                 fieldSets: const [
                   FieldSet(
                     name: 'Profilé 雪',
@@ -965,7 +971,7 @@ void main() {
             AsciiThemeScope(
               profile: AsciiThemePresets.caretGate,
               child: PaginatedForm(
-                onSubmit: (_) {},
+                onSuccess: (_) => null,
                 fieldSets: [
                   const FieldSet(
                     name: 'Profile',

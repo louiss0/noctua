@@ -26,7 +26,7 @@ class _Example extends StatelessComponent {
         title: 'Preferences',
         submitLabel: 'Save',
         structureTheme: SingleFormStructureTheme.inverseBands,
-        onSubmit: submit,
+        onSuccess: submit,
         children: [
           Select<String>(
             label: 'theme',

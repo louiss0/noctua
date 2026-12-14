@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:nocterm/nocterm.dart' show NoctermTester, Text, testNocterm;
+import 'package:nocterm/nocterm.dart' show NoctermTester, testNocterm;
 import 'package:noctua/noctua.dart';
 import 'package:test/test.dart';
 
@@ -24,6 +24,15 @@ void expectAsciiAfterRemovingUserText(String output, List<String> userText) {
   }
 }
 
+List<String> screenRows(NoctermTester tester) =>
+    tester.terminalState.getText().split('\n');
+
+/// The trimmed frame row immediately above the first line containing [anchor].
+String frameRowAbove(NoctermTester tester, String anchor) {
+  final match = tester.terminalState.findText(anchor).first;
+  return screenRows(tester)[match.y - 1].trim();
+}
+
 void main() {
   group('ASCII submission workflow validation chrome', () {
     test(
@@ -33,21 +42,13 @@ void main() {
           await tester.pumpComponent(
             AsciiThemeScope(
               profile: AsciiThemePresets.classicPlus,
-              child:
-                  SubmissionWorkflow<
-                    Map<String, Object?>,
-                    Map<String, Object?>,
-                    Map<String, Object?>
-                  >(
-                    validate: (_) => const ValidationFailure([
-                      ValidationIssue(label: 'name', message: 'Required'),
-                    ]),
-                    builder: (submit, formController, isBusy) => SingleForm(
-                      controller: formController,
-                      onSubmit: submit,
-                      children: const [TextInput(label: 'name')],
-                    ),
-                  ),
+              child: SingleForm(
+                validate: (_) => const ValidationFailure([
+                  ValidationIssue(label: 'name', message: 'Required'),
+                ]),
+                onSuccess: (_) => 'Submission completed.',
+                children: const [TextInput(label: 'name')],
+              ),
             ),
           );
 
@@ -59,11 +60,7 @@ void main() {
           expect(output, contains('- name: Required'));
           expect(output, contains('[ Focus name ]'));
           expect(output, isNot(contains('•')));
-          final validationTopRule = tester.terminalState.getTextAt(
-            0,
-            0,
-            length: 80,
-          )!;
+          final validationTopRule = frameRowAbove(tester, 'Validation issues:');
           expect(validationTopRule, startsWith('+'));
           for (final rune in validationTopRule.runes) {
             expect(rune, lessThanOrEqualTo(0x7f));
@@ -132,21 +129,13 @@ void main() {
                 skin: AsciiSkins.caretGate,
                 shellTreatment: AsciiShellTreatment.triageConsole,
               ),
-              child:
-                  SubmissionWorkflow<
-                    Map<String, Object?>,
-                    Map<String, Object?>,
-                    Map<String, Object?>
-                  >(
-                    validate: (_) => const ValidationFailure([
-                      ValidationIssue(label: label, message: 'requis 雪'),
-                    ]),
-                    builder: (submit, formController, isBusy) => SingleForm(
-                      controller: formController,
-                      onSubmit: submit,
-                      children: const [TextInput(label: label)],
-                    ),
-                  ),
+              child: SingleForm(
+                validate: (_) => const ValidationFailure([
+                  ValidationIssue(label: label, message: 'requis 雪'),
+                ]),
+                onSuccess: (_) => 'Submission completed.',
+                children: const [TextInput(label: label)],
+              ),
             ),
           );
 
@@ -168,28 +157,17 @@ void main() {
           await tester.pumpComponent(
             AsciiThemeScope(
               profile: AsciiThemePresets.triageConsole,
-              child:
-                  SubmissionWorkflow<
-                    Map<String, Object?>,
-                    Map<String, Object?>,
-                    Map<String, Object?>
-                  >(
-                    validate: (_) => const ValidationFailure([
-                      ValidationIssue(label: 'name', message: 'Required'),
-                      ValidationIssue(
-                        label: 'email',
-                        message: 'Invalid format',
-                      ),
-                    ]),
-                    builder: (submit, formController, isBusy) => SingleForm(
-                      controller: formController,
-                      onSubmit: submit,
-                      children: const [
-                        TextInput(label: 'name'),
-                        TextInput(label: 'email'),
-                      ],
-                    ),
-                  ),
+              child: SingleForm(
+                validate: (_) => const ValidationFailure([
+                  ValidationIssue(label: 'name', message: 'Required'),
+                  ValidationIssue(label: 'email', message: 'Invalid format'),
+                ]),
+                onSuccess: (_) => 'Submission completed.',
+                children: const [
+                  TextInput(label: 'name'),
+                  TextInput(label: 'email'),
+                ],
+              ),
             ),
           );
 
@@ -212,25 +190,16 @@ void main() {
   group('ASCII submission workflow status chrome', () {
     test('busy status uses strict ASCII skin frames, progress glyphs, and cancel actions', () async {
       await testNocterm('ascii workflow busy status', (tester) async {
-        final validationCompleter =
-            Completer<ValidationResult<Map<String, Object?>>>();
+        final validationCompleter = Completer<ValidationResult>();
         await tester.pumpComponent(
           AsciiThemeScope(
             profile: AsciiThemePresets.caretGate,
-            child:
-                SubmissionWorkflow<
-                  Map<String, Object?>,
-                  Map<String, Object?>,
-                  Map<String, Object?>
-                >(
-                  validate: (_) => validationCompleter.future,
-                  onCancel: () {},
-                  builder: (submit, formController, isBusy) => SingleForm(
-                    controller: formController,
-                    onSubmit: submit,
-                    children: const [TextInput(label: 'name')],
-                  ),
-                ),
+            child: SingleForm(
+              validate: (_) => validationCompleter.future,
+              onCancel: () {},
+              onSuccess: (_) => 'Submission completed.',
+              children: const [TextInput(label: 'name')],
+            ),
           ),
         );
 
@@ -245,8 +214,8 @@ void main() {
         expect(output, isNot(contains('█')));
         expect(output, isNot(contains('░')));
 
-        for (var y = 0; y < 4; y++) {
-          final line = tester.terminalState.getTextAt(0, y, length: 80)!;
+        for (var y = 0; y < screenRows(tester).length; y++) {
+          final line = screenRows(tester)[y];
           for (final rune in line.runes) {
             expect(
               rune,
@@ -255,7 +224,7 @@ void main() {
             );
           }
         }
-        expect(tester.terminalState.getTextAt(0, 0, length: 1), '<');
+        expect(frameRowAbove(tester, 'Validating submission...')[0], '<');
 
         validationCompleter.complete(const ValidationFailure([]));
         await settleAsync(tester);
@@ -266,19 +235,11 @@ void main() {
         await tester.pumpComponent(
           AsciiThemeScope(
             profile: AsciiThemePresets.classicPlus,
-            child:
-                SubmissionWorkflow<
-                  Map<String, Object?>,
-                  Map<String, Object?>,
-                  Map<String, Object?>
-                >(
-                  validate: ValidationSuccess.new,
-                  builder: (submit, formController, isBusy) => SingleForm(
-                    controller: formController,
-                    onSubmit: submit,
-                    children: const [PasswordInput(label: 'password')],
-                  ),
-                ),
+            child: SingleForm(
+              validate: (_) => const ValidationSuccess(),
+              onSuccess: (_) => 'Submission completed.',
+              children: const [PasswordInput(label: 'password')],
+            ),
           ),
         );
 
@@ -289,11 +250,10 @@ void main() {
 
         final output = tester.terminalState.getText();
         expect(output, contains('Submission completed.'));
-        expect(output, contains('[ Submit another ]'));
         expect(output, isNot(contains('super-secret-value')));
-        expect(tester.terminalState.getTextAt(0, 0, length: 1), '+');
-        for (var y = 0; y < 5; y++) {
-          final line = tester.terminalState.getTextAt(0, y, length: 80)!;
+        expect(frameRowAbove(tester, 'Submission completed.')[0], '+');
+        for (var y = 0; y < screenRows(tester).length; y++) {
+          final line = screenRows(tester)[y];
           for (final rune in line.runes) {
             expect(
               rune,
@@ -310,23 +270,15 @@ void main() {
         await tester.pumpComponent(
           AsciiThemeScope(
             profile: AsciiThemePresets.classicPlus,
-            child:
-                SubmissionWorkflow<
-                  Map<String, Object?>,
-                  Map<String, Object?>,
-                  Map<String, Object?>
-                >(
-                  validate: (_) => const ValidationFailure([
-                    ValidationIssue(label: 'password', message: 'Too weak'),
-                  ]),
-                  builder: (submit, formController, isBusy) => SingleForm(
-                    controller: formController,
-                    onSubmit: submit,
-                    children: const [
-                      PasswordInput(label: 'password', initialValue: 'secret'),
-                    ],
-                  ),
-                ),
+            child: SingleForm(
+              validate: (_) => const ValidationFailure([
+                ValidationIssue(label: 'password', message: 'Too weak'),
+              ]),
+              onSuccess: (_) => 'Submission completed.',
+              children: const [
+                PasswordInput(label: 'password', initialValue: 'secret'),
+              ],
+            ),
           ),
         );
 
@@ -348,24 +300,15 @@ void main() {
       'maps the honest validation stage while validation is pending',
       () async {
         await testNocterm('ascii pipeline validating', (tester) async {
-          final validationCompleter =
-              Completer<ValidationResult<Map<String, Object?>>>();
+          final validationCompleter = Completer<ValidationResult>();
           await tester.pumpComponent(
             AsciiThemeScope(
               profile: AsciiThemePresets.pipelineRunner,
-              child:
-                  SubmissionWorkflow<
-                    Map<String, Object?>,
-                    Map<String, Object?>,
-                    Map<String, Object?>
-                  >(
-                    validate: (_) => validationCompleter.future,
-                    builder: (submit, formController, isBusy) => SingleForm(
-                      controller: formController,
-                      onSubmit: submit,
-                      children: const [TextInput(label: 'name')],
-                    ),
-                  ),
+              child: SingleForm(
+                validate: (_) => validationCompleter.future,
+                onSuccess: (_) => 'Submission completed.',
+                children: const [TextInput(label: 'name')],
+              ),
             ),
           );
 
@@ -377,7 +320,7 @@ void main() {
           expect(output, contains('PIPELINE'));
           expect(
             output,
-            contains('[x] edit => [>] validate => [ ] submit => [ ] done'),
+            contains('[x] edit => [>] validate => [ ] process => [ ] done'),
           );
 
           validationCompleter.complete(const ValidationFailure([]));
@@ -389,18 +332,14 @@ void main() {
       'maps the working stage while the submission operation is pending',
       () async {
         await testNocterm('ascii pipeline working', (tester) async {
-          final operationCompleter = Completer<String>();
+          final operationCompleter = Completer<String?>();
           await tester.pumpComponent(
             AsciiThemeScope(
               profile: AsciiThemePresets.pipelineRunner,
-              child: SubmissionWorkflow<Map<String, Object?>, String, String>(
-                validate: (values) => ValidationSuccess('${values['name']}'),
-                operation: (_) => operationCompleter.future,
-                builder: (submit, formController, isBusy) => SingleForm(
-                  controller: formController,
-                  onSubmit: submit,
-                  children: const [TextInput(label: 'name')],
-                ),
+              child: SingleForm(
+                validate: (values) => const ValidationSuccess(),
+                onSuccess: (_) => operationCompleter.future,
+                children: const [TextInput(label: 'name')],
               ),
             ),
           );
@@ -411,10 +350,10 @@ void main() {
           await tester.pump();
 
           final output = tester.terminalState.getText();
-          expect(output, contains('Submitting...'));
+          expect(output, contains('Processing submission...'));
           expect(
             output,
-            contains('[x] edit => [x] validate => [>] submit => [ ] done'),
+            contains('[x] edit => [x] validate => [>] process => [ ] done'),
           );
 
           operationCompleter.complete('ok');
@@ -429,14 +368,10 @@ void main() {
           await tester.pumpComponent(
             AsciiThemeScope(
               profile: AsciiThemePresets.pipelineRunner,
-              child: SubmissionWorkflow<Map<String, Object?>, String, String>(
-                validate: (values) => ValidationSuccess('${values['name']}'),
-                operation: (_) async => throw StateError('offline'),
-                builder: (submit, formController, isBusy) => SingleForm(
-                  controller: formController,
-                  onSubmit: submit,
-                  children: const [TextInput(label: 'name')],
-                ),
+              child: SingleForm(
+                validate: (values) => const ValidationSuccess(),
+                onSuccess: (_) async => throw StateError('offline'),
+                children: const [TextInput(label: 'name')],
               ),
             ),
           );
@@ -452,11 +387,11 @@ void main() {
           expect(output, contains('offline'));
           expect(
             output,
-            contains('[x] edit => [x] validate => [!] submit => [ ] done'),
+            contains('[x] edit => [x] validate => [!] process => [ ] done'),
           );
           expect(output, contains('[ Retry ]'));
-          for (var y = 0; y < 7; y++) {
-            final line = tester.terminalState.getTextAt(0, y, length: 80)!;
+          for (var y = 0; y < screenRows(tester).length; y++) {
+            final line = screenRows(tester)[y];
             for (final rune in line.runes) {
               expect(
                 rune,
@@ -478,20 +413,12 @@ void main() {
           await tester.pumpComponent(
             AsciiThemeScope(
               profile: AsciiThemePresets.pipelineRunner,
-              child:
-                  SubmissionWorkflow<
-                    Map<String, Object?>,
-                    Map<String, Object?>,
-                    Map<String, Object?>
-                  >(
-                    validate: (_) =>
-                        throw StateError('validation backend unavailable'),
-                    builder: (submit, formController, isBusy) => SingleForm(
-                      controller: formController,
-                      onSubmit: submit,
-                      children: const [TextInput(label: 'name')],
-                    ),
-                  ),
+              child: SingleForm(
+                validate: (_) =>
+                    throw StateError('validation backend unavailable'),
+                onSuccess: (_) => 'Submission completed.',
+                children: const [TextInput(label: 'name')],
+              ),
             ),
           );
 
@@ -503,7 +430,7 @@ void main() {
           expect(output, contains('validation backend unavailable'));
           expect(
             output,
-            contains('[x] edit => [!] validate => [ ] submit => [ ] done'),
+            contains('[x] edit => [!] validate => [ ] process => [ ] done'),
           );
           expect(output, isNot(contains('[ Retry ]')));
         });
@@ -517,21 +444,13 @@ void main() {
           await tester.pumpComponent(
             AsciiThemeScope(
               profile: AsciiThemePresets.pipelineRunner,
-              child:
-                  SubmissionWorkflow<
-                    Map<String, Object?>,
-                    Map<String, Object?>,
-                    Map<String, Object?>
-                  >(
-                    validate: (_) => const ValidationFailure([
-                      ValidationIssue(label: 'name', message: 'Required'),
-                    ]),
-                    builder: (submit, formController, isBusy) => SingleForm(
-                      controller: formController,
-                      onSubmit: submit,
-                      children: const [TextInput(label: 'name')],
-                    ),
-                  ),
+              child: SingleForm(
+                validate: (_) => const ValidationFailure([
+                  ValidationIssue(label: 'name', message: 'Required'),
+                ]),
+                onSuccess: (_) => 'Submission completed.',
+                children: const [TextInput(label: 'name')],
+              ),
             ),
           );
 
@@ -543,7 +462,7 @@ void main() {
           expect(output, contains('PIPELINE'));
           expect(
             output,
-            contains('[x] edit => [!] validate => [ ] submit => [ ] done'),
+            contains('[x] edit => [!] validate => [ ] process => [ ] done'),
           );
           expect(output, contains('- name: Required'));
           expect(output, contains('[ Focus name ]'));
@@ -557,14 +476,10 @@ void main() {
           await tester.pumpComponent(
             AsciiThemeScope(
               profile: AsciiThemePresets.pipelineRunner,
-              child: SubmissionWorkflow<Map<String, Object?>, String, String>(
-                validate: (values) => ValidationSuccess('${values['name']}'),
-                operation: (validated) => 'saved:$validated',
-                builder: (submit, formController, isBusy) => SingleForm(
-                  controller: formController,
-                  onSubmit: submit,
-                  children: const [TextInput(label: 'name')],
-                ),
+              child: SingleForm(
+                validate: (values) => const ValidationSuccess(),
+                onSuccess: (_) => 'Submission completed.',
+                children: const [TextInput(label: 'name')],
               ),
             ),
           );
@@ -578,10 +493,9 @@ void main() {
           expect(output, contains('PIPELINE COMPLETE'));
           expect(
             output,
-            contains('[x] edit => [x] validate => [x] submit => [x] done'),
+            contains('[x] edit => [x] validate => [x] process => [x] done'),
           );
           expect(output, contains('Submission completed.'));
-          expect(output, contains('[ Submit another ]'));
         });
       },
     );
@@ -592,25 +506,16 @@ void main() {
       'brands the existing busy progress surface without inventing counters',
       () async {
         await testNocterm('ascii mission control busy', (tester) async {
-          final validationCompleter =
-              Completer<ValidationResult<Map<String, Object?>>>();
+          final validationCompleter = Completer<ValidationResult>();
           await tester.pumpComponent(
             AsciiThemeScope(
               profile: AsciiThemePresets.missionControl,
-              child:
-                  SubmissionWorkflow<
-                    Map<String, Object?>,
-                    Map<String, Object?>,
-                    Map<String, Object?>
-                  >(
-                    validate: (_) => validationCompleter.future,
-                    onCancel: () {},
-                    builder: (submit, formController, isBusy) => SingleForm(
-                      controller: formController,
-                      onSubmit: submit,
-                      children: const [TextInput(label: 'name')],
-                    ),
-                  ),
+              child: SingleForm(
+                validate: (_) => validationCompleter.future,
+                onCancel: () {},
+                onSuccess: (_) => 'Submission completed.',
+                children: const [TextInput(label: 'name')],
+              ),
             ),
           );
 
@@ -635,28 +540,24 @@ void main() {
       ) async {
         var validateCalls = 0;
         var operationCalls = 0;
-        final payloads = <String>[];
+        final payloads = <Map<String, Object?>>[];
         await tester.pumpComponent(
           AsciiThemeScope(
             profile: AsciiThemePresets.missionControl,
-            child: SubmissionWorkflow<Map<String, Object?>, String, String>(
+            child: SingleForm(
               validate: (values) {
                 validateCalls++;
-                return ValidationSuccess('validated:${values['name']}');
+                return const ValidationSuccess();
               },
-              operation: (payload) {
+              onSuccess: (payload) {
                 operationCalls++;
                 payloads.add(payload);
                 if (operationCalls == 1) {
                   throw StateError('offline');
                 }
-                return 'saved:$payload';
+                return 'Submission completed.';
               },
-              builder: (submit, formController, isBusy) => SingleForm(
-                controller: formController,
-                onSubmit: submit,
-                children: const [TextInput(label: 'name')],
-              ),
+              children: const [TextInput(label: 'name')],
             ),
           ),
         );
@@ -679,7 +580,8 @@ void main() {
         output = tester.terminalState.getText();
         expect(validateCalls, 1);
         expect(operationCalls, 2);
-        expect(payloads, ['validated:Ada', 'validated:Ada']);
+        expect(payloads, hasLength(2));
+        expect(payloads[1], same(payloads[0]));
         expect(output, contains('MISSION COMPLETE'));
         expect(output, contains('Submission completed.'));
       });
@@ -691,24 +593,15 @@ void main() {
       'frames the busy status surface with restrained transfer chrome',
       () async {
         await testNocterm('ascii packet tracker validating', (tester) async {
-          final validationCompleter =
-              Completer<ValidationResult<Map<String, Object?>>>();
+          final validationCompleter = Completer<ValidationResult>();
           await tester.pumpComponent(
             AsciiThemeScope(
               profile: AsciiThemePresets.packetTracker,
-              child:
-                  SubmissionWorkflow<
-                    Map<String, Object?>,
-                    Map<String, Object?>,
-                    Map<String, Object?>
-                  >(
-                    validate: (_) => validationCompleter.future,
-                    builder: (submit, formController, isBusy) => SingleForm(
-                      controller: formController,
-                      onSubmit: submit,
-                      children: const [TextInput(label: 'name')],
-                    ),
-                  ),
+              child: SingleForm(
+                validate: (_) => validationCompleter.future,
+                onSuccess: (_) => 'Submission completed.',
+                children: const [TextInput(label: 'name')],
+              ),
             ),
           );
 
@@ -724,7 +617,7 @@ void main() {
           // acknowledgement metadata.
           expect(
             output,
-            contains('[x] edit --> [>] validate --> [ ] submit --> [ ] done'),
+            contains('[x] edit --> [>] validate --> [ ] process --> [ ] done'),
           );
           expect(output, isNot(contains('ACK')));
           expect(output, isNot(contains('relay')));
@@ -743,14 +636,10 @@ void main() {
           await tester.pumpComponent(
             AsciiThemeScope(
               profile: AsciiThemePresets.packetTracker,
-              child: SubmissionWorkflow<Map<String, Object?>, String, String>(
-                validate: (values) => ValidationSuccess('${values['name']}'),
-                operation: (_) async => throw StateError('offline'),
-                builder: (submit, formController, isBusy) => SingleForm(
-                  controller: formController,
-                  onSubmit: submit,
-                  children: const [TextInput(label: 'name')],
-                ),
+              child: SingleForm(
+                validate: (values) => const ValidationSuccess(),
+                onSuccess: (_) async => throw StateError('offline'),
+                children: const [TextInput(label: 'name')],
               ),
             ),
           );
@@ -766,7 +655,7 @@ void main() {
           expect(output, contains('offline'));
           expect(
             output,
-            contains('[x] edit --> [x] validate --> [!] submit --> [ ] done'),
+            contains('[x] edit --> [x] validate --> [!] process --> [ ] done'),
           );
           expect(output, contains('[ Retry ]'));
         });
@@ -780,14 +669,10 @@ void main() {
           await tester.pumpComponent(
             AsciiThemeScope(
               profile: AsciiThemePresets.packetTracker,
-              child: SubmissionWorkflow<Map<String, Object?>, String, String>(
-                validate: (values) => ValidationSuccess('${values['name']}'),
-                operation: (validated) => 'saved:$validated',
-                builder: (submit, formController, isBusy) => SingleForm(
-                  controller: formController,
-                  onSubmit: submit,
-                  children: const [TextInput(label: 'name')],
-                ),
+              child: SingleForm(
+                validate: (values) => const ValidationSuccess(),
+                onSuccess: (_) => 'Submission completed.',
+                children: const [TextInput(label: 'name')],
               ),
             ),
           );
@@ -801,10 +686,9 @@ void main() {
           expect(output, contains('TRANSFER COMPLETE'));
           expect(
             output,
-            contains('[x] edit --> [x] validate --> [x] submit --> [x] done'),
+            contains('[x] edit --> [x] validate --> [x] process --> [x] done'),
           );
           expect(output, contains('Submission completed.'));
-          expect(output, contains('[ Submit another ]'));
           expect(output, isNot(contains('ACK')));
         });
       },
@@ -820,7 +704,7 @@ void main() {
               skin: AsciiSkins.caretGate,
               shellTreatment: AsciiShellTreatment.triageConsole,
             ),
-            child: SubmissionWorkflow<Map<String, Object?>, String, String>(
+            child: SingleForm(
               validate: (values) {
                 final email = (values['email'] as String?) ?? '';
                 if (!email.contains('@')) {
@@ -831,18 +715,14 @@ void main() {
                     ),
                   ]);
                 }
-                return ValidationSuccess('${values['name']} <$email>');
+                return const ValidationSuccess();
               },
-              successBuilder: (context, result, reset) =>
-                  Text('Registered: $result'),
-              builder: (submit, formController, isBusy) => SingleForm(
-                controller: formController,
-                onSubmit: submit,
-                children: const [
-                  TextInput(label: 'name'),
-                  TextInput(label: 'email'),
-                ],
-              ),
+              onSuccess: (values) =>
+                  'Registered: ${values['name']} <${values['email']}>',
+              children: const [
+                TextInput(label: 'name'),
+                TextInput(label: 'email'),
+              ],
             ),
           ),
         );
@@ -879,26 +759,20 @@ void main() {
       () async {
         await testNocterm('ascii workflow cancel regression', (tester) async {
           var cancelHookCalls = 0;
-          final operationCompleter = Completer<String>();
+          final operationCompleter = Completer<String?>();
           await tester.pumpComponent(
             AsciiThemeScope(
               profile: AsciiThemeProfile(
                 skin: AsciiSkins.caretGate,
                 shellTreatment: AsciiShellTreatment.pipelineRunner,
               ),
-              child: SubmissionWorkflow<Map<String, Object?>, String, String>(
-                validate: (values) => ValidationSuccess('${values['name']}'),
-                operation: (_) => operationCompleter.future,
+              child: SingleForm(
+                validate: (values) => const ValidationSuccess(),
+                onSuccess: (_) => operationCompleter.future,
                 onCancel: () {
                   cancelHookCalls++;
                 },
-                successBuilder: (context, result, reset) =>
-                    Text('Done: $result'),
-                builder: (submit, formController, isBusy) => SingleForm(
-                  controller: formController,
-                  onSubmit: submit,
-                  children: const [TextInput(label: 'name')],
-                ),
+                children: const [TextInput(label: 'name')],
               ),
             ),
           );
@@ -920,10 +794,7 @@ void main() {
 
           operationCompleter.complete('stale-result');
           await settleAsync(tester);
-          expect(
-            tester.terminalState.containsText('Done: stale-result'),
-            isFalse,
-          );
+          expect(tester.terminalState.containsText('stale-result'), isFalse);
         });
       },
     );
@@ -933,29 +804,23 @@ void main() {
         await testNocterm('ascii rotating workflow lock regression', (
           tester,
         ) async {
-          final validationCompleter = Completer<ValidationResult<String>>();
+          final validationCompleter = Completer<ValidationResult>();
           await tester.pumpComponent(
             AsciiThemeScope(
               profile: AsciiThemePresets.pipelineRunner,
-              child: SubmissionWorkflow<RotatingFormSubmission, String, String>(
-                submissionLabel: (submission) => submission.formName,
+              child: RotatingForm(
                 validate: (_) => validationCompleter.future,
-                successBuilder: (context, result, reset) => Text('Saved'),
-                builder: (submit, formController, isBusy) => RotatingForm(
-                  controller: formController,
-                  rotationEnabled: !isBusy,
-                  onSubmit: submit,
-                  fieldSets: const [
-                    FieldSet(
-                      name: 'Staging',
-                      children: [TextInput(label: 'name')],
-                    ),
-                    FieldSet(
-                      name: 'Production',
-                      children: [TextInput(label: 'name')],
-                    ),
-                  ],
-                ),
+                onSuccess: (_) => 'Submission completed.',
+                fieldSets: const [
+                  FieldSet(
+                    name: 'Staging',
+                    children: [TextInput(label: 'name')],
+                  ),
+                  FieldSet(
+                    name: 'Production',
+                    children: [TextInput(label: 'name')],
+                  ),
+                ],
               ),
             ),
           );
@@ -1018,24 +883,15 @@ void main() {
           await testNocterm('ascii workflow fallback ${treatment.name}', (
             tester,
           ) async {
-            final validationCompleter =
-                Completer<ValidationResult<Map<String, Object?>>>();
+            final validationCompleter = Completer<ValidationResult>();
             await tester.pumpComponent(
               AsciiThemeScope(
                 profile: AsciiThemeProfile(shellTreatment: treatment),
-                child:
-                    SubmissionWorkflow<
-                      Map<String, Object?>,
-                      Map<String, Object?>,
-                      Map<String, Object?>
-                    >(
-                      validate: (_) => validationCompleter.future,
-                      builder: (submit, formController, isBusy) => SingleForm(
-                        controller: formController,
-                        onSubmit: submit,
-                        children: const [TextInput(label: 'name')],
-                      ),
-                    ),
+                child: SingleForm(
+                  validate: (_) => validationCompleter.future,
+                  onSuccess: (_) => 'Submission completed.',
+                  children: const [TextInput(label: 'name')],
+                ),
               ),
             );
 
@@ -1045,10 +901,12 @@ void main() {
 
             final output = tester.terminalState.getText();
             expect(output, contains('Validating submission...'));
-            final statusOutput = List.generate(
-              4,
-              (y) => tester.terminalState.getTextAt(0, y, length: 80)!,
-            ).join('\n');
+            final anchor = tester.terminalState
+                .findText('Validating submission...')
+                .first;
+            final statusOutput = screenRows(tester)
+                .sublist(anchor.y - 1, anchor.y + 3)
+                .join('\n');
             expect(statusOutput, isNot(contains('ACK')));
             expect(statusOutput, isNot(contains('(source)')));
             expect(statusOutput, isNot(contains('relay')));
@@ -1058,7 +916,7 @@ void main() {
             expect(statusOutput, isNot(contains('(o o)')));
             expect(statusOutput, isNot(contains('PIPELINE')));
             expect(statusOutput, isNot(contains('MISSION')));
-            expect(tester.terminalState.getTextAt(0, 0, length: 1), '+');
+            expect(frameRowAbove(tester, 'Validating submission...')[0], '+');
             for (final rune in statusOutput.runes) {
               if (rune == 0x0a) continue;
               expect(rune, lessThanOrEqualTo(0x7f));
@@ -1077,20 +935,12 @@ void main() {
       'no ASCII scope preserves Unicode validation, frame, and progress chrome',
       () async {
         await testNocterm('workflow unicode compatibility', (tester) async {
-          final validationCompleter =
-              Completer<ValidationResult<Map<String, Object?>>>();
+          final validationCompleter = Completer<ValidationResult>();
           await tester.pumpComponent(
-            SubmissionWorkflow<
-              Map<String, Object?>,
-              Map<String, Object?>,
-              Map<String, Object?>
-            >(
+            SingleForm(
               validate: (_) => validationCompleter.future,
-              builder: (submit, formController, isBusy) => SingleForm(
-                controller: formController,
-                onSubmit: submit,
-                children: const [TextInput(label: 'name')],
-              ),
+              onSuccess: (_) => 'Submission completed.',
+              children: const [TextInput(label: 'name')],
             ),
           );
 
@@ -1113,46 +963,6 @@ void main() {
           output = tester.terminalState.getText();
           expect(output, contains('• name: Required'));
           expect(output, isNot(contains('- name: Required')));
-        });
-      },
-    );
-    test(
-      'host status and success builders keep precedence over ASCII treatments',
-      () async {
-        await testNocterm('ascii workflow builder precedence', (tester) async {
-          final validationCompleter = Completer<ValidationResult<String>>();
-          await tester.pumpComponent(
-            AsciiThemeScope(
-              profile: AsciiThemePresets.pipelineRunner,
-              child: SubmissionWorkflow<Map<String, Object?>, String, String>(
-                validate: (_) => validationCompleter.future,
-                statusBuilder: (context, state, controller, formController) =>
-                    const Text('HOST STATUS — custom'),
-                successBuilder: (context, result, reset) =>
-                    const Text('HOST SUCCESS — custom'),
-                builder: (submit, formController, isBusy) => SingleForm(
-                  controller: formController,
-                  onSubmit: submit,
-                  children: const [TextInput(label: 'name')],
-                ),
-              ),
-            ),
-          );
-
-          await tester.sendTab();
-          await tester.sendEnter();
-          await tester.pump();
-
-          var output = tester.terminalState.getText();
-          expect(output, contains('HOST STATUS — custom'));
-          expect(output, isNot(contains('PIPELINE')));
-
-          validationCompleter.complete(const ValidationSuccess('ok'));
-          await settleAsync(tester);
-
-          output = tester.terminalState.getText();
-          expect(output, contains('HOST SUCCESS — custom'));
-          expect(output, isNot(contains('PIPELINE COMPLETE')));
         });
       },
     );

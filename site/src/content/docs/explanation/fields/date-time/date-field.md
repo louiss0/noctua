@@ -30,7 +30,7 @@ A minimal usage starts blank:
 
 ```dart
 SingleForm(
-  onSubmit: (values) {},
+  onSuccess: (values) => null,
   children: const [
     DateField(label: 'start date'),
   ],

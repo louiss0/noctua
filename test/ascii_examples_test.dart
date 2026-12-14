@@ -86,8 +86,12 @@ void main() {
         (tester) async {
           Map<String, Object?>? submitted;
           await tester.pumpComponent(
-            buildAsciiFormExample(onSubmit: (values) => submitted = values)
-                .child!,
+            buildAsciiFormExample(
+              onSuccess: (values) {
+                submitted = values;
+                return null;
+              },
+            ).child!,
           );
 
           await tester.enterText('Ada');
@@ -170,7 +174,10 @@ void main() {
             Map<String, Object?>? submitted;
             await tester.pumpComponent(
               buildAsciiComponentTreatmentsExample(
-                onSubmit: (values) => submitted = values,
+                onSuccess: (values) {
+                  submitted = values;
+                  return null;
+                },
               ).child!,
             );
 
@@ -263,8 +270,12 @@ void main() {
         (tester) async {
           Map<String, Object?>? submitted;
           await tester.pumpComponent(
-            buildAsciiWorkflowExample(onSubmit: (values) => submitted = values)
-                .child!,
+            buildAsciiWorkflowExample(
+              onSuccess: (values) {
+                submitted = values;
+                return null;
+              },
+            ).child!,
           );
 
           await advanceOneWorkflowPage(tester);

@@ -9,7 +9,7 @@ void main() {
     await testNocterm('live form review', (tester) async {
       await tester.pumpComponent(
         SingleForm(
-          onSubmit: (_) {},
+          onSuccess: (_) => null,
           children: const [
             TestTextField(label: 'name'),
             TestCounterField(label: 'age', initialValue: 18),
@@ -34,7 +34,7 @@ void main() {
     await testNocterm('confirm review formatting', (tester) async {
       await tester.pumpComponent(
         SingleForm(
-          onSubmit: (_) {},
+          onSuccess: (_) => null,
           children: [
             ConfirmField(
               label: 'visibility',
@@ -60,7 +60,7 @@ void main() {
         await tester.pumpComponent(
           PaginatedForm(
             controller: controller,
-            onSubmit: (_) {},
+            onSuccess: (_) => null,
             fieldSets: const [
               FieldSet(
                 name: 'Identity',
@@ -95,7 +95,10 @@ void main() {
       Map<String, Object?>? submitted;
       await tester.pumpComponent(
         SingleForm(
-          onSubmit: (values) => submitted = values,
+          onSuccess: (values) {
+            submitted = values;
+            return null;
+          },
           children: const [
             PasswordInput(label: 'password'),
             FormReview(),
@@ -119,7 +122,7 @@ void main() {
       await testNocterm('typed review display', (tester) async {
         await tester.pumpComponent(
           SingleForm(
-            onSubmit: (_) {},
+            onSuccess: (_) => null,
             children: [
               const TestTextField(label: 'host'),
               FormReview.fixed(
@@ -164,7 +167,7 @@ void main() {
       await testNocterm('sensitive collection review', (tester) async {
         await tester.pumpComponent(
           SingleForm(
-            onSubmit: (_) {},
+            onSuccess: (_) => null,
             children: [
               const TestTextField(label: 'host'),
               FormReview.fixed(
@@ -193,7 +196,7 @@ void main() {
       await testNocterm('fixed form review', (tester) async {
         await tester.pumpComponent(
           SingleForm(
-            onSubmit: (_) {},
+            onSuccess: (_) => null,
             children: [
               const TestTextField(label: 'name'),
               FormReview.fixed(values: {'name': 'Captured'}),
@@ -213,7 +216,7 @@ void main() {
     await testNocterm('custom review formatting', (tester) async {
       await tester.pumpComponent(
         SingleForm(
-          onSubmit: (_) {},
+          onSuccess: (_) => null,
           children: [
             const TestCounterField(label: 'age', initialValue: 18),
             FormReview(
@@ -232,7 +235,7 @@ void main() {
     await testNocterm('host formatter precedence', (tester) async {
       await tester.pumpComponent(
         SingleForm(
-          onSubmit: (_) {},
+          onSuccess: (_) => null,
           children: [
             const _FieldFormattedTextField(label: 'name', initialValue: 'Ada'),
             FormReview(
@@ -254,7 +257,7 @@ void main() {
       await testNocterm('review grouping seams', (tester) async {
         await tester.pumpComponent(
           SingleForm(
-            onSubmit: (_) {},
+            onSuccess: (_) => null,
             children: [
               const TestTextField(label: 'name', initialValue: 'Ada'),
               FormReview(
@@ -287,7 +290,7 @@ void main() {
       await testNocterm('rotating form review', (tester) async {
         await tester.pumpComponent(
           RotatingForm(
-            onSubmit: (_) {},
+            onSuccess: (_) => null,
             fieldSets: const [
               FieldSet(
                 name: 'First',
@@ -325,7 +328,7 @@ void main() {
       await tester.pumpComponent(
         PaginatedForm(
           controller: controller,
-          onSubmit: (_) {},
+          onSuccess: (_) => null,
           fieldSets: const [
             FieldSet(
               name: 'Identity',
@@ -379,7 +382,10 @@ void main() {
       Map<String, Object?>? submitted;
       await tester.pumpComponent(
         PaginatedForm(
-          onSubmit: (values) => submitted = values,
+          onSuccess: (values) {
+            submitted = values;
+            return null;
+          },
           fieldSets: const [
             FieldSet(
               name: 'Identity',

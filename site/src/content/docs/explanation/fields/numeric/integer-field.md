@@ -17,7 +17,7 @@ Submit emits an `int`. The value is stored under the field label in the form's l
 
 ```dart
 SingleForm(
-  onSubmit: (values) {},
+  onSuccess: (values) => null,
   children: const [
     IntegerField(label: 'quantity'),
   ],

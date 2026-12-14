@@ -232,7 +232,10 @@ void main() {
             AsciiThemeScope(
               profile: AsciiThemePresets.classicPlus,
               child: SingleForm(
-                onSubmit: (values) => submitted = values,
+                onSuccess: (values) {
+                  submitted = values;
+                  return null;
+                },
                 children: [
                   const CheckboxField(label: 'subscribe'),
                   const SwitchField(label: 'enabled', initialValue: true),

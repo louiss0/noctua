@@ -9,6 +9,9 @@ import '../core/form_help_hint.dart';
 import '../core/form_interaction.dart';
 import '../core/form_layout.dart';
 import '../core/form_scope.dart';
+import '../pipeline/submission_feedback.dart';
+import '../pipeline/submission_pipeline.dart';
+import '../pipeline/validation.dart';
 import 'field_set.dart';
 
 /// The horizontal extent of a [PaginatedForm] within the available width.
@@ -70,7 +73,7 @@ class FormPage extends FieldSet {
 ///
 /// ```dart
 /// PaginatedForm(
-///   onSubmit: (values) => print(values),
+///   onSuccess: (values) => 'Saved',
 ///   fieldSets: const [
 ///     FieldSet(
 ///       name: 'Account',
@@ -94,7 +97,7 @@ class FormPage extends FieldSet {
 ///   backLabel: 'Previous',
 ///   nextLabel: 'Continue',
 ///   submitLabel: 'Finish setup',
-///   onSubmit: (values) => print(values),
+///   onSuccess: (values) => 'Saved',
 ///   fieldSets: const [
 ///     FieldSet(name: 'Step 1', children: [TextInput(label: 'org')]),
 ///     FieldSet(name: 'Step 2', children: [CheckboxField(label: 'agree')]),
@@ -113,7 +116,7 @@ class FormPage extends FieldSet {
 /// PaginatedForm(
 ///   structureTheme: PaginatedFormStructureTheme.cardShell,
 ///   width: PaginatedFormWidth.wide,
-///   onSubmit: (values) => print(values),
+///   onSuccess: (values) => 'Saved',
 ///   fieldSets: const [
 ///     FieldSet(name: 'Basics', children: [TextInput(label: 'name')]),
 ///     FieldSet(name: 'Confirm', children: [ConfirmField(label: 'deploy')]),
@@ -132,7 +135,7 @@ class FormPage extends FieldSet {
 ///
 /// PaginatedForm(
 ///   controller: controller,
-///   onSubmit: (values) => print(values),
+///   onSuccess: (values) => 'Saved',
 ///   fieldSets: const [
 ///     FieldSet(name: 'Profile', children: [TextInput(label: 'name')]),
 ///     FieldSet(name: 'Review', children: [FormNote('Ready to submit.')]),
@@ -146,7 +149,12 @@ class PaginatedForm extends StatefulComponent {
     @Deprecated('Use fieldSets')
     // ignore: deprecated_member_use
     List<FormPage>? pages,
-    required this.onSubmit,
+    required this.onSuccess,
+    this.validate,
+    this.feedbackValidator,
+    this.onCancel,
+    this.validatingMessage = defaultValidatingMessage,
+    this.processingMessage = defaultProcessingMessage,
     this.submitLabel = 'Submit',
     this.backLabel = '< Back',
     this.nextLabel = 'Next >',
@@ -172,9 +180,37 @@ class PaginatedForm extends StatefulComponent {
   @Deprecated('Use fieldSets instead')
   List<FieldSet> get pages => fieldSets;
 
-  /// Called with the fixed label-keyed submission map when Submit is
-  /// activated on the final field set.
-  final void Function(Map<String, Object?> values) onSubmit;
+  /// Optional application-owned validation of the fixed submission, run
+  /// only when Submit is activated on the final field set. Back and Next
+  /// never validate.
+  ///
+  /// Returns a [ValidationResult] verdict. When omitted every submission is
+  /// accepted. Exceptions are reported as operational failures without
+  /// retryable work.
+  final SubmissionValidator<Map<String, Object?>>? validate;
+
+  /// Application-owned work invoked with the same fixed submission after
+  /// validation succeeds. May be synchronous or asynchronous and may
+  /// return an optional success message; blank messages produce no success
+  /// chrome. Exceptions are operational failures offering Retry while the
+  /// answers remain unchanged.
+  final SubmissionSuccessHandler<Map<String, Object?>> onSuccess;
+
+  /// Optional validator used only for reactive correction feedback after a
+  /// submit-initiated validation failure. Falls back to [validate]. It never
+  /// invokes [onSuccess].
+  final SubmissionValidator<Map<String, Object?>>? feedbackValidator;
+
+  /// Optional hook invoked when the user cancels pending validation or
+  /// success work. Cancellation is offered only when provided; it logically
+  /// abandons the pending generation rather than stopping arbitrary futures.
+  final SubmissionCancelHandler? onCancel;
+
+  /// Status text shown while [validate] is pending.
+  final String validatingMessage;
+
+  /// Status text shown while [onSuccess] is pending.
+  final String processingMessage;
 
   /// The visible label of the submit action.
   final String submitLabel;
@@ -221,6 +257,13 @@ class PaginatedForm extends StatefulComponent {
 class _PaginatedFormState extends State<PaginatedForm> {
   late final FormController _controller =
       component.controller ?? FormController();
+  late final SubmissionPipeline<Map<String, Object?>> _pipeline =
+      SubmissionPipeline<Map<String, Object?>>(
+        formController: _controller,
+        capture: _controller.snapshot,
+        readCurrent: (_) => _controller.snapshot(),
+        onSuccess: component.onSuccess,
+      );
 
   var _fieldSetIndex = 0;
   var _elementActive = true;
@@ -270,12 +313,30 @@ class _PaginatedFormState extends State<PaginatedForm> {
       fieldSets.length - 1,
     );
     _controller.addListener(_handleControllerChange);
+    _configurePipeline(_pipeline);
+  }
+
+  @override
+  void didUpdateComponent(covariant PaginatedForm oldComponent) {
+    super.didUpdateComponent(oldComponent);
+    _configurePipeline(_pipeline);
   }
 
   @override
   void dispose() {
+    _pipeline.dispose();
     _controller.removeListener(_handleControllerChange);
     super.dispose();
+  }
+
+  void _configurePipeline(SubmissionPipeline<Map<String, Object?>> pipeline) {
+    pipeline
+      ..validate = component.validate
+      ..feedbackValidator = component.feedbackValidator
+      ..onSuccess = component.onSuccess
+      ..onCancel = component.onCancel
+      ..validatingMessage = component.validatingMessage
+      ..processingMessage = component.processingMessage;
   }
 
   void _handleControllerChange() {
@@ -435,9 +496,7 @@ class _PaginatedFormState extends State<PaginatedForm> {
     return true;
   }
 
-  void _submit() {
-    component.onSubmit(_controller.snapshot());
-  }
+  void _submit() => _pipeline.submit();
 
   bool _handleRootKey(KeyboardEvent event) {
     if (event.logicalKey == LogicalKey.tab) {
@@ -449,6 +508,13 @@ class _PaginatedFormState extends State<PaginatedForm> {
 
   @override
   Component build(BuildContext context) {
+    return SubmissionPipelineScope(
+      pipeline: _pipeline,
+      child: _buildForm(context),
+    );
+  }
+
+  Component _buildForm(BuildContext context) {
     return FormSubmitScope(
       submit: _submit,
       child: FormScope(
@@ -1117,6 +1183,12 @@ class _PaginatedFormState extends State<PaginatedForm> {
       children: [
         for (var i = 0; i < fieldSets.length; i++)
           _fieldSet(i, fieldSets[i], boundedHeight: boundedHeight),
+        Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: component.layout.padding.left,
+          ),
+          child: const SubmissionPipelineFeedback(),
+        ),
       ],
     );
   }

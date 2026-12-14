@@ -161,6 +161,7 @@ class FormAction extends StatefulComponent {
 }
 
 class _FormActionState extends State<FormAction> {
+  FormActionFocusTracker? _focusTracker;
   FormController? _controller;
   int? _token;
   int? _fieldSetIndex;
@@ -198,6 +199,9 @@ class _FormActionState extends State<FormAction> {
     super.didChangeDependencies();
     final controller = FormScope.maybeOf(context);
     final fieldSetIndex = FieldSetScope.maybeOf(context)?.index;
+    _focusTracker?._readers.remove(_readFocus);
+    _focusTracker = FormActionFocusGroup._maybeOf(context);
+    _focusTracker?._readers.add(_readFocus);
     if (controller == _controller && fieldSetIndex == _fieldSetIndex) {
       return;
     }
@@ -215,8 +219,11 @@ class _FormActionState extends State<FormAction> {
     _syncOverflowRegistration();
   }
 
+  bool _readFocus() => _elementActive && _focused;
+
   @override
   void dispose() {
+    _focusTracker?._readers.remove(_readFocus);
     _unregister();
     super.dispose();
   }
@@ -242,9 +249,17 @@ class _FormActionState extends State<FormAction> {
     );
   }
 
+  bool? _renderedFocus;
+
+  // Actions render only their own focus from the controller, so unrelated
+  // registrations must not dirty them.
   void _handleControllerChange() {
     if (mounted && _elementActive) {
-      setState(() {});
+      final focused = _focused;
+      if (focused != _renderedFocus) {
+        _renderedFocus = focused;
+        setState(() {});
+      }
       final token = _token;
       if (token != null && _focused) {
         _overflowRegistration.reveal();
@@ -287,4 +302,36 @@ class _FormActionState extends State<FormAction> {
       ),
     );
   }
+}
+
+/// Internal tracker reporting whether any [FormAction] mounted under a
+/// [FormActionFocusGroup] holds form focus, so transient action groups can
+/// move focus away before removing a focused action.
+class FormActionFocusTracker {
+  final _readers = <bool Function()>{};
+
+  /// Whether any tracked action currently holds focus.
+  bool get hasFocus => _readers.any((read) => read());
+}
+
+/// Internal scope that registers descendant [FormAction]s with [tracker].
+class FormActionFocusGroup extends InheritedComponent {
+  const FormActionFocusGroup({
+    super.key,
+    required this.tracker,
+    required super.child,
+  });
+
+  final FormActionFocusTracker tracker;
+
+  static FormActionFocusTracker? _maybeOf(BuildContext context) {
+    final component = context
+        .getElementForInheritedComponentOfExactType<FormActionFocusGroup>()
+        ?.component;
+    return component is FormActionFocusGroup ? component.tracker : null;
+  }
+
+  @override
+  bool updateShouldNotify(FormActionFocusGroup oldComponent) =>
+      !identical(tracker, oldComponent.tracker);
 }

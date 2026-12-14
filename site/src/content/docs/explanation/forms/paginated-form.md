@@ -33,7 +33,7 @@ On the final field set, the primary action becomes Submit. Activating it reads a
 
 The result is one fixed `Map<String, Object?>` for the whole form. Initial values and unanswered states are part of that result because all fields remained mounted and registered for the form's lifetime.
 
-The paginated form does not decide whether the user was allowed to skip a step or submit partial input. It emits the complete snapshot and leaves judgment to the application. With `SubmissionWorkflow`, validation feedback can reveal the field set containing an invalid field, focus that field, preserve the user's answers, and let the user correct the problem before submitting again.
+The paginated form does not decide whether the user was allowed to skip a step or submit partial input. It emits the complete snapshot and leaves judgment to the application. Validation runs only when Submit is activated on the final field set — never on Back or Next. When the application's `validate` callback reports an issue, feedback can reveal the field set containing an invalid field, focus that field, preserve the user's answers, and let the user correct the problem before submitting again.
 
 ## The capture uses this exact form
 
@@ -43,7 +43,7 @@ The capture uses a workspace onboarding presentation scenario with the `rosePine
 TuiTheme(
   data: certified.rosePine,
   child: PaginatedForm(
-    onSubmit: (values) {},
+    onSuccess: (values) => null,
     fieldSets: const [
       FieldSet(
         name: 'Welcome',

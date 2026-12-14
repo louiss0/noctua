@@ -29,7 +29,10 @@ void main() {
         Map<String, Object?>? submitted;
         await tester.pumpComponent(
           SingleForm(
-            onSubmit: (values) => submitted = values,
+            onSuccess: (values) {
+              submitted = values;
+              return null;
+            },
             children: const [
               TextInput(label: 'name'),
               TextInput(label: 'email', initialValue: 'ada@example'),
@@ -56,7 +59,10 @@ void main() {
         Map<String, Object?>? submitted;
         await tester.pumpComponent(
           SingleForm(
-            onSubmit: (values) => submitted = values,
+            onSuccess: (values) {
+              submitted = values;
+              return null;
+            },
             children: const [
               TextInput(label: 'email'),
               TextInput(label: 'url'),
@@ -90,7 +96,10 @@ void main() {
           var submissions = 0;
           await tester.pumpComponent(
             PaginatedForm(
-              onSubmit: (_) => submissions++,
+              onSuccess: (_) {
+                submissions++;
+                return null;
+              },
               fieldSets: const [
                 FieldSet(
                   name: 'Input',
@@ -117,7 +126,10 @@ void main() {
           var submissions = 0;
           await tester.pumpComponent(
             PaginatedForm(
-              onSubmit: (_) => submissions++,
+              onSuccess: (_) {
+                submissions++;
+                return null;
+              },
               fieldSets: const [
                 FieldSet(
                   name: 'Feedback',
@@ -232,7 +244,10 @@ void main() {
           Map<String, Object?>? submitted;
           await tester.pumpComponent(
             SingleForm(
-              onSubmit: (values) => submitted = values,
+              onSuccess: (values) {
+                submitted = values;
+                return null;
+              },
               children: const [
                 PasswordInput(label: 'password', initialValue: 'secret'),
               ],
@@ -312,7 +327,10 @@ void main() {
           Map<String, Object?>? submitted;
           await tester.pumpComponent(
             SingleForm(
-              onSubmit: (values) => submitted = values,
+              onSuccess: (values) {
+                submitted = values;
+                return null;
+              },
               children: const [
                 TextInput(
                   label: 'city',

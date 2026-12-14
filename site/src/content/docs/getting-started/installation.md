@@ -43,7 +43,7 @@ Future<void> main() async {
     NoctermApp(
       title: 'Example form',
       child: SingleForm(
-        onSubmit: (values) {},
+        onSuccess: (values) => null,
         children: const [
           TextInput(label: 'name'),
         ],

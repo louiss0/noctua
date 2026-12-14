@@ -18,7 +18,7 @@ The notation grammar is explicit through `mode`: fixed six- or eight-digit hexad
 
 ```dart
 SingleForm(
-  onSubmit: (values) {},
+  onSuccess: (values) => null,
   children: const [
     ColorInput(label: 'accent color'),
   ],

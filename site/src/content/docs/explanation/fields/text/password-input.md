@@ -30,7 +30,7 @@ A minimal form usage only needs the secret's label:
 
 ```dart
 SingleForm(
-  onSubmit: (values) {},
+  onSuccess: (values) => null,
   children: const [
     PasswordInput(label: 'api token'),
   ],

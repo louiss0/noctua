@@ -47,7 +47,7 @@ A minimal form usage supplies the option set:
 
 ```dart
 SingleForm(
-  onSubmit: (values) {},
+  onSuccess: (values) => null,
   children: [
     MultiSelect<String>(
       label: 'channels',

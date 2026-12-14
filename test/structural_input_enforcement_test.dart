@@ -9,7 +9,10 @@ void main() {
         Map<String, Object?>? submitted;
         await tester.pumpComponent(
           SingleForm(
-            onSubmit: (values) => submitted = values,
+            onSuccess: (values) {
+              submitted = values;
+              return null;
+            },
             children: const [IntegerInput(label: 'count')],
           ),
         );
@@ -32,7 +35,10 @@ void main() {
           Map<String, Object?>? submitted;
           await tester.pumpComponent(
             SingleForm(
-              onSubmit: (values) => submitted = values,
+              onSuccess: (values) {
+                submitted = values;
+                return null;
+              },
               children: const [DecimalInput(label: 'amount')],
             ),
           );
@@ -91,7 +97,10 @@ void main() {
         Map<String, Object?>? submitted;
         await tester.pumpComponent(
           SingleForm(
-            onSubmit: (values) => submitted = values,
+            onSuccess: (values) {
+              submitted = values;
+              return null;
+            },
             children: const [
               IntegerField(
                 label: 'count',
@@ -127,7 +136,10 @@ void main() {
         Map<String, Object?>? submitted;
         await tester.pumpComponent(
           SingleForm(
-            onSubmit: (values) => submitted = values,
+            onSuccess: (values) {
+              submitted = values;
+              return null;
+            },
             children: const [DateField(label: 'date')],
           ),
         );
@@ -149,7 +161,10 @@ void main() {
         Map<String, Object?>? submitted;
         await tester.pumpComponent(
           SingleForm(
-            onSubmit: (values) => submitted = values,
+            onSuccess: (values) {
+              submitted = values;
+              return null;
+            },
             children: const [DateField(label: 'date')],
           ),
         );
@@ -169,7 +184,10 @@ void main() {
           Map<String, Object?>? submitted;
           await tester.pumpComponent(
             SingleForm(
-              onSubmit: (values) => submitted = values,
+              onSuccess: (values) {
+                submitted = values;
+                return null;
+              },
               children: const [TimeField(label: 'time')],
             ),
           );
@@ -192,7 +210,10 @@ void main() {
         Map<String, Object?>? submitted;
         await tester.pumpComponent(
           SingleForm(
-            onSubmit: (values) => submitted = values,
+            onSuccess: (values) {
+              submitted = values;
+              return null;
+            },
             children: const [
               SingleFilePickerField(
                 label: 'config',
@@ -228,7 +249,10 @@ void main() {
           Map<String, Object?>? submitted;
           await tester.pumpComponent(
             SingleForm(
-              onSubmit: (values) => submitted = values,
+              onSuccess: (values) {
+                submitted = values;
+                return null;
+              },
               children: const [ColorInput(label: 'accent')],
             ),
           );
@@ -253,7 +277,10 @@ void main() {
         Map<String, Object?>? submitted;
         await tester.pumpComponent(
           SingleForm(
-            onSubmit: (values) => submitted = values,
+            onSuccess: (values) {
+              submitted = values;
+              return null;
+            },
             children: const [
               ColorPaletteField(
                 label: 'accent',

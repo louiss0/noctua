@@ -224,7 +224,7 @@ void main() {
         await tester.pumpComponent(
           PaginatedForm(
             controller: controller,
-            onSubmit: (_) {},
+            onSuccess: (_) => null,
             fieldSets: const [
               FieldSet(
                 name: 'Account',
@@ -308,7 +308,7 @@ void main() {
           await tester.pumpComponent(
             SingleForm(
               controller: controller,
-              onSubmit: (_) {},
+              onSuccess: (_) => null,
               children: const [
                 TestTextField(label: 'name'),
                 TestTextField(label: 'other'),
@@ -353,7 +353,7 @@ void main() {
           await tester.pumpComponent(
             SingleForm(
               controller: controller,
-              onSubmit: (_) {},
+              onSuccess: (_) => null,
               children: [
                 const TextInput(label: 'name'),
                 Select<String>(
@@ -390,7 +390,7 @@ void main() {
         await tester.pumpComponent(
           PaginatedForm(
             controller: controller,
-            onSubmit: (_) {},
+            onSuccess: (_) => null,
             fieldSets: const [
               FieldSet(
                 name: 'One',

@@ -10,6 +10,9 @@ import '../core/form_interaction.dart';
 import '../core/form_layout.dart';
 import '../core/form_overflow.dart';
 import '../core/form_scope.dart';
+import '../pipeline/submission_feedback.dart';
+import '../pipeline/submission_pipeline.dart';
+import '../pipeline/validation.dart';
 
 /// The horizontal extent of a [SingleForm] within the available width.
 typedef SingleFormWidth = FormWidth;
@@ -38,10 +41,10 @@ enum SingleFormStructureTheme {
 ///
 /// A single form is composition plus aggregation: it arranges sibling
 /// field components in deterministic order, provides Tab/Shift+Tab focus
-/// traversal through the visible fields and actions, and emits one fixed
-/// label-keyed map when the user activates Submit. It has no field set model
-/// and no validation gate: the consuming application decides what the
-/// emitted values mean and what happens next.
+/// traversal through the visible fields and actions, and owns a submission
+/// pipeline: activating Submit captures one fixed label-keyed map, runs the
+/// application-owned [validate] verdict, and then invokes [onSuccess].
+/// Validation rules and side effects remain application-owned.
 ///
 /// Continuity means one shared mounted editing session, focus traversal,
 /// ownership boundary, and submission context; it does not promise
@@ -54,7 +57,7 @@ enum SingleFormStructureTheme {
 ///
 /// ```dart
 /// SingleForm(
-///   onSubmit: (values) => print(values),
+///   onSuccess: (values) => 'Saved ${values['name']}',
 ///   children: const [
 ///     TextInput(label: 'name'),
 ///     TextInput(label: 'email'),
@@ -70,7 +73,7 @@ enum SingleFormStructureTheme {
 /// ```dart
 /// SingleForm(
 ///   submitLabel: 'Create project',
-///   onSubmit: (values) => print(values),
+///   onSuccess: (values) => 'Saved ${values['name']}',
 ///   children: const [
 ///     TextInput(label: 'project name'),
 ///   ],
@@ -87,7 +90,7 @@ enum SingleFormStructureTheme {
 ///   title: 'Project setup',
 ///   width: SingleFormWidth.wide,
 ///   structureTheme: SingleFormStructureTheme.cardShell,
-///   onSubmit: (values) => print(values),
+///   onSuccess: (values) => 'Saved ${values['name']}',
 ///   children: const [
 ///     TextInput(label: 'project name'),
 ///   ],
@@ -104,7 +107,7 @@ enum SingleFormStructureTheme {
 ///
 /// SingleForm(
 ///   controller: controller,
-///   onSubmit: (values) => print(values),
+///   onSuccess: (values) => 'Saved ${values['name']}',
 ///   children: const [
 ///     TextInput(label: 'host'),
 ///     IntegerField(label: 'port', initialValue: 8080),
@@ -115,7 +118,12 @@ class SingleForm extends StatefulComponent {
   const SingleForm({
     super.key,
     required this.children,
-    required this.onSubmit,
+    required this.onSuccess,
+    this.validate,
+    this.feedbackValidator,
+    this.onCancel,
+    this.validatingMessage = defaultValidatingMessage,
+    this.processingMessage = defaultProcessingMessage,
     this.submitLabel = 'Submit',
     this.controller,
     this.title,
@@ -132,10 +140,35 @@ class SingleForm extends StatefulComponent {
   /// The form body, typically field components in display order.
   final List<Component> children;
 
-  /// Called with the fixed label-keyed submission map when Submit is
-  /// activated. Validation, side effects, and closing behavior belong to
-  /// the consuming application.
-  final void Function(Map<String, Object?> values) onSubmit;
+  /// Optional application-owned validation of the fixed submission.
+  ///
+  /// Returns a [ValidationResult] verdict. When omitted every submission is
+  /// accepted. Exceptions are reported as operational failures without
+  /// retryable work.
+  final SubmissionValidator<Map<String, Object?>>? validate;
+
+  /// Application-owned work invoked with the same fixed submission after
+  /// validation succeeds. May be synchronous or asynchronous and may
+  /// return an optional success message; blank messages produce no success
+  /// chrome. Exceptions are operational failures offering Retry while the
+  /// answers remain unchanged.
+  final SubmissionSuccessHandler<Map<String, Object?>> onSuccess;
+
+  /// Optional validator used only for reactive correction feedback after a
+  /// submit-initiated validation failure. Falls back to [validate]. It never
+  /// invokes [onSuccess].
+  final SubmissionValidator<Map<String, Object?>>? feedbackValidator;
+
+  /// Optional hook invoked when the user cancels pending validation or
+  /// success work. Cancellation is offered only when provided; it logically
+  /// abandons the pending generation rather than stopping arbitrary futures.
+  final SubmissionCancelHandler? onCancel;
+
+  /// Status text shown while [validate] is pending.
+  final String validatingMessage;
+
+  /// Status text shown while [onSuccess] is pending.
+  final String processingMessage;
 
   /// The visible label of the submit action.
   final String submitLabel;
@@ -191,21 +224,45 @@ class _SingleFormState extends State<SingleForm> {
   late final FormOverflowScrollCoordinator _overflowCoordinator =
       FormOverflowScrollCoordinator();
 
+  late final SubmissionPipeline<Map<String, Object?>> _pipeline =
+      SubmissionPipeline<Map<String, Object?>>(
+        formController: _controller,
+        capture: _controller.snapshot,
+        readCurrent: (_) => _controller.snapshot(),
+        onSuccess: component.onSuccess,
+      );
+
   @override
   void initState() {
     super.initState();
     validateUniqueFormFieldLabels(component.children);
+    _configurePipeline(_pipeline);
+  }
+
+  @override
+  void didUpdateComponent(covariant SingleForm oldComponent) {
+    super.didUpdateComponent(oldComponent);
+    _configurePipeline(_pipeline);
   }
 
   @override
   void dispose() {
+    _pipeline.dispose();
     _overflowCoordinator.dispose();
     super.dispose();
   }
 
-  void _submit() {
-    component.onSubmit(_controller.snapshot());
+  void _configurePipeline(SubmissionPipeline<Map<String, Object?>> pipeline) {
+    pipeline
+      ..validate = component.validate
+      ..feedbackValidator = component.feedbackValidator
+      ..onSuccess = component.onSuccess
+      ..onCancel = component.onCancel
+      ..validatingMessage = component.validatingMessage
+      ..processingMessage = component.processingMessage;
   }
+
+  void _submit() => _pipeline.submit();
 
   bool _handleRootKey(KeyboardEvent event) {
     if (event.logicalKey == LogicalKey.tab) {
@@ -291,6 +348,7 @@ class _SingleFormState extends State<SingleForm> {
       child: FormBodyLayout(
         layout: component.layout,
         children: component.children,
+        feedback: const SubmissionPipelineFeedback(),
         trailing: trailing,
       ),
     );
@@ -538,6 +596,13 @@ class _SingleFormState extends State<SingleForm> {
 
   @override
   Component build(BuildContext context) {
+    return SubmissionPipelineScope(
+      pipeline: _pipeline,
+      child: _buildForm(context),
+    );
+  }
+
+  Component _buildForm(BuildContext context) {
     return FormSubmitScope(
       submit: _submit,
       child: FormScope(

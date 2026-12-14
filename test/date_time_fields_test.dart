@@ -127,7 +127,7 @@ void main() {
       await testNocterm('date pagination retention', (tester) async {
         await tester.pumpComponent(
           PaginatedForm(
-            onSubmit: (_) {},
+            onSuccess: (_) => null,
             fieldSets: const [
               FieldSet(
                 name: 'When',

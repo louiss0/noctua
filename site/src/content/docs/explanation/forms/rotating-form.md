@@ -29,7 +29,7 @@ The form reports the committed transition through `onFormChanged`. There is no i
 
 ## Submission: the active body is the unit
 
-Submit reads the currently mounted active body and emits a `RotatingFormSubmission` containing the active field set's name, index, and fixed label-keyed values. Because inactive bodies are unmounted, they contribute nothing to the snapshot.
+Submit reads the currently mounted active body and emits a `RotatingFormSubmission` containing the active field set's name, index, and fixed label-keyed values. Because inactive bodies are unmounted, they contribute nothing to the snapshot. While that submission is being validated or processed, committed rotation is locked; answers in the active body stay editable. A destructive switch afterwards discards any feedback scoped to the outgoing field set.
 
 That extra identity is essential. Two independent workflows can contain the same labels because they are not aggregated into one shared namespace. The consuming application needs to know which workflow produced the map before it can interpret the values.
 
@@ -43,7 +43,7 @@ The capture uses a settings hub presentation scenario with the `oxocarbon` certi
 TuiTheme(
   data: certified.oxocarbon,
   child: RotatingForm(
-    onSubmit: (submission) {},
+    onSuccess: (submission) => null,
     fieldSets: const [
       FieldSet(
         name: 'Profile',

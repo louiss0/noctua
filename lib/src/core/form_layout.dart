@@ -130,6 +130,7 @@ class FormBodyLayout extends StatelessComponent {
     super.key,
     required this.layout,
     required this.children,
+    this.feedback,
     this.trailing,
   });
 
@@ -138,6 +139,11 @@ class FormBodyLayout extends StatelessComponent {
 
   /// Direct user-supplied body children in display order.
   final List<Component> children;
+
+  /// Structure-supplied feedback placed after [children] and before
+  /// [trailing]. Automatic spacing is not inserted before it; the feedback
+  /// supplies its own separation when visible.
+  final Component? feedback;
 
   /// An action or other structure-supplied trailing child. Automatic
   /// spacing is not inserted before it because it is not a direct user
@@ -158,6 +164,7 @@ class FormBodyLayout extends StatelessComponent {
               SizedBox(height: spacing.toDouble()),
             children[index],
           ],
+          ?feedback,
           ?trailing,
         ],
       ),

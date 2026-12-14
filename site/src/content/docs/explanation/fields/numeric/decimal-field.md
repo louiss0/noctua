@@ -17,7 +17,7 @@ Submit emits a finite `double`. The value is stored under the field label in the
 
 ```dart
 SingleForm(
-  onSubmit: (values) {},
+  onSuccess: (values) => null,
   children: const [
     DecimalField(label: 'quantity'),
   ],

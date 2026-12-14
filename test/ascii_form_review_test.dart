@@ -228,7 +228,7 @@ void main() {
         AsciiThemeScope(
           profile: AsciiThemePresets.reviewSpine,
           child: SingleForm(
-            onSubmit: (_) {},
+            onSuccess: (_) => null,
             children: [
               const TestCounterField(label: 'age', initialValue: 18),
               FormReview(
@@ -265,7 +265,10 @@ void main() {
             ),
             child: PaginatedForm(
               controller: controller,
-              onSubmit: submissions.add,
+              onSuccess: (values) {
+                submissions.add(values);
+                return null;
+              },
               fieldSets: const [
                 FieldSet(
                   name: 'Identity',

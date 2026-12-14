@@ -36,7 +36,7 @@ A minimal form usage needs only the label:
 
 ```dart
 SingleForm(
-  onSubmit: (values) {},
+  onSuccess: (values) => null,
   children: const [
     MultilineTextInput(label: 'release notes'),
   ],

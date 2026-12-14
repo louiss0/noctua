@@ -2,14 +2,21 @@
 ///
 /// Field components own their editing and answer state. Forms are
 /// composition plus aggregation: they read live component values by label
-/// and emit one fixed map when the user activates Submit.
+/// and own a submission pipeline that captures one fixed map when the user
+/// activates Submit, runs application-owned validation, and then invokes the
+/// application-owned success handler.
 ///
 /// ```dart
 /// import 'package:nocterm/nocterm.dart';
 /// import 'package:noctua/noctua.dart';
 ///
 /// SingleForm(
-///   onSubmit: (values) => print(values),
+///   validate: (values) => values['name'] == ''
+///       ? const ValidationFailure([
+///           ValidationIssue(label: 'name', message: 'Required'),
+///         ])
+///       : const ValidationSuccess(),
+///   onSuccess: (values) => 'Saved ${values['name']}',
 ///   children: const [
 ///     TextInput(label: 'name'),
 ///     CheckboxField(label: 'subscribe'),
@@ -32,7 +39,8 @@ export 'src/core/form_scope.dart';
 export 'src/core/form_field.dart';
 export 'src/core/structural_input.dart';
 export 'src/core/structural_text_input_field.dart';
-export 'src/core/form_action.dart';
+export 'src/core/form_action.dart'
+    hide FormActionFocusGroup, FormActionFocusTracker;
 export 'src/core/field_shell.dart';
 export 'src/forms/field_set.dart';
 export 'src/forms/single_form.dart';
@@ -49,5 +57,6 @@ export 'src/fields/color_input.dart';
 export 'src/presentation/field_text.dart';
 export 'src/presentation/form_note.dart';
 export 'src/presentation/form_review.dart';
-export 'src/workflow/submission_workflow.dart';
-export 'src/workflow/submission_workflow_controller.dart';
+export 'src/pipeline/submission_feedback.dart' show ValidationSummary;
+export 'src/pipeline/validation.dart'
+    hide defaultProcessingMessage, defaultValidatingMessage;

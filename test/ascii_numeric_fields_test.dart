@@ -288,7 +288,7 @@ void main() {
           AsciiThemeScope(
             profile: AsciiThemePresets.gaugeCluster,
             child: SingleForm(
-              onSubmit: (_) {},
+              onSuccess: (_) => null,
               children: const [
                 IntegerField(
                   label: 'count',

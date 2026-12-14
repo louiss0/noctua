@@ -30,7 +30,7 @@ A minimal form usage supplies the label:
 
 ```dart
 SingleForm(
-  onSubmit: (values) {},
+  onSuccess: (values) => null,
   children: const [
     CheckboxField(label: 'public'),
   ],

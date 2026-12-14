@@ -14,7 +14,7 @@ void main() {
         (tester) async {
           await tester.pumpComponent(
             SingleForm(
-              onSubmit: (_) {},
+              onSuccess: (_) => null,
               children: const [
                 TestTextField(label: 'first'),
                 TestTextField(label: 'second'),
@@ -39,7 +39,7 @@ void main() {
     ) async {
       await tester.pumpComponent(
         SingleForm(
-          onSubmit: (_) {},
+          onSuccess: (_) => null,
           children: const [
             TestTextField(label: 'first'),
             Spacer(),
@@ -61,7 +61,7 @@ void main() {
       await tester.pumpComponent(
         SingleForm(
           layout: const FormLayout(spacing: null),
-          onSubmit: (_) {},
+          onSuccess: (_) => null,
           children: const [
             TestTextField(label: 'first'),
             TestTextField(label: 'second'),
@@ -88,7 +88,7 @@ void main() {
                 horizontalAlignment: CrossAxisAlignment.end,
                 actionAlignment: MainAxisAlignment.end,
               ),
-              onSubmit: (_) {},
+              onSuccess: (_) => null,
               children: const [TestTextField(label: 'name')],
             ),
           );
@@ -114,7 +114,7 @@ void main() {
             await tester.pumpComponent(
               PaginatedForm(
                 layout: const FormLayout(spacing: null),
-                onSubmit: (_) {},
+                onSuccess: (_) => null,
                 fieldSets: [
                   secondSet,
                   const FieldSet(
@@ -166,7 +166,7 @@ void main() {
         await tester.pumpComponent(
           PaginatedForm(
             layout: FormLayout(verticalAlignment: alignment),
-            onSubmit: (_) {},
+            onSuccess: (_) => null,
             fieldSets: const [
               FieldSet(
                 name: 'Main',
@@ -195,7 +195,7 @@ void main() {
             width: PaginatedFormWidth.full,
             structureTheme: PaginatedFormStructureTheme.stepperHeader,
             layout: const FormLayout(actionAlignment: MainAxisAlignment.end),
-            onSubmit: (_) {},
+            onSuccess: (_) => null,
             fieldSets: const [
               FieldSet(
                 name: 'One',
@@ -224,7 +224,7 @@ void main() {
       ) async {
         await tester.pumpComponent(
           RotatingForm(
-            onSubmit: (_) {},
+            onSuccess: (_) => null,
             fieldSets: const [
               FieldSet(
                 name: 'Main',
@@ -262,7 +262,7 @@ void main() {
               layout: const FormLayout(
                 actionAlignment: MainAxisAlignment.start,
               ),
-              onSubmit: (_) {},
+              onSuccess: (_) => null,
               fieldSets: const [
                 FieldSet(
                   name: 'One',

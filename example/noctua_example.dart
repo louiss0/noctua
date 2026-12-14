@@ -1,17 +1,20 @@
 import 'package:nocterm/nocterm.dart';
 import 'package:noctua/noctua.dart';
 
-import 'submission_session.dart';
-
-/// Minimal end-to-end example of an application-owned submission workflow.
+/// Minimal end-to-end example of a form-owned submission pipeline.
+///
+/// Validation and the success operation are application-owned callbacks;
+/// the form captures the fixed submission, shows progress and validation
+/// feedback, offers retry after operational failures, and displays the
+/// returned success message while remaining editable.
 Future<void> main() async {
   await runApp(
     NoctermApp(
       title: 'Noctua',
       theme: TuiThemeData.dark,
-      child: SubmissionWorkflow<Map<String, Object?>, String, String>(
+      child: SingleForm(
         validatingMessage: 'Checking answers...',
-        workingMessage: 'Saving profile...',
+        processingMessage: 'Saving profile...',
         validate: (values) {
           final name = ((values['name'] as String?) ?? '').trim();
           if (name.isEmpty) {
@@ -19,25 +22,16 @@ Future<void> main() async {
               ValidationIssue(label: 'name', message: 'Name is required.'),
             ]);
           }
-          return ValidationSuccess(name);
+          return const ValidationSuccess();
         },
-        operation: (name) async {
+        onSuccess: (values) async {
           await Future<void>.delayed(const Duration(milliseconds: 250));
-          return 'Saved profile for $name.';
+          return 'Saved profile for ${(values['name'] as String).trim()}.';
         },
-        successBuilder: (context, message, reset) => ExampleWorkflowSuccess(
-          title: message,
-          continueLabel: 'Edit another',
-          onContinue: reset,
-        ),
-        builder: (submit, formController, isBusy) => SingleForm(
-          controller: formController,
-          onSubmit: submit,
-          children: const [
-            TextInput(label: 'name', placeholder: 'Ada Lovelace'),
-            CheckboxField(label: 'subscribe', initialValue: true),
-          ],
-        ),
+        children: const [
+          TextInput(label: 'name', placeholder: 'Ada Lovelace'),
+          CheckboxField(label: 'subscribe', initialValue: true),
+        ],
       ),
     ),
   );

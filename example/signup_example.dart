@@ -27,7 +27,7 @@ class _Example extends StatelessComponent {
         submitLabel: 'Create account',
         structureTheme: SingleFormStructureTheme.cardShell,
         width: SingleFormWidth.wide,
-        onSubmit: submit,
+        onSuccess: submit,
         children: const [
           TextInput(label: 'username', placeholder: 'ada_lovelace', width: 32),
           TextInput(label: 'email', width: 36),

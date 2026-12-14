@@ -81,7 +81,7 @@ void main() {
             AsciiThemeScope(
               profile: AsciiThemePresets.caretGate,
               child: PaginatedForm(
-                onSubmit: (_) {},
+                onSuccess: (_) => null,
                 fieldSets: [
                   const FieldSet(
                     name: 'Profile',
@@ -131,7 +131,7 @@ void main() {
               shellTreatment: AsciiShellTreatment.stepRail,
             ),
             child: PaginatedForm(
-              onSubmit: (_) {},
+              onSuccess: (_) => null,
               fieldSets: [
                 FieldSet(
                   name: 'Profile',
@@ -221,7 +221,7 @@ void main() {
                 ),
                 child: RotatingForm(
                   structureTheme: RotatingFormStructureTheme.cardShell,
-                  onSubmit: (_) {},
+                  onSuccess: (_) => null,
                   fieldSets: const [
                     FieldSet(
                       name: 'Alpha',
@@ -282,7 +282,7 @@ void main() {
                     shellTreatment: AsciiShellTreatment.stepRail,
                   ),
                   child: PaginatedForm(
-                    onSubmit: (_) {},
+                    onSuccess: (_) => null,
                     fieldSets: const [
                       FieldSet(
                         name: 'Profile',
@@ -333,7 +333,10 @@ void main() {
                   title: 'Setup',
                   width: SingleFormWidth.compact,
                   structureTheme: SingleFormStructureTheme.modalFrame,
-                  onSubmit: (values) => submitted = values,
+                  onSuccess: (values) {
+                    submitted = values;
+                    return null;
+                  },
                   children: const [TextInput(label: 'name')],
                 ),
               ),
@@ -358,7 +361,7 @@ void main() {
                 child: PaginatedForm(
                   width: PaginatedFormWidth.wide,
                   structureTheme: PaginatedFormStructureTheme.summaryAside,
-                  onSubmit: (_) {},
+                  onSuccess: (_) => null,
                   fieldSets: const [
                     FieldSet(
                       name: 'Profile',
@@ -394,7 +397,7 @@ void main() {
                 child: RotatingForm(
                   width: RotatingFormWidth.full,
                   structureTheme: RotatingFormStructureTheme.cardShell,
-                  onSubmit: (_) {},
+                  onSuccess: (_) => null,
                   fieldSets: const [
                     FieldSet(
                       name: 'Alpha',
@@ -430,7 +433,10 @@ void main() {
             AsciiThemeScope(
               profile: AsciiThemePresets.classicPlus,
               child: SingleForm(
-                onSubmit: (values) => submitted = values,
+                onSuccess: (values) {
+                  submitted = values;
+                  return null;
+                },
                 children: [
                   const TextInput(label: 'name'),
                   const IntegerField(label: 'count', initialValue: 1),
@@ -483,7 +489,10 @@ void main() {
             AsciiThemeScope(
               profile: AsciiThemePresets.radioDial,
               child: SingleForm(
-                onSubmit: (values) => submitted = values,
+                onSuccess: (values) {
+                  submitted = values;
+                  return null;
+                },
                 children: [
                   Select<String>(
                     label: 'contact',
@@ -535,60 +544,52 @@ void main() {
                 skin: AsciiSkins.caretGate,
                 shellTreatment: AsciiShellTreatment.reviewSpine,
               ),
-              child: SubmissionWorkflow<Map<String, Object?>, String, String>(
+              child: PaginatedForm(
                 validate: (values) {
                   submissionKeyOrders.add(values.keys.toList());
                   final email = (values['email'] as String?) ?? '';
                   events.add('validate:$email');
                   if (!email.contains('@')) {
-                    return ValidationFailure<String>(const [
+                    return const ValidationFailure([
                       ValidationIssue(
                         label: 'email',
                         message: 'Enter a valid email',
                       ),
                     ]);
                   }
-                  return ValidationSuccess(email);
+                  return const ValidationSuccess();
                 },
-                // Reactive feedback must never perform the downstream operation.
-                feedbackValidator: (_) =>
-                    const ValidationSuccess<String>('feedback-only'),
-                operation: (validated) {
+                // Reactive feedback must never perform the success operation.
+                feedbackValidator: (_) => const ValidationSuccess(),
+                onSuccess: (values) {
+                  final email = values['email'] as String;
                   operationCalls++;
-                  events.add('operation:$validated');
+                  events.add('operation:$email');
                   if (operationCalls == 1) {
                     throw StateError('offline');
                   }
-                  return 'saved:$validated';
+                  return 'Success: saved:$email';
                 },
-                successBuilder: (context, result, reset) =>
-                    Text('Success: $result'),
-                builder: (submit, formController, isBusy) => PaginatedForm(
-                  controller: formController,
-                  onSubmit: submit,
-                  fieldSets: const [
-                    FieldSet(
-                      name: 'Identity',
-                      children: [
-                        TextInput(label: 'email'),
-                        PasswordInput(
-                          label: 'password',
-                          initialValue: 'secret',
-                        ),
-                      ],
-                    ),
-                    FieldSet(
-                      name: 'Review',
-                      ownsSubmitAction: true,
-                      children: [
-                        FormReview(
-                          fieldSetEditing: true,
-                          submitLabel: 'Finish',
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
+                fieldSets: const [
+                  FieldSet(
+                    name: 'Identity',
+                    children: [
+                      TextInput(label: 'email'),
+                      PasswordInput(label: 'password', initialValue: 'secret'),
+                    ],
+                  ),
+                  FieldSet(
+                    name: 'Review',
+                    ownsSubmitAction: true,
+                    children: [
+                      FormReview(
+                        fieldSetEditing: true,
+                        showsSubmissionStatus: true,
+                        submitLabel: 'Finish',
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ),
           );

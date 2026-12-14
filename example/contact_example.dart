@@ -25,7 +25,7 @@ class _Example extends StatelessComponent {
       builder: (submit) => SingleForm(
         title: 'Contact us',
         submitLabel: 'Send message',
-        onSubmit: submit,
+        onSuccess: submit,
         children: const [
           TextInput(label: 'name', width: 32),
           TextInput(label: 'email', width: 36),

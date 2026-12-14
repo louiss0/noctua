@@ -46,10 +46,23 @@ The rotating form's horizontal selector showing every field set name as a name a
 One independently focusable and clickable field-set name in the rotating form's name strip. Enter, Space, or a click commits that named field set; activating the active field set's name is a no-op. There is no separate highlight or Previous/Next control.
 
 **Submission map**:
-The fixed label-keyed map emitted when Submit is activated. The consuming application validates and acts on it.
+The fixed label-keyed map captured when Submit is activated in a single or paginated form. It is the submission passed to `validate` and `onSuccess`.
+
+**Submission**:
+The fixed value a form captures when Submit is activated: a submission map for single and paginated forms, or a rotating-form submission for rotating forms. Validation and success handling receive the same submission object.
+
+**Submission pipeline**:
+The form-owned coordination of one submission: capture, the application's validation verdict, the application's success work, busy status, feedback, retry, and cancellation. Each form instance owns exactly one; it is not a public controller.
+_Avoid_: submission workflow, workflow controller
+
+**Validation verdict**:
+The non-generic `ValidationSuccess` or `ValidationFailure` result the consuming application returns for a submission. It judges the submission and never transforms it.
+
+**Operational error**:
+An exception thrown by validation or success work, as opposed to a validation failure. Only success-work errors are retryable, and only while the submission is still current.
 
 **Consuming application**:
-The application embedding the form. It receives the submission map and owns validation, side effects, and acceptance or rejection behavior.
+The application embedding the form. It supplies the validation and success callbacks for the form's submission pipeline and owns validation rules, side effects, and acceptance or rejection behavior.
 
 **Option**:
 A possible answer in a choice field. It has a label shown to the user and an app-provided value that identifies the choice.
@@ -98,10 +111,10 @@ An explicit modal interaction state in which structural-movement and focus-trave
 A modal, form-specific help surface produced from the active form structure, field metadata, and host-supplied explanatory text while the underlying form remains mounted.
 
 **Review**:
-A composable presentation of the answers a form would submit, or of answers fixed by an earlier submission. Review presentation never takes ownership of field state. A live review may group answers by field set with per-set Edit actions that jump back to that set, and may host the form's submit action inside its body.
+A composable presentation of the answers a form would submit, or of answers fixed by an earlier submission. Review presentation never takes ownership of field state. A live review may group answers by field set with per-set Edit actions that jump back to that set, and may host the form's submit action inside its body. At most one live review per form may opt in to hosting submission feedback.
 
 **Reactive validation feedback**:
-Application-owned validation feedback that updates after a submit-initiated failure as answers change, without performing the downstream operation or accepting the submission by itself.
+Application-owned validation feedback that updates after a submit-initiated failure as answers change, without calling `onSuccess` or accepting the submission by itself.
 
 **Form layout**:
 The arrangement of body padding, whole-body alignment, automatic child spacing, and action alignment shared by form structures. Form layout carries no color choices.

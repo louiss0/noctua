@@ -126,7 +126,10 @@ void main() {
           Map<String, Object?>? submitted;
           await tester.pumpComponent(
             SingleForm(
-              onSubmit: (values) => submitted = values,
+              onSuccess: (values) {
+                submitted = values;
+                return null;
+              },
               children: const [
                 IntegerField(label: 'count', initialValue: 2),
                 DecimalField(

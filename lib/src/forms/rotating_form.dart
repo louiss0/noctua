@@ -14,6 +14,9 @@ import '../core/form_layout.dart';
 import '../core/form_overflow.dart';
 import '../core/form_field.dart';
 import '../core/form_scope.dart';
+import '../pipeline/submission_feedback.dart';
+import '../pipeline/submission_pipeline.dart';
+import '../pipeline/validation.dart';
 import 'field_set.dart';
 
 /// The horizontal extent of a [RotatingForm] within the available width.
@@ -115,7 +118,7 @@ class RotatingFormChange {
 ///
 /// ```dart
 /// RotatingForm(
-///   onSubmit: (submission) => print(submission.values),
+///   onSuccess: (submission) => 'Saved ${submission.formName}',
 ///   fieldSets: const [
 ///     FieldSet(
 ///       name: 'Signup',
@@ -140,7 +143,7 @@ class RotatingFormChange {
 /// RotatingForm(
 ///   structureTheme: RotatingFormStructureTheme.minimal,
 ///   width: RotatingFormWidth.wide,
-///   onSubmit: (submission) {},
+///   onSuccess: (submission) => null,
 ///   fieldSets: const [
 ///     FieldSet(
 ///       name: 'Signup',
@@ -170,7 +173,12 @@ class RotatingForm extends StatefulComponent {
     @Deprecated('Use fieldSets')
     // ignore: deprecated_member_use
     List<RotatingFormEntry>? entries,
-    required this.onSubmit,
+    required this.onSuccess,
+    this.validate,
+    this.feedbackValidator,
+    this.onCancel,
+    this.validatingMessage = defaultValidatingMessage,
+    this.processingMessage = defaultProcessingMessage,
     this.submitLabel = 'Submit',
     this.controller,
     this.initialIndex = 0,
@@ -200,9 +208,37 @@ class RotatingForm extends StatefulComponent {
   @Deprecated('Use fieldSets instead')
   List<FieldSet> get entries => fieldSets;
 
-  /// Called with a [RotatingFormSubmission] when Submit is activated in
-  /// the active form.
-  final void Function(RotatingFormSubmission submission) onSubmit;
+  /// Optional application-owned validation of the fixed
+  /// [RotatingFormSubmission] for the active field set. Configured once on
+  /// the rotating form; field sets have no per-set overrides.
+  ///
+  /// Returns a [ValidationResult] verdict. When omitted every submission is
+  /// accepted. Exceptions are reported as operational failures without
+  /// retryable work.
+  final SubmissionValidator<RotatingFormSubmission>? validate;
+
+  /// Application-owned work invoked with the same fixed submission after
+  /// validation succeeds. May be synchronous or asynchronous and may
+  /// return an optional success message; blank messages produce no success
+  /// chrome. Exceptions are operational failures offering Retry while the
+  /// answers remain unchanged.
+  final SubmissionSuccessHandler<RotatingFormSubmission> onSuccess;
+
+  /// Optional validator used only for reactive correction feedback after a
+  /// submit-initiated validation failure. Falls back to [validate]. It never
+  /// invokes [onSuccess].
+  final SubmissionValidator<RotatingFormSubmission>? feedbackValidator;
+
+  /// Optional hook invoked when the user cancels pending validation or
+  /// success work. Cancellation is offered only when provided; it logically
+  /// abandons the pending generation rather than stopping arbitrary futures.
+  final SubmissionCancelHandler? onCancel;
+
+  /// Status text shown while [validate] is pending.
+  final String validatingMessage;
+
+  /// Status text shown while [onSuccess] is pending.
+  final String processingMessage;
 
   /// The default visible label of the submit action.
   final String submitLabel;
@@ -230,7 +266,9 @@ class RotatingForm extends StatefulComponent {
   /// Whether the name actions can commit a switch to another field set.
   ///
   /// When `false`, the names remain visible but cannot commit a switch via
-  /// keyboard, mouse, or traversal activation.
+  /// keyboard, mouse, or traversal activation. Rotation is additionally
+  /// locked automatically while submission validation or success
+  /// processing is pending.
   final bool rotationEnabled;
 
   /// Rotating-level body layout default and Submit alignment.
@@ -260,6 +298,15 @@ class _RotatingFormState extends State<RotatingForm> {
       component.controller ?? FormController();
   late final FormOverflowScrollCoordinator _overflowCoordinator =
       FormOverflowScrollCoordinator();
+  late final SubmissionPipeline<RotatingFormSubmission> _pipeline =
+      SubmissionPipeline<RotatingFormSubmission>(
+        formController: _controller,
+        capture: _captureSubmission,
+        readCurrent: _readCurrentSubmission,
+        describeContext: (submission) => submission.formName,
+        onSuccess: component.onSuccess,
+      );
+  var _pipelineBusy = false;
 
   late int _activeIndex;
   late final List<String> _names;
@@ -280,6 +327,8 @@ class _RotatingFormState extends State<RotatingForm> {
     _controller.setActiveFieldSet(_activeIndex, _names[_activeIndex]);
     _lastRegistrationVersion = _controller.registrationVersion;
     _controller.addListener(_handleControllerChange);
+    _configurePipeline(_pipeline);
+    _pipeline.addListener(_handlePipelineChange);
   }
 
   @override
@@ -288,10 +337,13 @@ class _RotatingFormState extends State<RotatingForm> {
     if (!_sameFieldSets(oldComponent.fieldSets, component.fieldSets)) {
       throw StateError('RotatingForm field sets are fixed after mount');
     }
+    _configurePipeline(_pipeline);
   }
 
   @override
   void dispose() {
+    _pipeline.removeListener(_handlePipelineChange);
+    _pipeline.dispose();
     _controller.removeListener(_handleControllerChange);
     _overflowCoordinator.dispose();
     super.dispose();
@@ -363,8 +415,42 @@ class _RotatingFormState extends State<RotatingForm> {
     }
   }
 
+  bool get _rotationEnabled => component.rotationEnabled && !_pipelineBusy;
+
+  void _handlePipelineChange() {
+    final busy = _pipeline.isBusy;
+    if (busy != _pipelineBusy && mounted) {
+      setState(() => _pipelineBusy = busy);
+    }
+  }
+
+  RotatingFormSubmission _captureSubmission() => RotatingFormSubmission(
+    formName: _names[_activeIndex],
+    formIndex: _activeIndex,
+    values: _controller.snapshot(),
+  );
+
+  RotatingFormSubmission? _readCurrentSubmission(
+    RotatingFormSubmission active,
+  ) {
+    if (active.formIndex != _activeIndex) {
+      return null;
+    }
+    return _captureSubmission();
+  }
+
+  void _configurePipeline(SubmissionPipeline<RotatingFormSubmission> pipeline) {
+    pipeline
+      ..validate = component.validate
+      ..feedbackValidator = component.feedbackValidator
+      ..onSuccess = component.onSuccess
+      ..onCancel = component.onCancel
+      ..validatingMessage = component.validatingMessage
+      ..processingMessage = component.processingMessage;
+  }
+
   void _commitSwitch(int target) {
-    if (!component.rotationEnabled) {
+    if (!_rotationEnabled) {
       return;
     }
     if (target == _activeIndex ||
@@ -377,6 +463,7 @@ class _RotatingFormState extends State<RotatingForm> {
       activeIndex: target,
       activeName: _names[target],
     );
+    _pipeline.reset();
     _controller.setActiveFieldSet(target, _names[target]);
     _overflowCoordinator.resetScroll();
     setState(() {
@@ -397,21 +484,13 @@ class _RotatingFormState extends State<RotatingForm> {
   }
 
   bool _navigateStructural(int delta) {
-    if (component.rotationEnabled) {
+    if (_rotationEnabled) {
       _rotate(delta);
     }
     return true;
   }
 
-  void _submit() {
-    component.onSubmit(
-      RotatingFormSubmission(
-        formName: _names[_activeIndex],
-        formIndex: _activeIndex,
-        values: _controller.snapshot(),
-      ),
-    );
-  }
+  void _submit() => _pipeline.submit();
 
   /// Moves focus to the first field of the mounted form during the
   /// registration cascade, before the fields' first build, so the focus
@@ -442,6 +521,13 @@ class _RotatingFormState extends State<RotatingForm> {
 
   @override
   Component build(BuildContext context) {
+    return SubmissionPipelineScope(
+      pipeline: _pipeline,
+      child: _buildForm(context),
+    );
+  }
+
+  Component _buildForm(BuildContext context) {
     return FormSubmitScope(
       submit: _submit,
       child: FormScope(
@@ -539,7 +625,7 @@ class _RotatingFormState extends State<RotatingForm> {
       activeIndex: _activeIndex,
       surface: surface,
       onAccentBand: onAccentBand,
-      enabled: component.rotationEnabled,
+      enabled: _rotationEnabled,
       onCommit: _commitSwitch,
     );
   }
@@ -567,6 +653,7 @@ class _RotatingFormState extends State<RotatingForm> {
     Component body = FormBodyLayout(
       layout: layout,
       children: fieldSet.children,
+      feedback: const SubmissionPipelineFeedback(),
       trailing: fieldSet.ownsSubmitAction
           ? null
           : _submitAction(fieldSet, layout),
@@ -1037,12 +1124,18 @@ class _NameActionState extends State<_NameAction> {
     _token = null;
   }
 
+  bool? _renderedFocus;
+
   void _handleControllerChange() {
     if (!mounted || !_elementActive) {
       return;
     }
-    setState(() {});
-    if (_isFocused) {
+    final focused = _isFocused;
+    if (focused != _renderedFocus) {
+      _renderedFocus = focused;
+      setState(() {});
+    }
+    if (focused) {
       component.onFocused(() => mounted && _elementActive && _isFocused);
     }
   }

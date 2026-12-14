@@ -28,7 +28,10 @@ void main() {
       Map<String, Object?>? submitted;
       await tester.pumpComponent(
         SingleForm(
-          onSubmit: (values) => submitted = values,
+          onSuccess: (values) {
+            submitted = values;
+            return null;
+          },
           children: const [
             TestTextField(label: 'name'),
             TestCounterField(label: 'age', initialValue: 18),
@@ -55,7 +58,10 @@ void main() {
       Map<String, Object?>? submitted;
       await tester.pumpComponent(
         SingleForm(
-          onSubmit: (values) => submitted = values,
+          onSuccess: (values) {
+            submitted = values;
+            return null;
+          },
           children: const [TestTextField(label: 'name')],
         ),
       );
@@ -85,7 +91,10 @@ void main() {
       Map<String, Object?>? submitted;
       await tester.pumpComponent(
         SingleForm(
-          onSubmit: (values) => submitted = values,
+          onSuccess: (values) {
+            submitted = values;
+            return null;
+          },
           children: const [TestTextField(label: 'name')],
         ),
       );
@@ -103,7 +112,7 @@ void main() {
       try {
         await tester.pumpComponent(
           SingleForm(
-            onSubmit: (_) {},
+            onSuccess: (_) => null,
             children: const [
               TestTextField(label: 'name'),
               TestTextField(label: 'name'),
@@ -122,7 +131,7 @@ void main() {
     await testNocterm('traversal', (tester) async {
       await tester.pumpComponent(
         SingleForm(
-          onSubmit: (_) {},
+          onSuccess: (_) => null,
           children: const [
             TestTextField(label: 'first'),
             TestTextField(label: 'second'),

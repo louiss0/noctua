@@ -47,7 +47,7 @@ Noctua's forms emit answers; they do not decide whether those answers are good. 
 
 A blank string, malformed email address, impossible date, missing selection, or unusable file path may be invalid in one application and meaningful intermediate input in another. The field preserves what the user actually did. The form faithfully aggregates it. Validation interprets the result afterward, in the application that understands the domain.
 
-`SubmissionWorkflow` exists at that boundary. It connects a submitted snapshot to application-owned validation and operations without moving validation into the form machinery.
+Each form owns a submission pipeline at that boundary. It captures the fixed submission, asks the application's `validate` callback for a verdict, and hands the same submission to the application's `onSuccess` callback. The form coordinates progress, feedback, retry, and cancellation; the rules and side effects stay in the application.
 
 ## Choosing the form
 

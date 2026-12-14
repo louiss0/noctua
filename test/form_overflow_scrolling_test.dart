@@ -16,7 +16,7 @@ void main() {
     ) async {
       await tester.pumpComponent(
         SingleForm(
-          onSubmit: (_) {},
+          onSuccess: (_) => null,
           children: const [
             TestTextField(label: 'first'),
             TestTextField(label: 'second'),
@@ -44,7 +44,7 @@ void main() {
       ) async {
         await tester.pumpComponent(
           RotatingForm(
-            onSubmit: (_) {},
+            onSuccess: (_) => null,
             fieldSets: const [
               FieldSet(
                 name: 'Account',
@@ -82,7 +82,7 @@ void main() {
       ) async {
         await tester.pumpComponent(
           SingleForm(
-            onSubmit: (_) {},
+            onSuccess: (_) => null,
             children: const [
               TestTextField(label: 'first'),
               TestTextField(label: 'second'),
@@ -125,7 +125,7 @@ void main() {
       ) async {
         await tester.pumpComponent(
           SingleForm(
-            onSubmit: (_) {},
+            onSuccess: (_) => null,
             children: const [
               TestTextField(label: 'first'),
               TestTextField(label: 'second'),
@@ -159,7 +159,7 @@ void main() {
     ) async {
       await tester.pumpComponent(
         SingleForm(
-          onSubmit: (_) {},
+          onSuccess: (_) => null,
           children: const [
             TestTextField(label: 'first'),
             TestTextField(label: 'second'),
@@ -195,7 +195,7 @@ void main() {
         const _ResizableHost(
           initialHeight: 10,
           child: SingleForm(
-            onSubmit: _noopSubmit,
+            onSuccess: _noopSubmit,
             children: [
               TestTextField(label: 'first'),
               TestTextField(label: 'second'),
@@ -224,7 +224,7 @@ void main() {
       ) async {
         await tester.pumpComponent(
           RotatingForm(
-            onSubmit: (_) {},
+            onSuccess: (_) => null,
             fieldSets: [
               FieldSet(name: 'Alpha', children: _overflowFields('a')),
               FieldSet(name: 'Beta', children: _overflowFields('b')),
@@ -255,7 +255,7 @@ void main() {
       ) async {
         await tester.pumpComponent(
           RotatingForm(
-            onSubmit: (_) {},
+            onSuccess: (_) => null,
             fieldSets: [
               FieldSet(
                 name: 'Custom',
@@ -292,7 +292,7 @@ void main() {
             await tester.pumpComponent(
               RotatingForm(
                 structureTheme: theme,
-                onSubmit: (_) {},
+                onSuccess: (_) => null,
                 fieldSets: [
                   FieldSet(name: 'Alpha', children: _overflowFields('field')),
                 ],
@@ -321,7 +321,7 @@ void main() {
     ) async {
       await tester.pumpComponent(
         RotatingForm(
-          onSubmit: (_) {},
+          onSuccess: (_) => null,
           fieldSets: [
             FieldSet(name: 'Plain', children: _overflowFields('plain')),
             FieldSet(
@@ -365,7 +365,7 @@ void main() {
         const SingleForm(
           width: SingleFormWidth.compact,
           layout: FormLayout(verticalAlignment: MainAxisAlignment.center),
-          onSubmit: _noopSubmit,
+          onSuccess: _noopSubmit,
           children: [
             TestTextField(label: 'first'),
             TestTextField(label: 'second'),
@@ -393,7 +393,7 @@ void main() {
             await tester.pumpComponent(
               SingleForm(
                 structureTheme: theme,
-                onSubmit: (_) {},
+                onSuccess: (_) => null,
                 children: _overflowFields('field'),
               ),
             );
@@ -430,7 +430,7 @@ void main() {
         await tester.pumpComponent(
           SingleForm(
             structureTheme: SingleFormStructureTheme.cardShell,
-            onSubmit: (_) {},
+            onSuccess: (_) => null,
             children: _overflowFields('contrast'),
           ),
         );
@@ -460,7 +460,7 @@ void main() {
         AsciiThemeScope(
           profile: AsciiThemePresets.classicPlus,
           child: SingleForm(
-            onSubmit: (_) {},
+            onSuccess: (_) => null,
             children: _overflowFields('ascii'),
           ),
         ),
@@ -481,7 +481,7 @@ void main() {
         tester,
       ) async {
         await tester.pumpComponent(
-          SingleForm(onSubmit: (_) {}, children: _overflowFields('key')),
+          SingleForm(onSuccess: (_) => null, children: _overflowFields('key')),
         );
 
         await tester.sendKey(LogicalKey.pageDown);
@@ -503,7 +503,7 @@ void main() {
       ) async {
         await tester.pumpComponent(
           SingleForm(
-            onSubmit: (_) {},
+            onSuccess: (_) => null,
             children: [
               const _DynamicHeightNote(),
               ..._overflowFields('dynamic'),
@@ -530,7 +530,7 @@ void main() {
     ) async {
       await tester.pumpComponent(
         const SingleForm(
-          onSubmit: _noopSubmit,
+          onSuccess: _noopSubmit,
           children: [
             _DynamicHeightNote(initialRows: 8),
             Text('tail one'),
@@ -561,7 +561,10 @@ void main() {
         tester,
       ) async {
         await tester.pumpComponent(
-          SingleForm(onSubmit: (_) {}, children: _overflowFields('short')),
+          SingleForm(
+            onSuccess: (_) => null,
+            children: _overflowFields('short'),
+          ),
         );
 
         expect(tester.terminalState.containsText('> short-1'), isTrue);
@@ -580,7 +583,7 @@ void main() {
       ) async {
         await tester.pumpComponent(
           const SingleForm(
-            onSubmit: _noopSubmit,
+            onSuccess: _noopSubmit,
             children: [
               _NestedOverflowingColumn(),
               TestTextField(label: 'fits'),
@@ -615,7 +618,7 @@ void main() {
       ) async {
         await tester.pumpComponent(
           SingleForm(
-            onSubmit: (_) {},
+            onSuccess: (_) => null,
             children: [..._overflowFields('flex'), const Spacer()],
           ),
         );
@@ -647,7 +650,7 @@ void main() {
         (tester) async {
           await tester.pumpComponent(
             SingleForm(
-              onSubmit: (_) {},
+              onSuccess: (_) => null,
               children: [
                 ..._overflowFields('expanded'),
                 Expanded(child: const SizedBox()),
@@ -679,7 +682,7 @@ void main() {
       (tester) async {
         await tester.pumpComponent(
           PaginatedForm(
-            onSubmit: (_) {},
+            onSuccess: (_) => null,
             fieldSets: [
               FieldSet(name: 'Page', children: _overflowFields('page')),
             ],
@@ -700,7 +703,10 @@ void main() {
     ) async {
       await tester.pumpComponent(
         RotatingForm(
-          onSubmit: (_) => submitted = true,
+          onSuccess: (_) {
+            submitted = true;
+            return null;
+          },
           fieldSets: [FieldSet(name: 'Tap', children: _overflowFields('tap'))],
         ),
       );
@@ -724,7 +730,10 @@ void main() {
       (tester) async {
         await tester.pumpComponent(
           SingleForm(
-            onSubmit: (values) => submitted = values,
+            onSuccess: (values) {
+              submitted = values;
+              return null;
+            },
             children: _overflowFields('submit'),
           ),
         );
@@ -790,7 +799,7 @@ List<TestTextField> _overflowFields(String prefix) {
   return [for (var i = 1; i <= 5; i++) TestTextField(label: '$prefix-$i')];
 }
 
-void _noopSubmit(Map<String, Object?> values) {}
+String? _noopSubmit(Map<String, Object?> values) => null;
 
 class _ResizableHost extends StatefulComponent {
   const _ResizableHost({required this.initialHeight, required this.child});

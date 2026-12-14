@@ -6,6 +6,8 @@ import '../core/form_action.dart';
 import '../core/form_controller.dart';
 import '../core/form_interaction.dart';
 import '../core/form_scope.dart';
+import '../pipeline/submission_feedback.dart';
+import '../pipeline/submission_pipeline.dart';
 
 /// Formats a review value. Return null to fall through to the next
 /// formatter and ultimately the shared display fallback.
@@ -87,6 +89,7 @@ class FormReview extends StatefulComponent {
     this.fieldSetEditing = false,
     this.editLabel = 'Edit',
     this.submitLabel,
+    this.showsSubmissionStatus = false,
   }) : _maskedValue = maskedValue, // ignore: prefer_initializing_formals
        fixedValues = null;
 
@@ -139,6 +142,18 @@ class FormReview extends StatefulComponent {
   /// shell's own submit on the review set.
   final String? submitLabel;
 
+  /// Whether this live review hosts the enclosing form's submission
+  /// pipeline feedback: busy status, cancellation, validation summary and
+  /// focus actions, operational errors and retry, and success messages.
+  ///
+  /// Feedback renders after the answer groups and immediately before the
+  /// review-hosted submit action when [submitLabel] is set. At most one live
+  /// review per form may opt in; a second mounted opt-in is a configuration
+  /// error. Without an opted-in review, feedback appears near the
+  /// shell-provided Submit action. Hosts remain responsible for placing the
+  /// review where it is visible. Fixed reviews never host feedback.
+  final bool showsSubmissionStatus;
+
   const FormReview._({
     super.key,
     required this.fixedValues,
@@ -155,7 +170,8 @@ class FormReview extends StatefulComponent {
        controller = null,
        fieldSetEditing = false,
        editLabel = 'Edit',
-       submitLabel = null;
+       submitLabel = null,
+       showsSubmissionStatus = false;
 
   /// An explicitly supplied controller. When null, the nearest [FormScope]
   /// is used for live reviews.
@@ -208,22 +224,78 @@ class FormReview extends StatefulComponent {
 class _FormReviewState extends State<FormReview> {
   FormController? _controller;
   var _elementActive = true;
+  SubmissionPipelineView? _pipeline;
+  Object? _submissionSurface;
+
+  bool get _hostsSubmissionStatus =>
+      component.showsSubmissionStatus && component.fixedValues == null;
 
   @override
   void activate() {
     super.activate();
     _elementActive = true;
+    _registerSubmissionSurface();
   }
 
   @override
   void deactivate() {
     _elementActive = false;
+    _unregisterSubmissionSurface();
     super.deactivate();
+  }
+
+  void _registerSubmissionSurface() {
+    final pipeline = _pipeline;
+    if (!_hostsSubmissionStatus ||
+        pipeline == null ||
+        _submissionSurface != null) {
+      return;
+    }
+    try {
+      _submissionSurface = pipeline.registerReviewSurface();
+    } on StateError catch (error, stack) {
+      NoctermError.reportError(
+        NoctermErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'noctua',
+          context: 'while registering FormReview.showsSubmissionStatus',
+        ),
+      );
+    }
+  }
+
+  void _unregisterSubmissionSurface() {
+    final token = _submissionSurface;
+    if (token != null) {
+      _pipeline?.unregisterReviewSurface(token);
+      _submissionSurface = null;
+    }
+  }
+
+  void _syncSubmissionSurface() {
+    final pipeline = _hostsSubmissionStatus
+        ? SubmissionPipelineScope.maybeOf(context)
+        : null;
+    if (!identical(pipeline, _pipeline) || pipeline == null) {
+      _unregisterSubmissionSurface();
+      _pipeline = pipeline;
+    }
+    _registerSubmissionSurface();
+  }
+
+  @override
+  void didUpdateComponent(covariant FormReview oldComponent) {
+    super.didUpdateComponent(oldComponent);
+    if (oldComponent.showsSubmissionStatus != component.showsSubmissionStatus) {
+      _syncSubmissionSurface();
+    }
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _syncSubmissionSurface();
     if (component.fixedValues != null) {
       return;
     }
@@ -238,14 +310,28 @@ class _FormReviewState extends State<FormReview> {
 
   @override
   void dispose() {
+    _unregisterSubmissionSurface();
     _controller?.removeListener(_handleChanged);
     super.dispose();
   }
 
   void _handleChanged() {
-    if (mounted && _elementActive) {
-      setState(() {});
+    if (!mounted || !_elementActive) {
+      return;
     }
+    // Registrations made while descendants build (for example pipeline
+    // feedback focus actions) must not dirty this already-built review
+    // within the same build pass.
+    final scheduler = SchedulerBinding.instance;
+    if (scheduler.schedulerPhase == SchedulerPhase.persistentCallbacks) {
+      scheduler.addPostFrameCallback((_) {
+        if (mounted && _elementActive) {
+          setState(() {});
+        }
+      });
+      return;
+    }
+    setState(() {});
   }
 
   String _emptyVariant(String kind) {
@@ -482,10 +568,17 @@ class _FormReviewState extends State<FormReview> {
             children: children,
           ),
         ),
+        ?_submissionFeedback,
         _signatureLine(context),
       ],
     );
   }
+
+  Component? get _submissionFeedback => _hostsSubmissionStatus
+      ? const SubmissionPipelineFeedback(
+          placement: SubmissionFeedbackPlacement.review,
+        )
+      : null;
 
   @override
   Component build(BuildContext context) {
@@ -546,6 +639,7 @@ class _FormReviewState extends State<FormReview> {
               ),
             ),
           ..._editableGroups(context, rows, liveController),
+          ?_submissionFeedback,
           if (component.submitLabel case final label?)
             FormSubmitAction(label: label),
         ],
@@ -584,6 +678,7 @@ class _FormReviewState extends State<FormReview> {
             group.key,
             group.value,
           ),
+        ?_submissionFeedback,
         if (component.submitLabel case final label?)
           FormSubmitAction(label: label),
       ],

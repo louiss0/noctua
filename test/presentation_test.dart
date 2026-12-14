@@ -41,7 +41,10 @@ void main() {
       Map<String, Object?>? submitted;
       await tester.pumpComponent(
         SingleForm(
-          onSubmit: (values) => submitted = values,
+          onSuccess: (values) {
+            submitted = values;
+            return null;
+          },
           children: const [
             FormNote('Answers are only used to reply to you.'),
             TestTextField(label: 'name'),

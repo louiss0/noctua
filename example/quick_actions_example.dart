@@ -25,7 +25,7 @@ class _Example extends StatelessComponent {
           'Quick actions: ${submission.formName} submitted',
       valuesFor: (submission) => submission.values,
       builder: (submit) => RotatingForm(
-        onSubmit: submit,
+        onSuccess: submit,
         fieldSets: const [
           FieldSet(
             name: 'New ticket',

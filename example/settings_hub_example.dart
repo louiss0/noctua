@@ -26,7 +26,7 @@ class _Example extends StatelessComponent {
           'Settings hub: ${submission.formName} submitted',
       valuesFor: (submission) => submission.values,
       builder: (submit) => RotatingForm(
-        onSubmit: submit,
+        onSuccess: submit,
         structureTheme: RotatingFormStructureTheme.cardShell,
         submitLabel: 'Save',
         fieldSets: const [
