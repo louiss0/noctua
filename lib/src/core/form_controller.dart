@@ -133,6 +133,7 @@ class FormController implements Listenable {
     String? Function()? description,
     List<FormKeyHelp> Function()? keyHelp,
     String? Function(Object? value)? valueFormatter,
+    bool Function()? capturesInput,
   }) {
     if (_participants.values.any((p) => p.label == label)) {
       throw ArgumentError.value(
@@ -151,6 +152,7 @@ class FormController implements Listenable {
         description: description,
         keyHelp: keyHelp,
         valueFormatter: valueFormatter,
+        capturesInput: capturesInput,
       ),
     );
   }
@@ -278,6 +280,14 @@ class FormController implements Listenable {
     }
     activate();
     return true;
+  }
+
+  /// Whether the currently focused participant is in a modal input state.
+  ///
+  /// Field components use this for temporary pickers or editors whose keys
+  /// must remain inside the field rather than activating form-level modes.
+  bool get focusedParticipantCapturesInput {
+    return _participants[_focusedToken]?.capturesInput?.call() ?? false;
   }
 
   /// Moves focus through the active participants in registration order,
@@ -422,6 +432,7 @@ class _Participant {
     this.description,
     this.keyHelp,
     this.valueFormatter,
+    this.capturesInput,
     this.activate,
   });
 
@@ -434,5 +445,6 @@ class _Participant {
   final String? Function()? description;
   final List<FormKeyHelp> Function()? keyHelp;
   final String? Function(Object? value)? valueFormatter;
+  final bool Function()? capturesInput;
   final void Function()? activate;
 }

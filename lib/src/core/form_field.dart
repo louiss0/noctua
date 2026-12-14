@@ -85,6 +85,13 @@ abstract class FormFieldState<T extends StatefulFormField> extends State<T> {
   /// Control-specific key help shown in generated help.
   List<FormKeyHelp> get keyHelp => const <FormKeyHelp>[];
 
+  /// Whether this field currently owns a temporary modal input surface.
+  ///
+  /// When true, form-level navigation chords do not intercept keys before
+  /// the focused field. Ordinary traversal resumes as soon as the surface
+  /// closes and this returns false.
+  bool get capturesInput => false;
+
   /// Optional field-specific display formatter used by review surfaces.
   ///
   /// Return null to use the shared fallback formatter. Formatting is
@@ -195,6 +202,7 @@ abstract class FormFieldState<T extends StatefulFormField> extends State<T> {
         description: () => description,
         keyHelp: () => keyHelp,
         valueFormatter: formatValue,
+        capturesInput: () => capturesInput,
       );
       _primeAnswerBaseline();
       controller.addListener(_handleControllerChange);

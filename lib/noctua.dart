@@ -48,6 +48,7 @@ export 'src/forms/paginated_form.dart';
 export 'src/forms/rotating_form.dart';
 export 'src/fields/text_fields.dart';
 export 'src/fields/choice_fields.dart';
+export 'src/fields/filter_choice_fields.dart';
 export 'src/fields/boolean_fields.dart';
 export 'src/fields/numeric_fields.dart';
 export 'src/fields/date_time_fields.dart';

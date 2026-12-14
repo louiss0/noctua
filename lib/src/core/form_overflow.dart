@@ -64,6 +64,27 @@ class FormOverflowScrollCoordinator {
   /// Whether the currently mounted body is in its overflowing arrangement.
   bool get isOverflowing => _viewport?.overflowing ?? false;
 
+  /// Absolute top row of the mounted body viewport in root coordinates.
+  double? get viewportTop {
+    final viewport = _viewport;
+    if (viewport == null || !viewport.hasSize) {
+      return null;
+    }
+    var top = 0.0;
+    RenderObject? current = viewport;
+    while (current != null) {
+      final parentData = current.parentData;
+      if (parentData is BoxParentData) {
+        top += parentData.offset.dy;
+      }
+      current = current.parent;
+    }
+    return top;
+  }
+
+  /// Visible height of the scrollable body, excluding pinned shell actions.
+  double? get viewportBodyExtent => _viewport?._bodyViewportHeight;
+
   void _attachViewport(RenderFormOverflowBody viewport) {
     _viewport = viewport;
   }

@@ -248,7 +248,8 @@ class _FormInteractionShellState extends State<FormInteractionShell> {
     }
 
     if (!_navigationMode) {
-      if (_matches(component.navigationChord, event)) {
+      if (!component.controller.focusedParticipantCapturesInput &&
+          _matches(component.navigationChord, event)) {
         _enterNavigationMode();
         return true;
       }
