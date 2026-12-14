@@ -358,12 +358,7 @@ class _RegistrationFormExampleState extends State<RegistrationFormExample> {
                 ),
                 FieldSet(
                   name: 'Review & Confirmation',
-                  children: [
-                    FormReview(
-                      controller: _controller,
-                      showsSubmissionStatus: true,
-                    ),
-                  ],
+                  children: [FormReview(controller: _controller)],
                 ),
               ],
             ),
