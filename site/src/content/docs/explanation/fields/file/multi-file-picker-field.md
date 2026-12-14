@@ -30,7 +30,7 @@ A minimal usage starts browsing at the current directory:
 
 ```dart
 SingleForm(
-  onSubmit: (values) {},
+  onSuccess: (values) => null,
   children: const [
     MultiFilePickerField(label: 'input files'),
   ],

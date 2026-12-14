@@ -55,15 +55,20 @@ Submit is an explicit user action.
 
 When Submit is activated, the form:
 
-1. materializes one fixed label-keyed map at that moment;
-2. emits that map to the consuming application through the form's submit callback;
-3. leaves validation, parsing decisions, error reporting, side effects, and closing behavior to the consuming application.
+1. captures one fixed submission at that moment through its internal submission pipeline;
+2. passes that submission to the consuming application's optional `validate` callback, which returns a non-generic `ValidationSuccess` or `ValidationFailure` verdict;
+3. on success, passes the same submission object to the required `onSuccess` callback, which performs the application's side effect and may return a success message;
+4. renders progress, validation issues, operational errors, retry, optional cancellation, and success feedback inside the form.
+
+Validation rules, side effects, and closing behavior stay with the consuming application. Each form instance owns exactly one pipeline; it is not a public controller. Answers remain editable while validation or processing is pending, and duplicate Submit activations are ignored while busy. A validation failure keeps the form in editing mode and enables reactive correction feedback (`feedbackValidator`, falling back to `validate`) that never calls `onSuccess`. An exception from `validate` is an operational error without retry. An exception from `onSuccess` offers Retry with the same fixed submission until answers change. Supplying `onCancel` shows a Cancel action that logically invalidates in-flight work; arbitrary futures are not force-stopped, and generation checks discard stale completions. `validatingMessage` and `processingMessage` default to `Validating submission...` and `Processing submission...`. A null or blank success message produces no success chrome.
+
+A live `FormReview` may set `showsSubmissionStatus` to host the feedback after its answer groups and before a review-hosted Submit action; at most one live review per form may opt in, and fixed reviews never host feedback. Otherwise the feedback appears near the shell-provided Submit action.
 
 Later edits do not mutate the emitted map. Collection values contributed by components should be immutable or defensively copied when the component type allows mutation.
 
-The form does not validate before emitting. It does not block submission because a value looks missing, malformed, or incomplete. Validity is the consuming application's decision.
+The form contains no validation rules. It does not block submission because a value looks missing, malformed, or incomplete; validity is the verdict returned by the consuming application.
 
-The form does not automatically close or navigate after emission. The application decides what happens next.
+The form does not automatically close or navigate after success. The application decides what happens next.
 
 ## 5. Single form
 
@@ -162,4 +167,5 @@ The architecture is accepted when tests and a runnable example demonstrate that:
 - a rotating form resets the outgoing field set's state on a committed switch;
 - duplicate labels across rotating field sets do not conflict;
 - the rotating name strip navigates by keyboard and mouse;
-- the form emits without performing validation.
+- the form contains no validation rules and passes the same fixed submission to `validate` and `onSuccess`;
+- paginated forms validate only on final Submit, and rotating forms lock rotation while the pipeline is busy.

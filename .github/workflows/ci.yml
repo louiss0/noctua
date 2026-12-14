@@ -62,7 +62,7 @@ jobs:
       - name: Resolve latest published noctua version
         id: latest
         run: |
-          VERSION=$(curl -s https://pub.dev/api/packages/noctua | jq -r '.latest.version // empty')
+          VERSION=$(curl -sf https://pub.dev/api/packages/noctua | jq -r '.latest.version // empty' 2>/dev/null || true)
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
       # Skips until noctua has a published release to compare against.

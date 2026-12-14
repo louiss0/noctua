@@ -30,7 +30,7 @@ A minimal usage starts blank with hour and minute segments:
 
 ```dart
 SingleForm(
-  onSubmit: (values) {},
+  onSuccess: (values) => null,
   children: const [
     TimeField(label: 'backup time'),
   ],

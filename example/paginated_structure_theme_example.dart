@@ -37,7 +37,7 @@ NoctermApp buildPaginatedStructureThemeExample({
   PaginatedFormStructureTheme structureTheme =
       PaginatedFormStructureTheme.cardShell,
   TuiThemeData colorTheme = TuiThemeData.dark,
-  void Function(Map<String, Object?>)? onSubmit,
+  SubmissionSuccessHandler<Map<String, Object?>>? onSuccess,
 }) {
   return NoctermApp(
     title: 'Paginated structure theme example',
@@ -48,9 +48,10 @@ NoctermApp buildPaginatedStructureThemeExample({
       builder: (submit) => PaginatedForm(
         width: width,
         structureTheme: structureTheme,
-        onSubmit: (values) {
-          onSubmit?.call(values);
+        onSuccess: (values) {
+          onSuccess?.call(values);
           submit(values);
+          return null;
         },
         fieldSets: [
           FieldSet(

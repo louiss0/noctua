@@ -25,7 +25,7 @@ import 'ascii_theme_profile.dart';
 /// AsciiThemeScope(
 ///   profile: AsciiThemePresets.classicPlus,
 ///   child: SingleForm(
-///     onSubmit: handleSubmit,
+///     onSuccess: handleSubmit,
 ///     children: const [TextInput(label: 'name')],
 ///   ),
 /// )

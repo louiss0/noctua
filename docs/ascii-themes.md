@@ -19,8 +19,9 @@ await runApp(
     child: AsciiThemeScope(
       profile: AsciiThemePresets.classicPlus,
       child: SingleForm(
-        onSubmit: (values) {
+        onSuccess: (values) {
           // Handle the unchanged label-keyed submission map.
+          return null;
         },
         children: const [
           TextInput(label: 'name'),
@@ -32,7 +33,7 @@ await runApp(
 );
 ```
 
-No per-field theme parameters are required. Standalone field components, `SingleForm`, `PaginatedForm`, `RotatingForm`, `FormReview`, `ValidationSummary`, and `SubmissionWorkflow` all resolve the nearest inherited scope.
+No per-field theme parameters are required. Standalone field components, `SingleForm`, `PaginatedForm`, `RotatingForm`, `FormReview`, `ValidationSummary`, and form-owned submission feedback all resolve the nearest inherited scope.
 
 ## Independent layers
 
@@ -87,10 +88,10 @@ Strict ASCII does **not** rewrite user- or host-supplied content. The following 
 
 - field labels and field-set names;
 - option labels, option descriptions, confirmation words, and placeholder text supplied by the application;
-- descriptions, help text, validation messages, workflow messages, and review headings;
+- descriptions, help text, validation messages, submission messages, and review headings;
 - file paths, directory names, typed input, initial values, answers, and submission-map keys and values;
 - explicitly supplied masks or punctuation, such as a custom `PasswordInput.obscuringCharacter` or `FormReview.maskedValue`;
-- text emitted by host-supplied builders such as review row builders or workflow status builders.
+- text emitted by host-supplied builders such as review row builders, and messages returned by submission callbacks.
 
 For example, a label such as `naïve 雪`, an option such as `São Paulo`, and a path such as `/home/ada/文档` remain unchanged in ASCII mode. Consequently, a strict-ASCII form can still contain Unicode when the user or application supplied Unicode; Noctua does not transliterate, normalize, or scan away that text.
 
@@ -102,7 +103,7 @@ The nearest inherited scope wins. A nested scope affects only its descendants, s
 AsciiThemeScope(
   profile: AsciiThemePresets.classicPlus,
   child: PaginatedForm(
-    onSubmit: handleSubmit,
+    onSuccess: handleSubmit,
     fieldSets: [
       const FieldSet(
         name: 'Profile',
@@ -213,20 +214,20 @@ Statuses in this matrix mean:
 - **Limited**: the treatment appears only where an existing structural or workflow surface supports it honestly.
 - **Neutral**: the surface uses neutral ASCII fallback.
 
-| Shell treatment | `SingleForm` | `PaginatedForm` | `RotatingForm` | `FormReview` | `ValidationSummary` | `SubmissionWorkflow` |
+| Shell treatment | `SingleForm` | `PaginatedForm` | `RotatingForm` | `FormReview` | `ValidationSummary` | Submission feedback |
 |---|---|---|---|---|---|---|
 | Step Rail (`AsciiShellTreatment.stepRail`) | Neutral | **Strong**: paginated done/current/upcoming rail | Neutral: rotating switching is not linear progress | Neutral | Neutral | Neutral |
 | Breadcrumb Wizard (`AsciiShellTreatment.breadcrumbWizard`) | Neutral | **Strong**: paginated completed/current/upcoming crumbs | Neutral | Neutral | Neutral | Neutral |
 | Milestone Line (`AsciiShellTreatment.milestoneLine`) | Neutral | **Strong**: compact paginated stepper readout | Neutral | Neutral | Neutral | Neutral |
 | Mission Control (`AsciiShellTreatment.missionControl`) | Neutral | **Limited**: module heading and counters where the structural theme exposes those surfaces | **Limited**: module-style title on an existing modal title surface; no positional counter is implied | Neutral | Neutral | **Strong**: operational status, failure, cancellation, retry, and completion chrome |
-| Packet Tracker (`AsciiShellTreatment.packetTracker`) | Neutral | Neutral | Neutral | Neutral | Neutral | **Strong**: re-frames the real edit/validate/submit/done lifecycle in transfer vocabulary; it never invents hop or acknowledgement metadata that the host does not supply |
-| Pipeline Runner (`AsciiShellTreatment.pipelineRunner`) | Neutral | Neutral | Neutral | Neutral | Neutral | **Strong**: validation/working/success/error-retry lifecycle chrome using existing workflow phases |
+| Packet Tracker (`AsciiShellTreatment.packetTracker`) | Neutral | Neutral | Neutral | Neutral | Neutral | **Strong**: re-frames the real edit/validate/process/done lifecycle in transfer vocabulary; it never invents hop or acknowledgement metadata that the host does not supply |
+| Pipeline Runner (`AsciiShellTreatment.pipelineRunner`) | Neutral | Neutral | Neutral | Neutral | Neutral | **Strong**: validation/processing/success/error-retry lifecycle chrome using the form's real submission-pipeline phases |
 | Kanban Console (`AsciiShellTreatment.kanbanConsole`) | Neutral | **Limited**: honest done/current/upcoming stage readouts for linear pagination | Neutral: rotating navigation is destructive and must not imply retained card state | Neutral | Neutral | Neutral |
 | Review Spine (`AsciiShellTreatment.reviewSpine`) | Neutral shell | Neutral shell | Neutral shell | **Strong**: ledger rows, grouping, edit affordances, sensitive masks, decorative signature chrome, and optional submit placement | Neutral | Neutral |
 | Triage Console (`AsciiShellTreatment.triageConsole`) | Neutral shell | Neutral shell | Neutral shell | Neutral | **Strong**: issue-count frame, issue markers, and focus-invalid-field chrome | **Strong** for validation feedback surfaces; lifecycle progress itself remains neutral unless another workflow surface honestly supports it |
 | Night Owl (`AsciiShellTreatment.nightOwl`) | **Limited**: brands an existing title/header surface | **Limited**: brands an existing field-set/header/modal title surface | **Limited**: brands an existing modal title surface | Neutral | Neutral | Neutral |
 
-Night Owl never creates a new required title surface merely to display branding. Step Rail, Breadcrumb Wizard, Milestone Line, and Kanban Console are meaningful only where paginated done/current/upcoming semantics exist. Review Spine's signature line is decorative chrome, never a field, answer, or submitted value. Host-supplied `FormReview` row/group builders and `SubmissionWorkflow` status/success builders remain authoritative replacement seams.
+Night Owl never creates a new required title surface merely to display branding. Step Rail, Breadcrumb Wizard, Milestone Line, and Kanban Console are meaningful only where paginated done/current/upcoming semantics exist. Review Spine's signature line is decorative chrome, never a field, answer, or submitted value. Host-supplied `FormReview` row/group builders remain authoritative replacement seams; success text comes only from the message returned by `onSuccess`.
 
 ## Color and structural composition
 

@@ -4,9 +4,11 @@ import 'package:test/test.dart';
 
 import 'test_fields.dart';
 
-PaginatedForm buildForm(void Function(Map<String, Object?>) onSubmit) {
+PaginatedForm buildForm(
+  SubmissionSuccessHandler<Map<String, Object?>> onSuccess,
+) {
   return PaginatedForm(
-    onSubmit: onSubmit,
+    onSuccess: onSuccess,
     fieldSets: const [
       FieldSet(
         name: 'Identity',
@@ -32,7 +34,7 @@ void main() {
     'a paginated form retains field state moving backward and forward',
     () async {
       await testNocterm('state retention', (tester) async {
-        await tester.pumpComponent(buildForm((_) {}));
+        await tester.pumpComponent(buildForm((_) => null));
 
         await tester.enterText('Ada');
         // name -> age -> Next.
@@ -63,7 +65,7 @@ void main() {
 
   test('inactive field sets cannot receive focus', () async {
     await testNocterm('inactive focus', (tester) async {
-      await tester.pumpComponent(buildForm((_) {}));
+      await tester.pumpComponent(buildForm((_) => null));
 
       // Focus starts on the first field of field set one. Tab order on field set one
       // is name -> age -> Next; the email field on the inactive field set is
@@ -83,7 +85,7 @@ void main() {
 
   test('back is unavailable on the first field set', () async {
     await testNocterm('back availability', (tester) async {
-      await tester.pumpComponent(buildForm((_) {}));
+      await tester.pumpComponent(buildForm((_) => null));
       expect(tester.terminalState.containsText('< Back'), isFalse);
 
       // Move to field set two.
@@ -97,7 +99,12 @@ void main() {
   test('final field set submission includes values from every field set', () async {
     await testNocterm('full submission', (tester) async {
       Map<String, Object?>? submitted;
-      await tester.pumpComponent(buildForm((values) => submitted = values));
+      await tester.pumpComponent(
+        buildForm((values) {
+          submitted = values;
+          return null;
+        }),
+      );
 
       // Edit only field set one, then move forward and submit on field set two.
       await tester.enterText('Ada');
@@ -122,7 +129,10 @@ void main() {
       Map<String, Object?>? submitted;
       await tester.pumpComponent(
         PaginatedForm(
-          onSubmit: (values) => submitted = values,
+          onSuccess: (values) {
+            submitted = values;
+            return null;
+          },
           fieldSets: const [
             FieldSet(
               name: 'Only field set one',
@@ -155,7 +165,12 @@ void main() {
   test('field set changes do not emit or transform values', () async {
     await testNocterm('no emission on paging', (tester) async {
       var submissions = 0;
-      await tester.pumpComponent(buildForm((_) => submissions++));
+      await tester.pumpComponent(
+        buildForm((_) {
+          submissions++;
+          return null;
+        }),
+      );
 
       await tester.enterText('Ada');
       await tester.sendTab();
@@ -169,7 +184,12 @@ void main() {
   test('enter inside a field does not submit or change field sets', () async {
     await testNocterm('enter ownership', (tester) async {
       var submissions = 0;
-      await tester.pumpComponent(buildForm((_) => submissions++));
+      await tester.pumpComponent(
+        buildForm((_) {
+          submissions++;
+          return null;
+        }),
+      );
 
       // Focus is on the name field. The fixture does not consume Enter, so
       // it bubbles without activating anything: no field set change, no submit.
@@ -189,7 +209,7 @@ void main() {
       ) async {
         await tester.pumpComponent(
           PaginatedForm(
-            onSubmit: (_) {},
+            onSuccess: (_) => null,
             fieldSets: const [
               FieldSet(
                 name: 'Identity',

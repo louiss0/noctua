@@ -52,7 +52,7 @@ AsciiShellTreatment? asciiWorkflowShellTreatmentForName(String name) {
 NoctermApp buildAsciiWorkflowExample({
   AsciiShellTreatment shellTreatment = AsciiShellTreatment.stepRail,
   TuiThemeData colorTheme = TuiThemeData.dark,
-  void Function(Map<String, Object?>)? onSubmit,
+  SubmissionSuccessHandler<Map<String, Object?>>? onSuccess,
 }) {
   return NoctermApp(
     title: 'ASCII workflow shell example',
@@ -69,9 +69,10 @@ NoctermApp buildAsciiWorkflowExample({
           width: PaginatedFormWidth.full,
           structureTheme: PaginatedFormStructureTheme.minimal,
           submitLabel: 'Complete handoff',
-          onSubmit: (values) {
-            onSubmit?.call(values);
+          onSuccess: (values) {
+            onSuccess?.call(values);
             submit(values);
+            return null;
           },
           fieldSets: [
             FieldSet(

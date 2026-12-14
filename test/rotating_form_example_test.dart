@@ -48,15 +48,7 @@ void main() {
       );
 
       expect(app.theme, TuiThemeData.nord);
-      final workflow =
-          app.child!
-              as SubmissionWorkflow<
-                RotatingFormSubmission,
-                RotatingFormSubmission,
-                RotatingFormSubmission
-              >;
-      final form =
-          workflow.builder((_) {}, FormController(), false) as RotatingForm;
+      final form = app.child! as RotatingForm;
       expect(form.structureTheme, RotatingFormStructureTheme.modalFrame);
       expect(form.width, RotatingFormWidth.compact);
     });

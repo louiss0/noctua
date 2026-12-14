@@ -169,7 +169,7 @@ void main() {
           AsciiThemeScope(
             profile: AsciiThemePresets.calendarStrip,
             child: PaginatedForm(
-              onSubmit: (_) {},
+              onSuccess: (_) => null,
               fieldSets: const [
                 FieldSet(
                   name: 'When',

@@ -229,11 +229,20 @@ abstract class FormFieldState<T extends StatefulFormField> extends State<T> {
     );
   }
 
+  bool? _renderedFocus;
+
+  // Fields render only their own focus from the controller, so unrelated
+  // registrations (for example actions mounted deeper in the tree during a
+  // build) must not dirty them.
   void _handleControllerChange() {
     if (mounted && _elementActive) {
-      setState(() {});
+      final focused = isFocused;
+      if (focused != _renderedFocus) {
+        _renderedFocus = focused;
+        setState(() {});
+      }
       final token = _token;
-      if (token != null && isFocused) {
+      if (token != null && focused) {
         _overflowRegistration.reveal();
       }
     }

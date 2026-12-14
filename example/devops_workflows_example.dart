@@ -24,7 +24,7 @@ class _Example extends StatelessComponent {
       titleFor: (submission) => 'DevOps: ${submission.formName} submitted',
       valuesFor: (submission) => submission.values,
       builder: (submit) => RotatingForm(
-        onSubmit: submit,
+        onSuccess: submit,
         structureTheme: RotatingFormStructureTheme.inverseBands,
         fieldSets: [
           FieldSet(

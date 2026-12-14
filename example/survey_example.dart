@@ -26,7 +26,7 @@ class _Example extends StatelessComponent {
       valuesFor: (values) => values,
       builder: (submit) => PaginatedForm(
         structureTheme: PaginatedFormStructureTheme.summaryAside,
-        onSubmit: submit,
+        onSuccess: submit,
         fieldSets: [
           FieldSet(
             name: 'Satisfaction',

@@ -4,8 +4,6 @@ import 'package:nocterm/nocterm.dart';
 import 'package:noctua/noctua.dart';
 import 'package:zema/zema.dart';
 
-import 'submission_session.dart';
-
 const registrationLanguages = <String>[
   'english',
   'spanish',
@@ -245,142 +243,125 @@ class _RegistrationFormExampleState extends State<RegistrationFormExample> {
             style: TextStyle(color: theme.outline),
           ),
           Expanded(
-            child:
-                SubmissionWorkflow<
-                  Map<String, Object?>,
-                  Registration,
-                  Registration
-                >(
-                  formController: _controller,
-                  validate: (values) {
-                    final result = validateRegistrationSubmission(values);
-                    switch (result) {
-                      case ZemaSuccess<Registration>(value: final registration):
-                        return ValidationSuccess(registration);
-                      case ZemaFailure<Registration>(errors: final errors):
-                        component.onValidationFailure?.call(errors);
-                        return ValidationFailure([
-                          for (final error in errors)
-                            ValidationIssue(
-                              path: [error.pathString],
-                              message: error.message,
-                              code: error.code,
-                            ),
-                        ]);
-                    }
-                  },
-                  operation: (registration) {
-                    component.onRegister(registration);
-                    return registration;
-                  },
-                  statusBuilder: (context, state, workflow, formController) =>
-                      ValidationSummary(
-                        issues: state.validationIssues,
-                        formController: formController,
-                        title: 'Correct the registration answers:',
-                      ),
-                  successBuilder: (context, registration, reset) =>
-                      SubmissionResultScreen(
-                        title: 'Registration accepted',
-                        values: registration.toDisplayMap(),
-                      ),
-                  builder: (submit, formController, isBusy) => PaginatedForm(
-                    controller: formController,
-                    structureTheme: component.structureTheme,
-                    onSubmit: submit,
-                    submitLabel: 'Register',
-                    fieldSets: [
-                      FieldSet(
-                        name: 'Account Information',
-                        children: const [
-                          TextInput(
-                            label: 'username',
-                            placeholder: 'ada_lovelace',
-                            width: 42,
-                          ),
-                          TextInput(
-                            label: 'email',
-                            placeholder: 'ada@example.com',
-                            width: 42,
-                          ),
-                        ],
-                      ),
-                      FieldSet(
-                        name: 'Security',
-                        children: const [
-                          RevealablePasswordInput(label: 'password'),
-                          RevealablePasswordInput(label: 'confirm password'),
-                        ],
-                      ),
-                      FieldSet(
-                        name: 'Preferences',
-                        children: [
-                          Select<String>(
-                            label: 'preferred language',
-                            options: const [
-                              ChoiceOption(value: 'english', label: 'English'),
-                              ChoiceOption(value: 'spanish', label: 'Spanish'),
-                              ChoiceOption(value: 'french', label: 'French'),
-                              ChoiceOption(value: 'german', label: 'German'),
-                            ],
-                          ),
-                          Select<String>(
-                            label: 'preferred theme',
-                            horizontal: true,
-                            options: const [
-                              ChoiceOption(value: 'light', label: 'Light'),
-                              ChoiceOption(value: 'dark', label: 'Dark'),
-                              ChoiceOption(value: 'system', label: 'System'),
-                            ],
-                          ),
-                          Select<String>(
-                            label: 'timezone',
-                            options: const [
-                              ChoiceOption(value: 'UTC', label: 'UTC'),
-                              ChoiceOption(
-                                value: 'America/New_York',
-                                label: 'America/New_York',
-                              ),
-                              ChoiceOption(
-                                value: 'Europe/London',
-                                label: 'Europe/London',
-                              ),
-                              ChoiceOption(
-                                value: 'Asia/Tokyo',
-                                label: 'Asia/Tokyo',
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                      const FieldSet(
-                        name: 'Profile Information',
-                        children: [
-                          SingleFilePickerField(
-                            label: 'profile picture',
-                            selectionKind: FileSelectionKind.file,
-                            width: 42,
-                          ),
-                          MultilineTextInput(
-                            label: 'biography',
-                            placeholder: 'A short optional biography',
-                            width: 48,
-                            maxLines: 3,
-                          ),
-                          TextInput(
-                            label: 'website url',
-                            placeholder: 'https://example.com',
-                            width: 42,
-                          ),
-                        ],
-                      ),
-                      FieldSet(
-                        name: 'Review & Confirmation',
-                        children: [FormReview(controller: _controller)],
-                      ),
-                    ],
-                  ),
+            child: PaginatedForm(
+              controller: _controller,
+              structureTheme: component.structureTheme,
+              validate: (values) {
+                final result = validateRegistrationSubmission(values);
+                switch (result) {
+                  case ZemaSuccess<Registration>():
+                    return const ValidationSuccess();
+                  case ZemaFailure<Registration>(errors: final errors):
+                    component.onValidationFailure?.call(errors);
+                    return ValidationFailure([
+                      for (final error in errors)
+                        ValidationIssue(
+                          path: [error.pathString],
+                          message: error.message,
+                          code: error.code,
+                        ),
+                    ]);
+                }
+              },
+              onSuccess: (values) {
+                final result = validateRegistrationSubmission(values);
+                if (result case ZemaSuccess<Registration>(
+                  value: final registration,
+                )) {
+                  component.onRegister(registration);
+                  return 'Registration accepted for ${registration.username}.';
+                }
+                throw StateError('Registration answers changed unexpectedly.');
+              },
+              submitLabel: 'Register',
+              fieldSets: [
+                FieldSet(
+                  name: 'Account Information',
+                  children: const [
+                    TextInput(
+                      label: 'username',
+                      placeholder: 'ada_lovelace',
+                      width: 42,
+                    ),
+                    TextInput(
+                      label: 'email',
+                      placeholder: 'ada@example.com',
+                      width: 42,
+                    ),
+                  ],
                 ),
+                FieldSet(
+                  name: 'Security',
+                  children: const [
+                    RevealablePasswordInput(label: 'password'),
+                    RevealablePasswordInput(label: 'confirm password'),
+                  ],
+                ),
+                FieldSet(
+                  name: 'Preferences',
+                  children: [
+                    Select<String>(
+                      label: 'preferred language',
+                      options: const [
+                        ChoiceOption(value: 'english', label: 'English'),
+                        ChoiceOption(value: 'spanish', label: 'Spanish'),
+                        ChoiceOption(value: 'french', label: 'French'),
+                        ChoiceOption(value: 'german', label: 'German'),
+                      ],
+                    ),
+                    Select<String>(
+                      label: 'preferred theme',
+                      horizontal: true,
+                      options: const [
+                        ChoiceOption(value: 'light', label: 'Light'),
+                        ChoiceOption(value: 'dark', label: 'Dark'),
+                        ChoiceOption(value: 'system', label: 'System'),
+                      ],
+                    ),
+                    Select<String>(
+                      label: 'timezone',
+                      options: const [
+                        ChoiceOption(value: 'UTC', label: 'UTC'),
+                        ChoiceOption(
+                          value: 'America/New_York',
+                          label: 'America/New_York',
+                        ),
+                        ChoiceOption(
+                          value: 'Europe/London',
+                          label: 'Europe/London',
+                        ),
+                        ChoiceOption(value: 'Asia/Tokyo', label: 'Asia/Tokyo'),
+                      ],
+                    ),
+                  ],
+                ),
+                const FieldSet(
+                  name: 'Profile Information',
+                  children: [
+                    SingleFilePickerField(
+                      label: 'profile picture',
+                      selectionKind: FileSelectionKind.file,
+                      width: 42,
+                    ),
+                    MultilineTextInput(
+                      label: 'biography',
+                      placeholder: 'A short optional biography',
+                      width: 48,
+                      maxLines: 3,
+                    ),
+                    TextInput(
+                      label: 'website url',
+                      placeholder: 'https://example.com',
+                      width: 42,
+                    ),
+                  ],
+                ),
+                FieldSet(
+                  name: 'Review & Confirmation',
+                  children: [FormReview(controller: _controller)],
+                ),
+              ],
+            ),
           ),
         ],
       ),

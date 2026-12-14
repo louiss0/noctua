@@ -15,7 +15,7 @@ Field components own their own editing and answer state. Forms arrange those fie
 
 ## Usage
 
-With nocterm's standard stdio backend, `shutdownApp()` exits the Dart process, so code after `await runApp(...)` cannot reliably consume submitted values. Instead, wrap your form in `SubmissionWorkflow` to validate answers, run synchronous or asynchronous operations, show indeterminate progress, surface errors without losing field state, and transition to a host-defined success screen inside the running TUI:
+Every form owns its submission pipeline. Activating Submit captures one fixed submission, runs your optional `validate` verdict over it, and then passes the same object to the required `onSuccess` callback. Progress, validation summaries, operational errors, retry, optional cancellation, and success messages render inside the form, so the running TUI never has to exit to report a result:
 
 ```dart
 import 'package:nocterm/nocterm.dart';
@@ -26,7 +26,7 @@ Future<void> main() async {
     NoctermApp(
       title: 'Example form',
       theme: TuiThemeData.dark,
-      child: SubmissionWorkflow<Map<String, Object?>, String, String>(
+      child: SingleForm(
         validate: (values) {
           final name = ((values['name'] as String?) ?? '').trim();
           if (name.isEmpty) {
@@ -34,39 +34,40 @@ Future<void> main() async {
               ValidationIssue(label: 'name', message: 'Name is required.'),
             ]);
           }
-          return ValidationSuccess(name);
+          return const ValidationSuccess();
         },
-        operation: (name) async {
+        onSuccess: (values) async {
           await Future<void>.delayed(const Duration(milliseconds: 250));
-          return 'Saved $name';
+          return 'Saved ${values['name']}';
         },
-        builder: (submit, formController, isBusy) => SingleForm(
-          controller: formController,
-          onSubmit: submit,
-          children: const [
-            TextInput(label: 'name'),
-            CheckboxField(label: 'subscribe'),
-          ],
-        ),
+        children: const [
+          TextInput(label: 'name'),
+          CheckboxField(label: 'subscribe'),
+        ],
       ),
     ),
   );
 }
 ```
 
+The submission is a label-keyed `Map<String, Object?>` for `SingleForm` and `PaginatedForm`, or a `RotatingFormSubmission` for `RotatingForm`. `validate` and `onSuccess` may be synchronous or asynchronous. `onSuccess` may return a success message; `null`, empty, or whitespace-only messages show no success chrome. `validatingMessage` and `processingMessage` customize the busy status (defaults: `Validating submission...` and `Processing submission...`).
+
 ### Validation vs. operational errors
 
-Forms remain validation-agnostic: they emit fixed snapshots (`Map<String, Object?>` for `SingleForm` and `PaginatedForm`, or `RotatingFormSubmission` for `RotatingForm`) and never embed validation rules or depend on a validation library.
+Forms stay validation-agnostic: validation rules and side effects remain application-owned, and Noctua does not depend on a validation library.
 
-- **Validation errors** (`ValidationFailure` with `ValidationIssue`s) are returned by your `validate` callback before any side effect runs. Issues that match a field label expose a keyboard- and mouse-reachable focus action (and in `PaginatedForm`, automatically reveal the field set containing that field).
-- **Operational errors** (exceptions thrown by `operation` or `validate`) represent workflow/I/O failures rather than invalid answers. When `operation` fails, `SubmissionWorkflow` preserves all form answers and offers a `[ Retry ]` action that reuses the already-validated domain payload.
+- **Validation errors** (`ValidationFailure` with `ValidationIssue`s) keep the form in editing mode. Issues that match a field label expose a keyboard- and mouse-reachable focus action (in `PaginatedForm`, it reveals the field set containing that field). After a submit-initiated failure, edits re-run `feedbackValidator` (or `validate`) to update the feedback without calling `onSuccess`.
+- **Operational errors** are exceptions. A throwing `validate` reports an error with no retry. A throwing `onSuccess` offers a `[ Retry ]` action that reruns `onSuccess` with the same fixed submission until the answers change.
 
-A paginated form uses the same field components inside named field sets:
+Answers stay editable while work is pending, and duplicate Submit activations are ignored. Supplying `onCancel` adds a Cancel action that invalidates the pending work and calls your hook; Noctua cannot force-stop an arbitrary Dart future, so stale completions are simply ignored.
+
+A paginated form uses the same field components inside named field sets. It validates only when Submit is activated on the final field set, and the submission includes every field set:
 
 ```dart
 PaginatedForm(
-  onSubmit: (values) {
+  onSuccess: (values) {
     // Handle the complete label-keyed map.
+    return null;
   },
   fieldSets: const [
     FieldSet(
@@ -81,7 +82,9 @@ PaginatedForm(
 )
 ```
 
-Labels must be unique within a form. Later edits do not mutate an already emitted submission map.
+A live `FormReview(showsSubmissionStatus: true)` hosts the submission feedback after its answers and before a review-hosted Submit action; at most one live review per form may opt in. Otherwise feedback appears next to the shell's Submit action.
+
+Labels must be unique within a form. Later edits do not mutate an already captured submission.
 
 ### Color theming
 
@@ -109,7 +112,7 @@ Strict ASCII rendering is opt-in through `AsciiThemeScope`; without a scope, the
 AsciiThemeScope(
   profile: AsciiThemePresets.classicPlus,
   child: SingleForm(
-    onSubmit: handleSubmit,
+    onSuccess: handleSubmit,
     children: const [TextInput(label: 'name')],
   ),
 )

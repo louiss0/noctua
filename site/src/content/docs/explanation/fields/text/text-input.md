@@ -38,7 +38,7 @@ The smallest form usage gives the field its identity and lets the rest default:
 
 ```dart
 SingleForm(
-  onSubmit: (values) {},
+  onSuccess: (values) => null,
   children: const [
     TextInput(label: 'project name'),
   ],

@@ -209,9 +209,7 @@ void main() {
             await activateAfterTabs(tester, 1);
             expect(registrations, 0);
             expect(
-              tester.terminalState.containsText(
-                'Correct the registration answers',
-              ),
+              tester.terminalState.containsText('Validation issues:'),
               isTrue,
             );
             expect(

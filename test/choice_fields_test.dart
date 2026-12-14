@@ -364,7 +364,10 @@ void main() {
         Map<String, Object?>? submitted;
         await tester.pumpComponent(
           SingleForm(
-            onSubmit: (values) => submitted = values,
+            onSuccess: (values) {
+              submitted = values;
+              return null;
+            },
             children: [
               Select<String>(label: 'contact', options: contactOptions),
               MultiSelect<String>(label: 'topics', options: topicOptions),

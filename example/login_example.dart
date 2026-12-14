@@ -27,7 +27,7 @@ class _Example extends StatelessComponent {
         submitLabel: 'Sign in',
         structureTheme: SingleFormStructureTheme.modalFrame,
         width: SingleFormWidth.compact,
-        onSubmit: submit,
+        onSuccess: submit,
         children: const [
           TextInput(label: 'email', placeholder: 'ada@example.com', width: 32),
           PasswordInput(label: 'password'),

@@ -15,7 +15,7 @@ void main() {
               titleFor: (_) => 'Submitted values',
               valuesFor: (values) => values,
               builder: (submit) => SingleForm(
-                onSubmit: submit,
+                onSuccess: submit,
                 children: const [
                   TextInput(label: 'name'),
                   CheckboxField(label: 'subscribe', initialValue: true),
@@ -52,7 +52,7 @@ void main() {
                 'Submitted "${submission.formName}" (index ${submission.formIndex})',
             valuesFor: (submission) => submission.values,
             builder: (submit) => RotatingForm(
-              onSubmit: submit,
+              onSuccess: submit,
               fieldSets: const [
                 FieldSet(
                   name: 'Profile',

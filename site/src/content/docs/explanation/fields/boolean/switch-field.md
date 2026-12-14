@@ -30,7 +30,7 @@ A minimal form usage supplies only the label:
 
 ```dart
 SingleForm(
-  onSubmit: (values) {},
+  onSuccess: (values) => null,
   children: const [
     SwitchField(label: 'enabled'),
   ],

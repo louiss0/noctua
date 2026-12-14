@@ -22,7 +22,7 @@ Future<void> focusLastNameAction(NoctermTester tester) async {
 }
 
 RotatingForm rotatingFixture(
-  void Function(RotatingFormSubmission) onSubmit, {
+  SubmissionSuccessHandler<RotatingFormSubmission> onSuccess, {
   RotatingFormStructureTheme structureTheme =
       RotatingFormStructureTheme.minimal,
   RotatingFormWidth width = RotatingFormWidth.full,
@@ -32,7 +32,7 @@ RotatingForm rotatingFixture(
   void Function(RotatingFormChange)? onFormChanged,
 }) {
   return RotatingForm(
-    onSubmit: onSubmit,
+    onSuccess: onSuccess,
     structureTheme: structureTheme,
     width: width,
     rotationEnabled: rotationEnabled,
@@ -150,7 +150,7 @@ void main() {
     test('minimal shell replaces Unicode dividers with ASCII rules', () async {
       await testNocterm('ascii minimal rules', (tester) async {
         await tester.pumpComponent(
-          scoped(AsciiThemePresets.classicPlus, rotatingFixture((_) {})),
+          scoped(AsciiThemePresets.classicPlus, rotatingFixture((_) => null)),
         );
 
         final output = tester.terminalState.getText();
@@ -169,7 +169,7 @@ void main() {
             scoped(
               AsciiThemePresets.classicPlus,
               rotatingFixture(
-                (_) {},
+                (_) => null,
                 structureTheme: RotatingFormStructureTheme.cardShell,
               ),
             ),
@@ -195,7 +195,7 @@ void main() {
             scoped(
               AsciiThemePresets.classicPlus,
               rotatingFixture(
-                (_) {},
+                (_) => null,
                 structureTheme: RotatingFormStructureTheme.modalFrame,
               ),
             ),
@@ -219,7 +219,7 @@ void main() {
           scoped(
             AsciiThemePresets.classicPlus,
             rotatingFixture(
-              (_) {},
+              (_) => null,
               structureTheme: RotatingFormStructureTheme.modalFrame,
             ),
           ),
@@ -239,7 +239,7 @@ void main() {
             scoped(
               AsciiThemePresets.classicPlus,
               rotatingFixture(
-                (_) {},
+                (_) => null,
                 structureTheme: RotatingFormStructureTheme.inverseBands,
               ),
             ),
@@ -258,7 +258,7 @@ void main() {
           scoped(
             AsciiThemePresets.twinRail,
             rotatingFixture(
-              (_) {},
+              (_) => null,
               structureTheme: RotatingFormStructureTheme.cardShell,
             ),
           ),
@@ -273,7 +273,7 @@ void main() {
     test('name and submit actions use skin action delimiters', () async {
       await testNocterm('ascii action delimiters', (tester) async {
         await tester.pumpComponent(
-          scoped(AsciiThemePresets.caretGate, rotatingFixture((_) {})),
+          scoped(AsciiThemePresets.caretGate, rotatingFixture((_) => null)),
         );
 
         expect(tester.terminalState.containsText('< Account >'), isTrue);
@@ -288,7 +288,7 @@ void main() {
     test('bracket engine doubles the action delimiters', () async {
       await testNocterm('ascii bracket actions', (tester) async {
         await tester.pumpComponent(
-          scoped(AsciiThemePresets.bracketEngine, rotatingFixture((_) {})),
+          scoped(AsciiThemePresets.bracketEngine, rotatingFixture((_) => null)),
         );
 
         expect(tester.terminalState.containsText('[[ Account ]]'), isTrue);
@@ -302,7 +302,7 @@ void main() {
     test('every name is bracketed with skin action delimiters', () async {
       await testNocterm('ascii name brackets', (tester) async {
         await tester.pumpComponent(
-          scoped(AsciiThemePresets.classicPlus, rotatingFixture((_) {})),
+          scoped(AsciiThemePresets.classicPlus, rotatingFixture((_) => null)),
         );
 
         expect(tester.terminalState.containsText('[ Account ]'), isTrue);
@@ -313,7 +313,7 @@ void main() {
     test('name brackets follow the skin delimiter characters', () async {
       await testNocterm('ascii caret names', (tester) async {
         await tester.pumpComponent(
-          scoped(AsciiThemePresets.caretGate, rotatingFixture((_) {})),
+          scoped(AsciiThemePresets.caretGate, rotatingFixture((_) => null)),
         );
 
         expect(tester.terminalState.containsText('< Account >'), isTrue);
@@ -328,7 +328,7 @@ void main() {
         tester,
       ) async {
         await tester.pumpComponent(
-          scoped(AsciiThemePresets.classicPlus, rotatingFixture((_) {})),
+          scoped(AsciiThemePresets.classicPlus, rotatingFixture((_) => null)),
         );
 
         final contactBefore = cellAtText(tester.terminalState, 'Contact');
@@ -352,7 +352,7 @@ void main() {
       () async {
         await testNocterm('ascii name focus underline', (tester) async {
           await tester.pumpComponent(
-            scoped(AsciiThemePresets.classicPlus, rotatingFixture((_) {})),
+            scoped(AsciiThemePresets.classicPlus, rotatingFixture((_) => null)),
           );
 
           await focusLastNameAction(tester);
@@ -368,7 +368,7 @@ void main() {
           scoped(
             AsciiThemePresets.classicPlus,
             rotatingFixture(
-              (_) {},
+              (_) => null,
               fieldSets: const [
                 FieldSet(
                   name: 'Solo',
@@ -397,7 +397,7 @@ void main() {
             scoped(
               AsciiThemePresets.missionControl,
               rotatingFixture(
-                (_) {},
+                (_) => null,
                 structureTheme: RotatingFormStructureTheme.modalFrame,
               ),
             ),
@@ -428,7 +428,7 @@ void main() {
             await tester.pumpComponent(
               scoped(
                 AsciiThemePresets.missionControl,
-                rotatingFixture((_) {}, structureTheme: structure),
+                rotatingFixture((_) => null, structureTheme: structure),
               ),
             );
 
@@ -449,7 +449,7 @@ void main() {
             scoped(
               AsciiThemePresets.nightOwl,
               rotatingFixture(
-                (_) {},
+                (_) => null,
                 structureTheme: RotatingFormStructureTheme.modalFrame,
               ),
             ),
@@ -466,7 +466,7 @@ void main() {
     test('does not brand structures without a title surface', () async {
       await testNocterm('ascii night owl minimal', (tester) async {
         await tester.pumpComponent(
-          scoped(AsciiThemePresets.nightOwl, rotatingFixture((_) {})),
+          scoped(AsciiThemePresets.nightOwl, rotatingFixture((_) => null)),
         );
 
         expect(tester.terminalState.containsText('(o o)'), isFalse);
@@ -483,7 +483,10 @@ void main() {
       String? output;
       await testNocterm('ascii fallback ${structure.name}', (tester) async {
         await tester.pumpComponent(
-          scoped(profile, rotatingFixture((_) {}, structureTheme: structure)),
+          scoped(
+            profile,
+            rotatingFixture((_) => null, structureTheme: structure),
+          ),
         );
         output = tester.terminalState.getText();
       });
@@ -582,7 +585,7 @@ void main() {
             await tester.pumpComponent(
               scoped(
                 AsciiThemePresets.classicPlus,
-                rotatingFixture((_) {}, structureTheme: structure),
+                rotatingFixture((_) => null, structureTheme: structure),
               ),
             );
             expectStrictAsciiChrome(tester);
@@ -597,7 +600,7 @@ void main() {
           scoped(
             AsciiThemePresets.classicPlus,
             rotatingFixture(
-              (_) {},
+              (_) => null,
               structureTheme: RotatingFormStructureTheme.modalFrame,
               fieldSets: const [
                 FieldSet(
@@ -629,7 +632,7 @@ void main() {
     test('switching remains destructive under ASCII chrome', () async {
       await testNocterm('ascii destructive switching', (tester) async {
         await tester.pumpComponent(
-          scoped(AsciiThemePresets.classicPlus, rotatingFixture((_) {})),
+          scoped(AsciiThemePresets.classicPlus, rotatingFixture((_) => null)),
         );
 
         await tester.enterText('ada');
@@ -661,7 +664,7 @@ void main() {
           await tester.pumpComponent(
             scoped(
               AsciiThemePresets.classicPlus,
-              rotatingFixture((_) {}, onFormChanged: changes.add),
+              rotatingFixture((_) => null, onFormChanged: changes.add),
             ),
           );
 
@@ -694,7 +697,10 @@ void main() {
           await tester.pumpComponent(
             scoped(
               AsciiThemePresets.classicPlus,
-              rotatingFixture((s) => submission = s),
+              rotatingFixture((s) {
+                submission = s;
+                return null;
+              }),
             ),
           );
 
@@ -722,7 +728,7 @@ void main() {
             scoped(
               AsciiThemePresets.classicPlus,
               rotatingFixture(
-                (_) {},
+                (_) => null,
                 rotationEnabled: false,
                 onFormChanged: changes.add,
               ),
@@ -749,7 +755,7 @@ void main() {
           scoped(
             AsciiThemePresets.classicPlus,
             rotatingFixture(
-              (_) {},
+              (_) => null,
               fieldSets: [
                 const FieldSet(
                   name: 'Plain',
@@ -803,7 +809,7 @@ void main() {
               scoped(
                 AsciiThemePresets.classicPlus,
                 rotatingFixture(
-                  (_) {},
+                  (_) => null,
                   structureTheme: structure,
                   width: width,
                 ),
@@ -833,7 +839,7 @@ void main() {
             scoped(
               AsciiThemePresets.classicPlus,
               rotatingFixture(
-                (_) {},
+                (_) => null,
                 structureTheme: RotatingFormStructureTheme.cardShell,
               ),
               ambient: ambient,
@@ -853,7 +859,7 @@ void main() {
           scoped(
             AsciiThemePresets.classicPlus,
             rotatingFixture(
-              (_) {},
+              (_) => null,
               structureTheme: RotatingFormStructureTheme.cardShell,
             ),
             ambient: ambient,
@@ -873,7 +879,7 @@ void main() {
           scoped(
             AsciiThemePresets.classicPlus,
             rotatingFixture(
-              (_) {},
+              (_) => null,
               structureTheme: RotatingFormStructureTheme.modalFrame,
             ),
             ambient: ambient,
@@ -893,7 +899,7 @@ void main() {
         await testNocterm('compat rotating chrome', (tester) async {
           await tester.pumpComponent(
             rotatingFixture(
-              (_) {},
+              (_) => null,
               structureTheme: RotatingFormStructureTheme.cardShell,
             ),
           );
@@ -911,7 +917,7 @@ void main() {
       await testNocterm('compat modal chrome', (tester) async {
         await tester.pumpComponent(
           rotatingFixture(
-            (_) {},
+            (_) => null,
             structureTheme: RotatingFormStructureTheme.modalFrame,
           ),
         );

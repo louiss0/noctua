@@ -27,7 +27,7 @@ void main() {
             profile: AsciiThemePresets.classicPlus,
             child: SingleForm(
               title: 'Profile',
-              onSubmit: (_) {},
+              onSuccess: (_) => null,
               children: const [TestTextField(label: 'name')],
             ),
           ),
@@ -54,7 +54,7 @@ void main() {
               child: SingleForm(
                 title: 'Profile',
                 structureTheme: SingleFormStructureTheme.cardShell,
-                onSubmit: (_) {},
+                onSuccess: (_) => null,
                 children: const [TestTextField(label: 'name')],
               ),
             ),
@@ -82,7 +82,7 @@ void main() {
               child: SingleForm(
                 title: 'Profile',
                 structureTheme: SingleFormStructureTheme.cardShell,
-                onSubmit: (_) {},
+                onSuccess: (_) => null,
                 children: const [TestTextField(label: 'name')],
               ),
             ),
@@ -107,7 +107,7 @@ void main() {
               child: SingleForm(
                 title: 'Profile',
                 structureTheme: SingleFormStructureTheme.modalFrame,
-                onSubmit: (_) {},
+                onSuccess: (_) => null,
                 children: const [TestTextField(label: 'name')],
               ),
             ),
@@ -140,7 +140,7 @@ void main() {
               child: SingleForm(
                 title: 'Profile',
                 structureTheme: SingleFormStructureTheme.inverseBands,
-                onSubmit: (_) {},
+                onSuccess: (_) => null,
                 children: const [TestTextField(label: 'name')],
               ),
             ),
@@ -170,7 +170,10 @@ void main() {
                   title: 'Profile',
                   width: width,
                   structureTheme: SingleFormStructureTheme.cardShell,
-                  onSubmit: (values) => submitted = values,
+                  onSuccess: (values) {
+                    submitted = values;
+                    return null;
+                  },
                   children: const [TestTextField(label: 'name')],
                 ),
               ),
@@ -197,7 +200,7 @@ void main() {
               title: 'Profile',
               width: SingleFormWidth.compact,
               structureTheme: SingleFormStructureTheme.cardShell,
-              onSubmit: (_) {},
+              onSuccess: (_) => null,
               children: const [TestTextField(label: 'name')],
             ),
           ),
@@ -214,7 +217,7 @@ void main() {
           AsciiThemeScope(
             profile: AsciiThemePresets.caretGate,
             child: SingleForm(
-              onSubmit: (_) {},
+              onSuccess: (_) => null,
               children: const [TestTextField(label: 'name')],
             ),
           ),
@@ -235,7 +238,7 @@ void main() {
             child: SingleForm(
               title: 'Profile',
               structureTheme: SingleFormStructureTheme.modalFrame,
-              onSubmit: (_) {},
+              onSuccess: (_) => null,
               children: const [TestTextField(label: 'name')],
             ),
           ),
@@ -255,7 +258,7 @@ void main() {
             profile: AsciiThemePresets.nightOwl,
             child: SingleForm(
               structureTheme: SingleFormStructureTheme.modalFrame,
-              onSubmit: (_) {},
+              onSuccess: (_) => null,
               children: const [TestTextField(label: 'name')],
             ),
           ),
@@ -279,7 +282,7 @@ void main() {
                 child: SingleForm(
                   title: 'Profile',
                   structureTheme: structureTheme,
-                  onSubmit: (_) {},
+                  onSuccess: (_) => null,
                   children: const [TestTextField(label: 'name')],
                 ),
               ),
@@ -301,7 +304,7 @@ void main() {
             child: SingleForm(
               title: 'Profile',
               structureTheme: SingleFormStructureTheme.modalFrame,
-              onSubmit: (_) {},
+              onSuccess: (_) => null,
               children: const [TestTextField(label: 'name')],
             ),
           ),
@@ -334,7 +337,7 @@ void main() {
             child: SingleForm(
               title: 'Profile',
               structureTheme: SingleFormStructureTheme.modalFrame,
-              onSubmit: (_) {},
+              onSuccess: (_) => null,
               children: const [TestTextField(label: 'name')],
             ),
           ),
@@ -355,7 +358,7 @@ void main() {
               child: SingleForm(
                 title: 'Profile',
                 structureTheme: SingleFormStructureTheme.modalFrame,
-                onSubmit: (_) {},
+                onSuccess: (_) => null,
                 children: const [TestTextField(label: 'name')],
               ),
             ),
@@ -386,7 +389,10 @@ void main() {
               profile: AsciiThemePresets.classicPlus,
               child: SingleForm(
                 structureTheme: SingleFormStructureTheme.cardShell,
-                onSubmit: (values) => submitted = values,
+                onSuccess: (values) {
+                  submitted = values;
+                  return null;
+                },
                 children: const [
                   TestTextField(label: 'name'),
                   TestCounterField(label: 'age', initialValue: 18),
@@ -413,7 +419,7 @@ void main() {
           AsciiThemeScope(
             profile: AsciiThemePresets.classicPlus,
             child: SingleForm(
-              onSubmit: (_) {},
+              onSuccess: (_) => null,
               children: const [TestTextField(label: 'name')],
             ),
           ),
@@ -439,7 +445,7 @@ void main() {
             profile: AsciiThemePresets.classicPlus,
             child: SingleForm(
               structureTheme: SingleFormStructureTheme.modalFrame,
-              onSubmit: (_) {},
+              onSuccess: (_) => null,
               children: const [TextInput(label: 'name')],
             ),
           ),
@@ -465,7 +471,7 @@ void main() {
               child: SingleForm(
                 title: 'Profile',
                 structureTheme: structureTheme,
-                onSubmit: (_) {},
+                onSuccess: (_) => null,
                 children: const [
                   TestTextField(label: 'name', initialValue: 'Ada'),
                 ],
@@ -486,7 +492,7 @@ void main() {
             child: SingleForm(
               title: 'Profilé 雪',
               structureTheme: SingleFormStructureTheme.modalFrame,
-              onSubmit: (_) {},
+              onSuccess: (_) => null,
               children: const [
                 TestTextField(label: 'name', initialValue: 'héllo 雪'),
               ],
@@ -515,7 +521,7 @@ void main() {
                 child: SingleForm(
                   title: 'Profile',
                   structureTheme: SingleFormStructureTheme.cardShell,
-                  onSubmit: (_) {},
+                  onSuccess: (_) => null,
                   children: const [TestTextField(label: 'name')],
                 ),
               ),
@@ -541,7 +547,7 @@ void main() {
                 title: 'Profile',
                 width: SingleFormWidth.full,
                 structureTheme: SingleFormStructureTheme.cardShell,
-                onSubmit: (_) {},
+                onSuccess: (_) => null,
                 children: const [TestTextField(label: 'name')],
               ),
             ),
@@ -562,7 +568,7 @@ void main() {
           SingleForm(
             title: 'Profile',
             structureTheme: SingleFormStructureTheme.cardShell,
-            onSubmit: (_) {},
+            onSuccess: (_) => null,
             children: const [TestTextField(label: 'name')],
           ),
         );
@@ -581,7 +587,7 @@ void main() {
             SingleForm(
               title: 'Profile',
               structureTheme: SingleFormStructureTheme.modalFrame,
-              onSubmit: (_) {},
+              onSuccess: (_) => null,
               children: const [TestTextField(label: 'name')],
             ),
           );

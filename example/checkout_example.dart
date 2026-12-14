@@ -36,7 +36,7 @@ class _ExampleState extends State<_Example> {
       builder: (submit) => PaginatedForm(
         controller: _controller,
         structureTheme: PaginatedFormStructureTheme.stepperHeader,
-        onSubmit: submit,
+        onSuccess: submit,
         fieldSets: [
           FieldSet(
             name: 'Cart',

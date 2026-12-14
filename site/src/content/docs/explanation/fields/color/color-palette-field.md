@@ -30,7 +30,7 @@ A minimal usage uses the small terminal-safe default palette:
 
 ```dart
 SingleForm(
-  onSubmit: (values) {},
+  onSuccess: (values) => null,
   children: const [
     ColorPaletteField(label: 'brand color'),
   ],

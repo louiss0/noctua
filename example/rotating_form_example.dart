@@ -3,8 +3,6 @@ import 'dart:io';
 import 'package:nocterm/nocterm.dart';
 import 'package:noctua/noctua.dart';
 
-import 'submission_session.dart';
-
 /// The ambient color themes offered by the example's third CLI argument.
 ///
 /// This is demonstration wiring only: [RotatingForm] selects a structural
@@ -42,110 +40,93 @@ NoctermApp buildRotatingFormExample({
   RotatingFormStructureTheme structureTheme =
       RotatingFormStructureTheme.minimal,
   TuiThemeData colorTheme = TuiThemeData.dark,
-  void Function(RotatingFormSubmission)? onSubmit,
+  SubmissionSuccessHandler<RotatingFormSubmission>? onSuccess,
   void Function(RotatingFormChange)? onFormChanged,
 }) {
   return NoctermApp(
     title: 'Rotating form example',
     theme: colorTheme,
-    child:
-        SubmissionWorkflow<
-          RotatingFormSubmission,
-          RotatingFormSubmission,
-          RotatingFormSubmission
-        >(
-          submissionLabel: (submission) => submission.formName,
-          validate: (submission) {
-            if (submission.formName == 'Profile') {
-              final name =
-                  ((submission.values['display name'] as String?) ?? '').trim();
-              if (name.isEmpty) {
-                return const ValidationFailure([
-                  ValidationIssue(
-                    label: 'display name',
-                    message: 'Display name is required.',
-                  ),
-                ]);
-              }
-            }
-            if (submission.formName == 'Security') {
-              final next =
-                  ((submission.values['new passphrase'] as String?) ?? '')
-                      .trim();
-              if (next.length < 8) {
-                return const ValidationFailure([
-                  ValidationIssue(
-                    label: 'new passphrase',
-                    message: 'New passphrase must be at least 8 characters.',
-                  ),
-                ]);
-              }
-            }
-            return ValidationSuccess(submission);
-          },
-          operation: (submission) {
-            onSubmit?.call(submission);
-            return submission;
-          },
-          successBuilder: (context, submission, reset) => ExampleWorkflowSuccess(
-            title:
-                'Submitted "${submission.formName}" (index ${submission.formIndex})',
-            continueLabel: 'Back to forms',
-            onContinue: reset,
-          ),
-          builder: (submit, formController, isBusy) => RotatingForm(
-            controller: formController,
-            rotationEnabled: !isBusy,
-            width: width,
-            structureTheme: structureTheme,
-            onSubmit: submit,
-            onFormChanged: onFormChanged,
-            fieldSets: [
-              const FieldSet(
-                name: 'Profile',
-                children: [
-                  TextInput(
-                    label: 'display name',
-                    placeholder: 'Ada Lovelace',
-                    width: 42,
-                  ),
-                  TextInput(
-                    label: 'email',
-                    placeholder: 'ada@example.com',
-                    width: 42,
-                  ),
-                ],
+    child: RotatingForm(
+      validate: (submission) {
+        if (submission.formName == 'Profile') {
+          final name = ((submission.values['display name'] as String?) ?? '')
+              .trim();
+          if (name.isEmpty) {
+            return const ValidationFailure([
+              ValidationIssue(
+                label: 'display name',
+                message: 'Display name is required.',
               ),
-              FieldSet(
-                name: 'Preferences',
-                submitLabel: 'Save preferences',
-                structureTheme: RotatingFormStructureTheme.inverseBands,
-                width: RotatingFormWidth.compact,
-                children: [
-                  Select<String>(
-                    label: 'accent',
-                    initialValue: 'auto',
-                    options: [
-                      ChoiceOption(value: 'auto', label: 'Follow terminal'),
-                      ChoiceOption(value: 'dark', label: 'Always dark'),
-                      ChoiceOption(value: 'light', label: 'Always light'),
-                    ],
-                  ),
-                  ConfirmField(label: 'weekly digest'),
-                ],
+            ]);
+          }
+        }
+        if (submission.formName == 'Security') {
+          final next = ((submission.values['new passphrase'] as String?) ?? '')
+              .trim();
+          if (next.length < 8) {
+            return const ValidationFailure([
+              ValidationIssue(
+                label: 'new passphrase',
+                message: 'New passphrase must be at least 8 characters.',
               ),
-              FieldSet(
-                name: 'Security',
-                theme: TuiThemeData.dracula,
-                submitLabel: 'Rotate credentials',
-                children: [
-                  const PasswordInput(label: 'current passphrase', width: 42),
-                  const PasswordInput(label: 'new passphrase', width: 42),
-                ],
-              ),
-            ],
-          ),
+            ]);
+          }
+        }
+        return const ValidationSuccess();
+      },
+      onSuccess: (submission) {
+        onSuccess?.call(submission);
+        return 'Submitted "${submission.formName}" '
+            '(index ${submission.formIndex})';
+      },
+      width: width,
+      structureTheme: structureTheme,
+      onFormChanged: onFormChanged,
+      fieldSets: [
+        const FieldSet(
+          name: 'Profile',
+          children: [
+            TextInput(
+              label: 'display name',
+              placeholder: 'Ada Lovelace',
+              width: 42,
+            ),
+            TextInput(
+              label: 'email',
+              placeholder: 'ada@example.com',
+              width: 42,
+            ),
+          ],
         ),
+        FieldSet(
+          name: 'Preferences',
+          submitLabel: 'Save preferences',
+          structureTheme: RotatingFormStructureTheme.inverseBands,
+          width: RotatingFormWidth.compact,
+          children: [
+            Select<String>(
+              label: 'accent',
+              initialValue: 'auto',
+              options: [
+                ChoiceOption(value: 'auto', label: 'Follow terminal'),
+                ChoiceOption(value: 'dark', label: 'Always dark'),
+                ChoiceOption(value: 'light', label: 'Always light'),
+              ],
+            ),
+            ConfirmField(label: 'weekly digest'),
+          ],
+        ),
+        FieldSet(
+          name: 'Security',
+          theme: TuiThemeData.dracula,
+          submitLabel: 'Rotate credentials',
+          children: [
+            const PasswordInput(label: 'current passphrase', width: 42),
+            const PasswordInput(label: 'new passphrase', width: 42),
+          ],
+        ),
+      ],
+    ),
   );
 }
 

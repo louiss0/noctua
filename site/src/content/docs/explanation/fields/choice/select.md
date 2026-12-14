@@ -47,7 +47,7 @@ A minimal form usage supplies the closed set of options:
 
 ```dart
 SingleForm(
-  onSubmit: (values) {},
+  onSuccess: (values) => null,
   children: [
     Select<String>(
       label: 'environment',

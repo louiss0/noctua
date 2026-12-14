@@ -21,7 +21,7 @@ final class BehaviorCapture {
 /// The exact single form configuration used by the documentation capture.
 SingleForm buildSingleCaptureForm() {
   return SingleForm(
-    onSubmit: (values) {},
+    onSuccess: (values) => null,
     children: const [
       TextInput(label: 'release name', placeholder: 'aurora', width: 34),
       TextInput(
@@ -37,7 +37,7 @@ SingleForm buildSingleCaptureForm() {
 /// The exact paginated form configuration used by the documentation capture.
 PaginatedForm buildPaginatedCaptureForm() {
   return PaginatedForm(
-    onSubmit: (values) {},
+    onSuccess: (values) => null,
     fieldSets: const [
       FieldSet(
         name: 'Welcome',
@@ -66,7 +66,7 @@ PaginatedForm buildPaginatedCaptureForm() {
 /// The exact rotating form configuration used by the documentation capture.
 RotatingForm buildRotatingCaptureForm() {
   return RotatingForm(
-    onSubmit: (submission) {},
+    onSuccess: (submission) => null,
     fieldSets: const [
       FieldSet(
         name: 'Profile',

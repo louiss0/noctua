@@ -59,7 +59,7 @@ NoctermApp buildAsciiComponentTreatmentsExample({
   AsciiSkin? skin,
   AsciiSkin? nestedSkin,
   TuiThemeData colorTheme = TuiThemeData.dark,
-  void Function(Map<String, Object?>)? onSubmit,
+  SubmissionSuccessHandler<Map<String, Object?>>? onSuccess,
 }) {
   final effectiveSkin = skin ?? AsciiSkins.classicPlus;
   final effectiveNestedSkin = nestedSkin ?? AsciiSkins.starConsole;
@@ -83,9 +83,10 @@ NoctermApp buildAsciiComponentTreatmentsExample({
         builder: (submit) => SingleForm(
           title: 'Gauge Cluster treatment',
           submitLabel: 'Save levels',
-          onSubmit: (values) {
-            onSubmit?.call(values);
+          onSuccess: (values) {
+            onSuccess?.call(values);
             submit(values);
+            return null;
           },
           children: [
             const FormNote(

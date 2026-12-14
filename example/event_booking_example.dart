@@ -27,7 +27,7 @@ class _Example extends StatelessComponent {
       builder: (submit) => PaginatedForm(
         structureTheme: PaginatedFormStructureTheme.cardShell,
         width: PaginatedFormWidth.wide,
-        onSubmit: submit,
+        onSuccess: submit,
         fieldSets: [
           FieldSet(
             name: 'Guests',

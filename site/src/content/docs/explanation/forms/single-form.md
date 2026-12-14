@@ -29,9 +29,9 @@ This is the only navigation workflow in a single form. There is no Next or Back 
 
 The form's Submit action is part of traversal. When the focused action is activated with Enter or Space, the form asks the controller for a snapshot.
 
-The controller reads every registered field's current value at that moment and places it in a label-keyed `Map<String, Object?>`. The map is fixed before it is passed to `onSubmit`. Collection values are defensively copied where applicable, so later editing cannot mutate the artifact the application received.
+The controller reads every registered field's current value at that moment and places it in a label-keyed `Map<String, Object?>`. The map is fixed when Submit is activated and becomes the form's one submission for that attempt. Collection values are defensively copied where applicable, so later editing cannot mutate the artifact the application received.
 
-`SingleForm` does not close itself, validate the map, save the values, or move to another screen. It calls the application's `onSubmit` callback and remains under the application's control. The application may accept the values, reject them, run an operation, display errors, or use `SubmissionWorkflow` to coordinate validation and recovery. Meanwhile, the fields still own their live state; only the emitted snapshot is fixed.
+`SingleForm` owns the coordination of that submission but not its meaning. It passes the fixed map to the application's optional `validate` callback, which returns a `ValidationSuccess` or `ValidationFailure` verdict, and then to the required `onSuccess` callback, which performs the application's side effect and may return a success message. The form shows progress, validation issues with focus actions, operational errors with Retry, optional Cancel, and the success message near its Submit action. It does not close itself or move to another screen. Meanwhile, the fields still own their live state and stay editable; only the captured submission is fixed.
 
 ## The capture uses this exact form
 
@@ -41,7 +41,7 @@ The capture uses a release publishing presentation scenario with the `tokyoNight
 TuiTheme(
   data: certified.tokyoNight,
   child: SingleForm(
-    onSubmit: (values) {},
+    onSuccess: (values) => null,
     children: const [
       TextInput(label: 'release name', placeholder: 'aurora', width: 34),
       TextInput(

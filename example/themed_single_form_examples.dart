@@ -138,7 +138,7 @@ Future<void> main(List<String> args) async {
           title: example.title,
           width: SingleFormWidth.wide,
           structureTheme: SingleFormStructureTheme.cardShell,
-          onSubmit: submit,
+          onSuccess: submit,
           children: example.buildFields(),
         ),
       ),

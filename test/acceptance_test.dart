@@ -27,7 +27,10 @@ void main() {
         Map<String, Object?>? submitted;
         await tester.pumpComponent(
           SingleForm(
-            onSubmit: (values) => submitted = values,
+            onSuccess: (values) {
+              submitted = values;
+              return null;
+            },
             children: const [TextInput(label: 'name')],
           ),
         );
@@ -47,7 +50,10 @@ void main() {
         Map<String, Object?>? submitted;
         await tester.pumpComponent(
           SingleForm(
-            onSubmit: (values) => submitted = values,
+            onSuccess: (values) {
+              submitted = values;
+              return null;
+            },
             children: [
               const TextInput(label: 'name'),
               const CheckboxField(label: 'newsletter', initialValue: true),
@@ -82,7 +88,7 @@ void main() {
         try {
           await tester.pumpComponent(
             SingleForm(
-              onSubmit: (_) {},
+              onSuccess: (_) => null,
               children: const [
                 TextInput(label: 'name'),
                 TextInput(label: 'name'),
@@ -104,7 +110,10 @@ void main() {
         Map<String, Object?>? submitted;
         await tester.pumpComponent(
           SingleForm(
-            onSubmit: (values) => submitted = values,
+            onSuccess: (values) {
+              submitted = values;
+              return null;
+            },
             children: const [TextInput(label: 'name')],
           ),
         );
@@ -136,7 +145,7 @@ void main() {
       await testNocterm('acceptance pagination state', (tester) async {
         await tester.pumpComponent(
           PaginatedForm(
-            onSubmit: (_) {},
+            onSuccess: (_) => null,
             fieldSets: const [
               FieldSet(
                 name: 'Identity',
@@ -172,7 +181,7 @@ void main() {
       await testNocterm('acceptance inactive focus', (tester) async {
         await tester.pumpComponent(
           PaginatedForm(
-            onSubmit: (_) {},
+            onSuccess: (_) => null,
             fieldSets: const [
               FieldSet(
                 name: 'Identity',
@@ -203,7 +212,10 @@ void main() {
         Map<String, Object?>? submitted;
         await tester.pumpComponent(
           PaginatedForm(
-            onSubmit: (values) => submitted = values,
+            onSuccess: (values) {
+              submitted = values;
+              return null;
+            },
             fieldSets: const [
               FieldSet(
                 name: 'Identity',
@@ -245,7 +257,10 @@ void main() {
         Map<String, Object?>? submitted;
         await tester.pumpComponent(
           SingleForm(
-            onSubmit: (values) => submitted = values,
+            onSuccess: (values) {
+              submitted = values;
+              return null;
+            },
             children: const [TextInput(label: 'email')],
           ),
         );
@@ -267,7 +282,7 @@ void main() {
         size: const Size(90, 34),
         (tester) async {
           await tester.pumpComponent(
-            buildQuestionnaireForm(mode: 'single', onSubmit: (_) {}),
+            buildQuestionnaireForm(mode: 'single', onSuccess: (_) => null),
           );
 
           expect(
@@ -285,7 +300,7 @@ void main() {
         size: const Size(90, 34),
         (tester) async {
           await tester.pumpComponent(
-            buildQuestionnaireForm(mode: 'paginated', onSubmit: (_) {}),
+            buildQuestionnaireForm(mode: 'paginated', onSuccess: (_) => null),
           );
 
           expect(

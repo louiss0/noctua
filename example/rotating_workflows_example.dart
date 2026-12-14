@@ -27,7 +27,7 @@ Future<void> main() async {
         builder: (submit) => RotatingForm(
           width: RotatingFormWidth.full,
           structureTheme: RotatingFormStructureTheme.minimal,
-          onSubmit: submit,
+          onSuccess: submit,
           fieldSets: [
             FieldSet(
               name: 'Deploy',

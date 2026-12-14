@@ -108,7 +108,7 @@ void main() {
       await testNocterm('ascii compatibility help', (tester) async {
         await tester.pumpComponent(
           SingleForm(
-            onSubmit: (_) {},
+            onSuccess: (_) => null,
             children: const [TextInput(label: 'name')],
           ),
         );
@@ -166,7 +166,7 @@ void main() {
             AsciiThemeScope(
               profile: coreProfile(actionPrefix: '<<', actionSuffix: '>>'),
               child: SingleForm(
-                onSubmit: (_) {},
+                onSuccess: (_) => null,
                 children: const [TextInput(label: 'name')],
               ),
             ),
@@ -397,7 +397,10 @@ void main() {
           AsciiThemeScope(
             profile: coreProfile(),
             child: SingleForm(
-              onSubmit: (values) => submitted = values,
+              onSuccess: (values) {
+                submitted = values;
+                return null;
+              },
               children: const [TextInput(label: 'name', width: 16)],
             ),
           ),

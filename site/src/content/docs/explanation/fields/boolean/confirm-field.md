@@ -30,7 +30,7 @@ A minimal form usage supplies the question as the label:
 
 ```dart
 SingleForm(
-  onSubmit: (values) {},
+  onSuccess: (values) => null,
   children: [
     ConfirmField(label: 'proceed with deletion'),
   ],

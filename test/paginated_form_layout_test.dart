@@ -8,12 +8,12 @@ PaginatedForm layoutForm({
   PaginatedFormWidth width = PaginatedFormWidth.wide,
   PaginatedFormStructureTheme structureTheme =
       PaginatedFormStructureTheme.minimal,
-  void Function(Map<String, Object?>)? onSubmit,
+  SubmissionSuccessHandler<Map<String, Object?>>? onSuccess,
 }) {
   return PaginatedForm(
     width: width,
     structureTheme: structureTheme,
-    onSubmit: onSubmit ?? (_) {},
+    onSuccess: onSuccess ?? (_) => null,
     fieldSets: const [
       FieldSet(
         name: 'Identity',

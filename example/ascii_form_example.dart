@@ -55,7 +55,7 @@ NoctermApp buildAsciiFormExample({
   AsciiSkin? skin,
   AsciiSkin? nestedSkin,
   TuiThemeData colorTheme = TuiThemeData.dark,
-  void Function(Map<String, Object?>)? onSubmit,
+  SubmissionSuccessHandler<Map<String, Object?>>? onSuccess,
 }) {
   final effectiveSkin = skin ?? AsciiSkins.classicPlus;
   final effectiveNestedSkin = nestedSkin ?? AsciiSkins.caretGate;
@@ -70,9 +70,10 @@ NoctermApp buildAsciiFormExample({
         builder: (submit) => SingleForm(
           title: 'Universal ASCII skin',
           submitLabel: 'Save profile',
-          onSubmit: (values) {
-            onSubmit?.call(values);
+          onSuccess: (values) {
+            onSuccess?.call(values);
             submit(values);
+            return null;
           },
           children: [
             const FormNote(

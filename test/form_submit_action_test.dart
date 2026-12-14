@@ -12,7 +12,10 @@ void main() {
         Map<String, Object?>? submitted;
         await tester.pumpComponent(
           SingleForm(
-            onSubmit: (values) => submitted = values,
+            onSuccess: (values) {
+              submitted = values;
+              return null;
+            },
             children: const [
               TestTextField(label: 'name'),
               FormSubmitAction(label: 'Send'),
@@ -33,7 +36,10 @@ void main() {
       Map<String, Object?>? submitted;
       await tester.pumpComponent(
         PaginatedForm(
-          onSubmit: (values) => submitted = values,
+          onSuccess: (values) {
+            submitted = values;
+            return null;
+          },
           fieldSets: const [
             FieldSet(
               name: 'Identity',

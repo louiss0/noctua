@@ -9,7 +9,7 @@ void main() {
     await testNocterm('single minimal help affordance', (tester) async {
       await tester.pumpComponent(
         SingleForm(
-          onSubmit: (_) {},
+          onSuccess: (_) => null,
           children: const [TestTextField(label: 'name')],
         ),
       );
@@ -26,7 +26,7 @@ void main() {
         SingleForm(
           title: 'Profile',
           structureTheme: SingleFormStructureTheme.cardShell,
-          onSubmit: (_) {},
+          onSuccess: (_) => null,
           children: const [TestTextField(label: 'name')],
         ),
       );
@@ -46,7 +46,7 @@ void main() {
         SingleForm(
           title: 'Profile',
           structureTheme: SingleFormStructureTheme.modalFrame,
-          onSubmit: (_) {},
+          onSuccess: (_) => null,
           children: const [TestTextField(label: 'name')],
         ),
       );
@@ -69,7 +69,7 @@ void main() {
           SingleForm(
             title: 'Profile',
             structureTheme: SingleFormStructureTheme.inverseBands,
-            onSubmit: (_) {},
+            onSuccess: (_) => null,
             children: const [TestTextField(label: 'name')],
           ),
         );
@@ -88,7 +88,7 @@ void main() {
       (tester) async {
         await tester.pumpComponent(
           SingleForm(
-            onSubmit: (_) {},
+            onSuccess: (_) => null,
             children: const [
               TestTextField(label: 'first'),
               TestTextField(label: 'second'),
@@ -112,7 +112,7 @@ void main() {
           title: 'Profile',
           width: SingleFormWidth.compact,
           structureTheme: SingleFormStructureTheme.cardShell,
-          onSubmit: (_) {},
+          onSuccess: (_) => null,
           children: const [TestTextField(label: 'name')],
         ),
       );
@@ -134,7 +134,10 @@ void main() {
             SingleForm(
               structureTheme: SingleFormStructureTheme.inverseBands,
               layout: const FormLayout(actionAlignment: MainAxisAlignment.end),
-              onSubmit: (values) => submitted = values,
+              onSuccess: (values) {
+                submitted = values;
+                return null;
+              },
               children: const [TestTextField(label: 'name')],
             ),
           );

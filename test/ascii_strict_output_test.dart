@@ -64,7 +64,7 @@ void main() {
                 shellTreatment: AsciiShellTreatment.stepRail,
               ),
               child: PaginatedForm(
-                onSubmit: (_) {},
+                onSuccess: (_) => null,
                 fieldSets: [
                   FieldSet(
                     name: 'Profile',
@@ -152,7 +152,10 @@ void main() {
               child: SingleForm(
                 title: unicodeTitle,
                 structureTheme: SingleFormStructureTheme.modalFrame,
-                onSubmit: (values) => submitted = values,
+                onSuccess: (values) {
+                  submitted = values;
+                  return null;
+                },
                 children: [
                   const TextInput(
                     label: unicodeInputLabel,
@@ -236,7 +239,10 @@ void main() {
             SingleForm(
               title: 'Compatibility',
               structureTheme: SingleFormStructureTheme.modalFrame,
-              onSubmit: (values) => submitted = values,
+              onSuccess: (values) {
+                submitted = values;
+                return null;
+              },
               children: [
                 const TextInput(label: 'name', initialValue: 'Ada', width: 18),
                 Select<String>(
@@ -284,7 +290,7 @@ void main() {
       );
     });
 
-    test('validation workflow chrome is strict ASCII while Unicode issue text and labels survive', () async {
+    test('validation pipeline chrome is strict ASCII while Unicode issue text and labels survive', () async {
       await testNocterm('integration strict validation user unicode', (
         tester,
       ) async {
@@ -297,24 +303,13 @@ void main() {
               skin: AsciiSkins.caretGate,
               shellTreatment: AsciiShellTreatment.triageConsole,
             ),
-            child:
-                SubmissionWorkflow<
-                  Map<String, Object?>,
-                  Map<String, Object?>,
-                  Map<String, Object?>
-                >(
-                  validate: (_) => ValidationFailure(const [
-                    ValidationIssue(
-                      label: unicodeLabel,
-                      message: unicodeMessage,
-                    ),
-                  ]),
-                  builder: (submit, formController, isBusy) => SingleForm(
-                    controller: formController,
-                    onSubmit: submit,
-                    children: const [TextInput(label: unicodeLabel)],
-                  ),
-                ),
+            child: SingleForm(
+              validate: (_) => const ValidationFailure([
+                ValidationIssue(label: unicodeLabel, message: unicodeMessage),
+              ]),
+              onSuccess: (_) => null,
+              children: const [TextInput(label: unicodeLabel)],
+            ),
           ),
         );
 
