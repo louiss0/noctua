@@ -14,9 +14,9 @@ Imagine a project-planning single form. The user focuses `start date`, types `20
 
 ## What it expresses
 
-The answer is a `SegmentedCivilValue<Date>`: the raw segment state plus a zoneless `Date` when every segment is complete and calendar-correct. The raw segments are always preserved, so partial input like a filled year with an empty day, or impossible input like February 30, is emitted faithfully rather than rejected. In those cases `value` is `null` inside the segmented answer.
+While editing, the field state is a `SegmentedCivilValue<Date>`: the raw segment state plus a zoneless `Date` when every segment is complete and calendar-correct. The raw segments are preserved in that editing state, so partial input like a filled year with an empty day is not silently rewritten; its `value` is `null`. Impossible calendar combinations such as February 30 are rejected atomically when editing would create them.
 
-`Date` is a civil value: no time zone, no UTC conversion, no daylight-saving semantics. It is a calendar position, not a moment. Validation of what the date means—past, future, blackout periods—belongs to the application.
+The ordinary submission value is only the parsed `Date?`. Blank or incomplete input therefore emits `null` rather than a malformed string or a segmented wrapper, while calendar-impossible input is prevented by the editor. `Date` is a civil value: no time zone, no UTC conversion, no daylight-saving semantics. It is a calendar position, not a moment. Validation of what the date means—past, future, blackout periods—belongs to the application.
 
 ## How it behaves in a single form
 
@@ -50,13 +50,12 @@ Inside a `SingleForm`, `standaloneFocused` is ignored.
 
 ## What Submit emits
 
-Submit emits the segmented answer under the label:
+Submit emits the parsed date or `null` under the label:
 
 ```dart
 // If the label is 'start date':
-final answer = values['start date'] as SegmentedCivilValue<Date>;
-answer.value; // Date(2026, 6, 15) when complete, null when partial
-answer.segments; // the raw segment strings, always preserved
+final answer = values['start date'] as Date?;
+// Date(2026, 6, 15) when complete, null when blank or partial
 ```
 
-The form never blocks blank, incomplete, or impossible input. The application reads both the raw segments and the parsed value and decides what each state means.
+The form never blocks blank or incomplete input. It emits `null` for those states, and the application decides whether `null` is acceptable. The raw segment strings remain part of the field's inspectable editing state rather than polluting the ordinary submission map.

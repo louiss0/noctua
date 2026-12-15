@@ -1,33 +1,77 @@
 ---
-title: Why forms exist
-description: The design ideas behind Noctua's three form containers.
+title: Form philosophy
+description: What Noctua's forms do—from building and validating a form with Zema to correcting errors and the broader design philosophy.
 ---
 
-A terminal field is useful by itself, but real input rarely consists of one isolated answer. A form exists because a group of answers has a shape: the answers belong together, they are traversed together, and at some point the user commits them together.
+A Noctua form does four concrete jobs: it arranges labeled field components, manages focus and movement across them, reads every mounted field into one fixed submission when the user activates Submit, and coordinates the submission pipeline that validates and processes that submission.
 
-Noctua treats that shape as a design decision rather than a visual container. It separates three concerns that form systems often merge:
+## 1. Creating a form
 
-1. **A field owns its answer.** Editing state, partial input, focus, and control-specific keyboard behavior live inside the field.
-2. **A form owns composition and navigation.** It arranges fields, moves focus, decides what structural movement means, and materializes a submission.
-3. **The application owns judgment.** Validation, persistence, network access, error recovery, and success behavior happen outside the form.
+Building a form in Noctua follows a straight three-step path: define labeled fields, mount them in a form container, and validate the fixed submission in your application—for example with [Zema](https://pub.dev/packages/zema).
 
-That separation explains most of Noctua's design. It also explains what forms do not do. They do not inspect answers for correctness, reject malformed input, or transform input into domain objects. Those decisions belong to the consuming application.
+### Step 1: Match field labels to your schema
 
-## The label is the contract
+Every field's `label` becomes its key in the submission map. When you validate with Zema, those labels map directly to the keys of `z.object(...)`:
 
-Every field has a label. In a form, that label is more than visible text: it identifies the field and becomes the key in the submitted map. Because labels are keys, they must be unique within the form that aggregates them.
+```dart
+import 'package:zema/zema.dart';
 
-When Submit is activated, the form reads current answers and emits a fixed map. Later edits do not mutate that map. The application receives a stable artifact instead of a live view into component state.
+final accountSchema = z.object({
+  'username': z.string().trim().min(3, message: 'Use at least 3 characters.'),
+  'email': z.string().trim().email(message: 'Enter a valid email address.'),
+  'port': z.integer().gte(1024, message: 'Use a non-privileged port.'),
+});
+```
 
-## Navigation is part of meaning
+### Step 2: Pick a form container
 
-The three form containers differ less in what they render than in what movement means.
+Wrap your fields in the container whose movement matches the task:
 
-- `SingleForm` puts every field in one continuous body. Movement is ordinary focus traversal; there is no structural journey.
-- `PaginatedForm` creates a fixed sequence. Moving backward and forward changes which part of one larger form is visible, but it does not erase earlier answers.
-- `RotatingForm` creates independent named bodies. Switching is a change of context, not progress through a sequence, and it deliberately discards the outgoing body's state.
+- [SingleForm](/explanation/forms/single-form/) for one continuous body.
+- [PaginatedForm](/explanation/forms/paginated-form/) for ordered `FieldSet` steps that keep earlier answers mounted.
+- [RotatingForm](/explanation/forms/rotating-form/) for independent named `FieldSet` bodies that reset on switch.
 
-These distinctions matter because similar visuals can imply different promises. A Back button in a sequence implies that earlier work still exists. A name in a rotating selector implies a separate kind of work. Noctua makes that difference explicit rather than leaving it as a styling accident.
+### Step 3: Wire the form's submission pipeline to Zema
+
+Translate Zema's `ZemaResult` into Noctua's non-generic validation verdict. Validation does not transform the submission: when it succeeds, the same fixed map is passed to `onSuccess`.
+
+```dart
+SingleForm(
+  title: 'Service setup',
+  submitLabel: 'Save',
+  validate: (values) {
+    return switch (accountSchema.safeParse(values)) {
+      ZemaSuccess() => const ValidationSuccess(),
+      ZemaFailure(:final errors) => ValidationFailure([
+        for (final error in errors)
+          ValidationIssue(
+            path: [error.pathString],
+            message: error.message,
+            code: error.code,
+          ),
+      ]),
+    };
+  },
+  onSuccess: (values) async {
+    // Runs only after Zema returns zero errors.
+    // Save, call a service, write a file, or perform another side effect here.
+    return 'Service setup saved.';
+  },
+  children: const [
+    TextInput(label: 'username', placeholder: 'ada', width: 32),
+    TextInput(label: 'email', placeholder: 'ada@example.com', width: 32),
+    IntegerField(label: 'port', initialValue: 8080),
+  ],
+);
+```
+
+:::caution[Validation verdicts do not carry transformed data]
+Zema transformations such as `trim()` affect validation, but they do not rewrite the fixed submission map. If a side effect needs transformed data, parse the same fixed values again inside `onSuccess` and use that output.
+:::
+
+:::tip[No schema lock-in]
+Zema is not a dependency of Noctua. Any validator—hand-written checks, async API calls, or another schema library—plugs into the same `ValidationSuccess` / `ValidationFailure` verdict contract.
+:::
 
 ## Reading the behavior captures
 
@@ -37,20 +81,37 @@ The single, paginated, and rotating form explanations each begin with a short lo
 - In the [PaginatedForm capture](/explanation/forms/paginated-form/), watch the typed display name. The user moves forward and then back; the answer is still present because inactive field sets remain mounted.
 - In the [RotatingForm capture](/explanation/forms/rotating-form/), watch the typed profile input. The user switches away and then returns; the body has been recreated from its initial configuration because rotation is destructive.
 
-The important contrast is not the motion itself. All three interfaces involve movement. The contrast is what that movement promises about the user's work: shared continuity in a single form, preservation in pagination, and disposal in rotation.
+The important contrast is not the motion itself. All three interfaces involve movement. The contrast is what that movement promises about the user's work: shared continuity in a single form, preservation in pagination, and disposal in rotation. The captures use realistic presentation scenarios and distinct certified ambient color themes so each terminal is legible; their colors are presentation choices, not the behavioral lesson.
 
-The captures use realistic presentation scenarios and distinct dark certified ambient color themes so each terminal is legible. Their colors are presentation choices, not the behavioral lesson.
+## 2. Validation and correcting fields
 
-## Forms do not validate
+When Submit is activated, the form captures a fixed submission snapshot and runs its submission pipeline. Each form owns exactly one internal pipeline: it asks the application's optional `validate` callback for a verdict and, only after validation succeeds, invokes the application's required `onSuccess` callback. The form coordinates progress, feedback, retry, and cancellation; the validation rules and side effects stay in the application.
 
-Noctua's forms emit answers; they do not decide whether those answers are good. This is not missing functionality. It is the boundary that keeps the form reusable.
+- While `validate` returns `ValidationFailure`, the form stays in its editing phase. `onSuccess` does not run.
+- Every live answer stays intact inside its field. The user never loses work because one field failed validation.
+- `validate` may be synchronous or asynchronous. If it is omitted, validation succeeds immediately.
+- `onSuccess` may also be synchronous or asynchronous. Its returned nonblank string is displayed as success feedback.
 
-A blank string, malformed email address, impossible date, missing selection, or unusable file path may be invalid in one application and meaningful intermediate input in another. The field preserves what the user actually did. The form faithfully aggregates it. Validation interprets the result afterward, in the application that understands the domain.
+### How the user finds and fixes errors
 
-Each form owns a submission pipeline at that boundary. It captures the fixed submission, asks the application's `validate` callback for a verdict, and hands the same submission to the application's `onSuccess` callback. The form coordinates progress, feedback, retry, and cancellation; the rules and side effects stay in the application.
+1. **Jump straight to the broken field.** `ValidationSummary` lists every `ValidationIssue`. When an issue resolves to a registered field label, it also exposes a `Focus <label>` action backed by the form controller's reveal behavior. Activating it moves focus directly to that field—and in a `PaginatedForm`, automatically switches to the `FieldSet` containing it without disturbing answers on other steps.
+2. **Watch errors clear as you type.** After a failed submit, **reactive validation feedback** re-checks live edits with `feedbackValidator` when one is supplied, or with `validate` otherwise. As the user fixes a field, its issue disappears from the summary without running `onSuccess` early.
+3. **Submit again to finish.** When validation passes, activating Submit invokes `onSuccess` with a fresh fixed submission.
 
-## Choosing the form
+:::caution[Reactive feedback never auto-submits]
+Live re-validation only updates the error display so the user knows when a field is fixed. Completing the form still requires an explicit Submit.
+:::
 
-Choose `SingleForm` when the whole input task fits in one continuous reading and editing context. Choose `PaginatedForm` when a single task is easier to understand as ordered stages and earlier answers must remain intact. Choose `RotatingForm` when the user is switching between independent named workflows rather than completing one larger workflow in steps.
+## 3. The broader philosophy
 
-The important question is not “which form looks better?” It is “what promise should navigation make?”
+Noctua separates two concerns that form libraries often blur together:
+
+- **Prevent improper keyboard input at the source.** Each field enforces its own input structure—refusing letters in an integer field, invalid calendar dates, or malformed color notation—and **navigation mode** (`navigationChord`, default `Ctrl+X`, with optional `vimNavigation`) keeps form movement keys from colliding with field editing.
+- **Make validation the application's choice.** Blocking bad keystrokes is not domain validation. Nullable structured fields emit `null` for blank or incomplete input; non-nullable fields use explicit empty-state contracts rather than becoming `null`. Noctua never decides whether an answer is required or acceptable for your business rules.
+
+Everything else in the form layer supports that split without getting in the way:
+
+- **Shared `FieldSet`s** let `PaginatedForm` and `RotatingForm` share configuration (`name`, `children`, per-set `submitLabel`, `structureTheme`, `width`, `layout`, body-only `theme`, and `ownsSubmitAction`) while the container decides whether switching retains or discards state.
+- **Automatic overflow scrolling** keeps tall `SingleForm` and `RotatingForm` bodies operable with focus-following scroll and a pinned Submit action, while `PaginatedForm` remains a bounded column owned by the host layout.
+- **`F1` generated help** (`leadingHelpSections`, `trailingHelpSections`, `fieldHelpHints`) and **`FormReview` / `FormReview.fixed`** give users live guidance and read-only answer summaries without taking state ownership away from the fields.
+- **Form-owned submission pipelines** keep Submit capture, validation orchestration, feedback, rotating lifetime, and review placement in the component that already owns those interactions, while application callbacks keep ownership of validation rules and side effects.

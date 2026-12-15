@@ -29,7 +29,7 @@ import 'package:nocterm/nocterm.dart';
 import 'package:noctua/noctua.dart';
 ```
 
-Use `package:noctua/noctua.dart` for fields, forms, presentation helpers, and submission workflow types. Use the separate themes library only when selecting one of Noctua's ambient color themes:
+Use `package:noctua/noctua.dart` for fields, forms, presentation helpers, and submission-pipeline types. Use the separate themes library only when selecting one of Noctua's ambient color themes:
 
 ```dart
 import 'package:noctua/themes.dart';
@@ -53,4 +53,6 @@ Future<void> main() async {
 }
 ```
 
-Once the dependency is in place, the important question is which form model matches the user's work. Continue with [why forms exist](/explanation/forms/).
+:::tip[Next step]
+Once the dependency is in place, start with [form philosophy](/explanation/forms/) to choose the container that matches the user's work.
+:::

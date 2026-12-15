@@ -14,9 +14,9 @@ Imagine an operations single form. The user focuses `backup time`, types `02` fo
 
 ## What it expresses
 
-The answer is a `SegmentedCivilValue<Time>`: raw segment state plus a zoneless `Time` when the segments are complete and correct. Hour, minute, and optional second segments each clamp to their own ranges, while partial input is preserved with `value` as `null` inside the segmented answer.
+While editing, the field state is a `SegmentedCivilValue<Time>`: raw segment state plus a zoneless `Time` when the segments are complete and correct. Hour, minute, and optional second segments each clamp to their own ranges, while partial input is preserved with `value` as `null` inside the segmented state.
 
-The zoneless nature matters: 02:30 does not exist twice or zero times here, because there is no daylight-saving interpretation at all. The civil time is exactly what the user typed, and the application decides later how it maps onto real moments.
+The ordinary submission value is only the parsed `Time?`. Blank or incomplete input therefore emits `null` rather than a malformed string or a segmented wrapper. The zoneless nature matters: 02:30 does not exist twice or zero times here, because there is no daylight-saving interpretation at all. The civil time is exactly what the user typed, and the application decides later how it maps onto real moments.
 
 ## How it behaves in a single form
 
@@ -58,12 +58,12 @@ Inside a `SingleForm`, `standaloneFocused` is ignored.
 
 ## What Submit emits
 
-Submit emits the segmented answer under the label:
+Submit emits the parsed time or `null` under the label:
 
 ```dart
 // If the label is 'backup time':
-final answer = values['backup time'] as SegmentedCivilValue<Time>;
-answer.value; // Time(2, 30) when complete, null when partial
+final answer = values['backup time'] as Time?;
+// Time(2, 30) when complete, null when blank or partial
 ```
 
-The application interprets the civil time—attaching it to a date, a zone, a schedule—after receiving both the parsed value and the preserved segments.
+The application interprets the civil time—attaching it to a date, a zone, a schedule—after receiving the parsed value. The raw segment strings remain part of the field's inspectable editing state rather than polluting the ordinary submission map.

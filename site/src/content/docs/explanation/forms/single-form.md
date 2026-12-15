@@ -3,35 +3,51 @@ title: About SingleForm
 description: The runtime workflow of a form with one continuous body.
 ---
 
-`SingleForm` presents every child in one continuous body. Its workflow has no structural movement or body switching: fields mount together, remain visible together, share one focus traversal, and contribute to one fixed submission map.
+`SingleForm` presents every child in one continuous body. There are no steps and no body switching: fields mount together, share one focus order, and contribute to one fixed submission map.
 
 ![Terminal recording of a single form keeping the release name, maintainer email, and release-notes checkbox visible together while focus traverses them and reaches Submit.](/assets/forms/single-form-continuous-editing.gif)
 
-*What to notice: `Ada` is typed as the release name, `ada@x.dev` is typed as the maintainer email, and the release-notes checkbox is toggled without any field disappearing. The important fact is continuity: focus moves through one shared body rather than navigating between structural contexts.*
+:::tip[What to notice]
+`Ada` is typed as the release name, `ada@x.dev` is typed as the maintainer email, and the release-notes checkbox is toggled inside one shared session. Continuity means one mounted editing session rather than moving between separate steps or bodies.
+:::
 
 ## Ownership: one continuous editing session
 
-When a `SingleForm` mounts, it checks that field labels are unique and mounts its children together. Each stateful field creates its own editing state. Initial values are copied into that state as seeds; after mount, the field — not the parent configuration — owns the current answer.
+When a `SingleForm` mounts, it checks that field labels are unique and mounts its children together. Each stateful field creates its own editing state from its initial value; after mount, the field—not the parent configuration—owns the current answer.
 
-Fields and focusable actions register with the form's `FormController` in deterministic order. Registration connects each label to a live value reader without copying the field's answer into the controller. The first registered participant initially receives form focus.
+Fields and focusable actions register with a `FormController` in deterministic order. Omit `controller` to let the form manage its own, or pass one to read live snapshots and drive focus from outside. Registration connects each label to a live value reader without copying answers into the controller, and the first registered participant starts with focus.
 
-Because every child remains mounted and visible, there is no hidden state to reason about. The user can compare related answers directly, and the form can treat the whole body as one editing session.
+Continuity does not require every child to fit on screen at once. It means one mounted editing session, one focus order, and one submission context.
 
-## Navigation: focus traversal is the whole model
+Shell chrome and spacing are shaped with `title`, `width`, `structureTheme`, and `layout`.
 
-The focused field interprets its own editing keys: a text field edits text, a choice control moves or selects options, a stepper adjusts its number, and so on. The form does not intercept ordinary editing input and does not inspect the answer being produced. Partial, malformed, blank, or semantically invalid input is preserved according to the field's own answer model.
+## Overflow scrolling: keeping large bodies operable
 
-Tab moves focus forward through the currently focusable fields and actions in registration order. Shift+Tab moves backward. Traversal wraps at the ends.
+When the inline body fits the terminal height, `SingleForm` renders it unchanged. When the body is taller than the available space, the form clips it in a scrollable body region with a one-cell vertical scrollbar, starts at the top, and pins the shell-provided Submit action at the bottom. Horizontal centering stays intact, while vertical alignment from `layout` applies only when the body fits.
 
-This is the only navigation workflow in a single form. There is no Next or Back button, no structural target to reveal, and no hidden body whose state must be considered. Movement changes focus, not visibility or ownership.
+Focus-following scroll adjusts just enough to keep the focused field or action visible as focus moves, the terminal resizes, or content changes height. Mouse-wheel scrolling works at any time.
+
+:::caution[Overflow boundaries]
+In very short terminals where chrome, one body row, and the pinned submit region cannot all fit, the body row wins. Vertical flex children are outside the scrollable-body contract.
+:::
+
+## Navigation: focus traversal, modal navigation, and help
+
+The focused field owns its editing keys: a text field edits text, a choice control picks options, a numeric field adjusts its value, and so on. The form does not intercept ordinary editing input or judge the answer being produced. Blank, incomplete, or domain-invalid input stays as the field exposes it.
+
+`Tab` moves focus forward through focusable fields and actions in registration order, and `Shift+Tab` moves backward, wrapping at both ends. Because a single form has no structural target, there is no Back or Next action and no hidden field set.
+
+Modal navigation (`navigationChord`, `vimNavigation`) and `F1` generated help (`leadingHelpSections`, `trailingHelpSections`, `fieldHelpHints`) work the same way as in every form: arrows still move focus in navigation mode, while `PageUp`, `PageDown`, `Home`, and `End` scroll an overflowing body.
 
 ## Submission: one fixed aggregate snapshot
 
-The form's Submit action is part of traversal. When the focused action is activated with Enter or Space, the form asks the controller for a snapshot.
+The form's Submit action (renamed with `submitLabel`, default `'Submit'`) participates in focus traversal. Activating it with `Enter` or `Space` asks the controller for a snapshot.
 
 The controller reads every registered field's current value at that moment and places it in a label-keyed `Map<String, Object?>`. The map is fixed when Submit is activated and becomes the form's one submission for that attempt. Collection values are defensively copied where applicable, so later editing cannot mutate the artifact the application received.
 
-`SingleForm` owns the coordination of that submission but not its meaning. It passes the fixed map to the application's optional `validate` callback, which returns a `ValidationSuccess` or `ValidationFailure` verdict, and then to the required `onSuccess` callback, which performs the application's side effect and may return a success message. The form shows progress, validation issues with focus actions, operational errors with Retry, optional Cancel, and the success message near its Submit action. It does not close itself or move to another screen. Meanwhile, the fields still own their live state and stay editable; only the captured submission is fixed.
+`SingleForm` owns the coordination of that submission but not its meaning. It passes the fixed map to the application's optional `validate` callback, which returns a `ValidationSuccess` or `ValidationFailure` verdict. Only after validation succeeds does the form invoke the required `onSuccess` callback, which performs the application's side effect and may return a success message. The form shows progress, validation issues with focus actions where available, operational errors (with Retry only for retryable success-handler failures), optional Cancel, and the success message near its Submit action—or in a live `FormReview` that sets `showsSubmissionStatus`. It does not close itself or move to another screen. Meanwhile, the fields still own their live state and stay editable; only the captured submission is fixed.
+
+The visual presentation can change. The behavioral promise cannot: as long as the same single form stays mounted, its children share one continuous editing session and one aggregate submission pipeline.
 
 ## The capture uses this exact form
 
@@ -55,4 +71,54 @@ TuiTheme(
 )
 ```
 
-The visual presentation can change. The behavioral promise cannot: as long as the same single form remains mounted, all of its children share one continuous visible editing session and one aggregate submission.
+## Step-by-step setup
+
+### 1. Define the fields and labels
+
+Choose each field's `label` first—those strings become the keys in the submitted map:
+
+```dart
+const fields = [
+  TextInput(label: 'release name', placeholder: 'aurora', width: 32),
+  CheckboxField(label: 'publish release notes'),
+];
+```
+
+### 2. Mount them in `SingleForm`
+
+Pass the fields as `children` and handle the fixed map in `onSuccess`:
+
+```dart
+SingleForm(
+  title: 'Release publishing',
+  submitLabel: 'Publish',
+  structureTheme: SingleFormStructureTheme.cardShell,
+  onSuccess: (values) {
+    // values: {'release name': 'v1.2.0', 'publish release notes': true}
+    return null;
+  },
+  children: fields,
+)
+```
+
+### 3. What renders and what `onSuccess` receives
+
+```text
+╭─ Release publishing ──────────────────╮
+│ > release name                        │
+│   ┌────────────────────────────────┐  │
+│   │ v1.2.0                         │  │
+│   └────────────────────────────────┘  │
+│                                       │
+│   publish release notes               │
+│   [x] checked                         │
+│                                       │
+│                          [ Publish ]  │
+╰───────────────────────────────────────╯
+                 │
+                 ▼  onSuccess
+  {
+    'release name': 'v1.2.0',
+    'publish release notes': true,
+  }
+```

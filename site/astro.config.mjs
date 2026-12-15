@@ -24,7 +24,7 @@ export default defineConfig({
 				{
 					label: 'Understanding forms',
 					items: [
-						{ label: 'Why forms exist', slug: 'explanation/forms' },
+						{ label: 'Form philosophy', slug: 'explanation/forms' },
 						{ label: 'SingleForm', slug: 'explanation/forms/single-form' },
 						{ label: 'PaginatedForm', slug: 'explanation/forms/paginated-form' },
 						{ label: 'RotatingForm', slug: 'explanation/forms/rotating-form' },
