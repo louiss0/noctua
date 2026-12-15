@@ -8,6 +8,7 @@ import '../core/form_field.dart';
 import '../core/form_help_hint.dart';
 import '../core/form_interaction.dart';
 import '../core/form_layout.dart';
+import '../core/form_overflow.dart';
 import '../core/form_scope.dart';
 import '../pipeline/submission_feedback.dart';
 import '../pipeline/submission_pipeline.dart';
@@ -68,6 +69,14 @@ class FormPage extends FieldSet {
 /// available on the final field set and emits values from every field
 /// set, including field sets the user never visited. Field set changes
 /// never validate, clear, emit, or transform values.
+///
+/// When the active field set is an overflowing body, the form clips it in
+/// a scrollable body region with a persistent scrollbar and
+/// focus-following scroll. Back, Next, and shell-provided Submit stay in
+/// the shell's existing action region rather than entering the scrollable
+/// body. Vertical scroll starts at the top whenever another field set
+/// becomes active, before focus-following scroll reveals the active
+/// participant.
 ///
 /// ### Basic usage
 ///
@@ -257,6 +266,8 @@ class PaginatedForm extends StatefulComponent {
 class _PaginatedFormState extends State<PaginatedForm> {
   late final FormController _controller =
       component.controller ?? FormController();
+  late final FormOverflowScrollCoordinator _overflowCoordinator =
+      FormOverflowScrollCoordinator();
   late final SubmissionPipeline<Map<String, Object?>> _pipeline =
       SubmissionPipeline<Map<String, Object?>>(
         formController: _controller,
@@ -326,6 +337,7 @@ class _PaginatedFormState extends State<PaginatedForm> {
   void dispose() {
     _pipeline.dispose();
     _controller.removeListener(_handleControllerChange);
+    _overflowCoordinator.dispose();
     super.dispose();
   }
 
@@ -345,6 +357,7 @@ class _PaginatedFormState extends State<PaginatedForm> {
       component.fieldSets.length - 1,
     );
     if (nextSet != _fieldSetIndex && mounted && _elementActive) {
+      _overflowCoordinator.resetScroll();
       setState(() => _fieldSetIndex = nextSet);
     }
   }
@@ -480,6 +493,7 @@ class _PaginatedFormState extends State<PaginatedForm> {
   }
 
   void _goToPage(int index) {
+    _overflowCoordinator.resetScroll();
     setState(() {
       _fieldSetIndex = index.clamp(0, component.fieldSets.length - 1);
     });
@@ -526,37 +540,40 @@ class _PaginatedFormState extends State<PaginatedForm> {
             activeFieldSetIndex: _fieldSetIndex,
           ),
           navigateStructural: _navigateStructural,
-          child: FormInteractionShell(
-            controller: _controller,
-            navigationChord: component.navigationChord,
-            vimNavigation: component.vimNavigation,
-            leadingHelpSections: component.leadingHelpSections,
-            trailingHelpSections: component.trailingHelpSections,
-            fieldHelpHints: component.fieldHelpHints,
-            child: Focusable(
-              focused: true,
-              onKeyEvent: _handleRootKey,
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final theme = TuiTheme.of(context);
-                  final chrome = AsciiChrome.maybeOf(context);
-                  final boundedHeight = constraints.maxHeight.isFinite;
-                  final width = _activeSet.width ?? component.width;
-                  final formWidth = width.resolve(constraints.maxWidth);
-                  return Align(
-                    alignment: Alignment.topCenter,
-                    child: SizedBox(
-                      width: formWidth,
-                      height: boundedHeight ? constraints.maxHeight : null,
-                      child: _buildStructure(
-                        theme,
-                        chrome,
+          child: FormOverflowScope(
+            coordinator: _overflowCoordinator,
+            child: FormInteractionShell(
+              controller: _controller,
+              navigationChord: component.navigationChord,
+              vimNavigation: component.vimNavigation,
+              leadingHelpSections: component.leadingHelpSections,
+              trailingHelpSections: component.trailingHelpSections,
+              fieldHelpHints: component.fieldHelpHints,
+              child: Focusable(
+                focused: true,
+                onKeyEvent: _handleRootKey,
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final theme = TuiTheme.of(context);
+                    final chrome = AsciiChrome.maybeOf(context);
+                    final boundedHeight = constraints.maxHeight.isFinite;
+                    final width = _activeSet.width ?? component.width;
+                    final formWidth = width.resolve(constraints.maxWidth);
+                    return Align(
+                      alignment: Alignment.topCenter,
+                      child: SizedBox(
                         width: formWidth,
-                        boundedHeight: boundedHeight,
+                        height: boundedHeight ? constraints.maxHeight : null,
+                        child: _buildStructure(
+                          theme,
+                          chrome,
+                          width: formWidth,
+                          boundedHeight: boundedHeight,
+                        ),
                       ),
-                    ),
-                  );
-                },
+                    );
+                  },
+                ),
               ),
             ),
           ),
@@ -1036,15 +1053,15 @@ class _PaginatedFormState extends State<PaginatedForm> {
     return Expanded(child: content);
   }
 
-  /// Paginated field set bodies remain bounded columns with no internal
-  /// scrolling, so flex children such as [Spacer] or [Expanded] lay out as
-  /// bounded flex content and oversized content is the host layout's
-  /// responsibility.
+  /// Paginated field set bodies use the shared overflowing-body arrangement.
+  /// Fitting bodies retain their ordinary bounded-column layout, including
+  /// direct flex behavior; an overflowing active body becomes a scrollable
+  /// body region while inactive bodies remain mounted at zero size.
   ///
   /// When the Step Rail shell treatment is active the field-set column gains a
   /// vertical progress rail on its leading edge. The rail is visual chrome
   /// only: it does not register fields, capture keys, or change the
-  /// bounded-column contract of the body it sits beside.
+  /// overflowing-body arrangement of the body it sits beside.
   Component _pagesContent(
     bool boundedHeight, {
     EdgeInsets padding = EdgeInsets.zero,
@@ -1218,6 +1235,14 @@ class _PaginatedFormState extends State<PaginatedForm> {
     if (setTheme != null) {
       body = TuiTheme(data: setTheme, child: body);
     }
+    body = FormOverflowBody(
+      coordinator: _overflowCoordinator,
+      enabled: active,
+      hasDirectVerticalFlex: formChildrenHaveDirectVerticalFlex(
+        fieldSet.children,
+      ),
+      child: body,
+    );
     return Flexible(
       flex: boundedHeight && active ? 1 : 0,
       fit: FlexFit.tight,

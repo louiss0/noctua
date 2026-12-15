@@ -10,6 +10,7 @@ Field components own their own editing and answer state. Forms arrange those fie
 - `SingleForm` for presenting all fields together.
 - `PaginatedForm` for fixed field-set sequences whose inactive field sets retain state without receiving focus.
 - `RotatingForm` for switching among independent named single-form-like bodies through a keyboard- and mouse-navigable name strip; every switch resets the outgoing field set's state.
+- Automatic overflow scrolling for tall form bodies, with a persistent scrollbar, focus-following scroll, mouse-wheel input, and navigation-mode scrolling keys.
 - Deterministic label-keyed submission maps that include every registered field.
 - Presentation helpers such as sections, frames, notes, labels, and help text.
 

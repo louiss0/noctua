@@ -100,7 +100,7 @@ All pages remain mounted so component state survives page changes. Inactive page
 
 A submission from the final page includes values from all pages, including pages the user never visited. Components supply their initial or default values in that case.
 
-Page bodies remain bounded columns with no internal scrolling, so flex children such as `Spacer` or `Expanded` behave as bounded flex content and oversized paginated content is the host layout's responsibility to scroll or clip.
+Paginated field set bodies use the same automatic overflowing-body arrangement as single and rotating forms. A fitting body keeps its ordinary bounded-column layout, including direct flex behavior. An overflowing active body is clipped in a scrollable body region with a persistent vertical scrollbar, focus-following scroll, mouse-wheel scrolling, and navigation-mode PageUp/PageDown/Home/End scrolling. Back, Next, and shell-provided Submit remain in the shell's existing pagination action region rather than moving into a separate pinned submit region. A field set with `ownsSubmitAction` keeps its custom action inside the scrollable body. Vertical scroll starts at the top whenever another field set becomes active, before focus-following scroll reveals the active participant, while field state remains retained. As in the other form types, vertical flex children are outside the scrollable-body contract when the body overflows.
 
 ## 7. Rotating form
 

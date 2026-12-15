@@ -112,6 +112,6 @@ Noctua separates two concerns that form libraries often blur together:
 Everything else in the form layer supports that split without getting in the way:
 
 - **Shared `FieldSet`s** let `PaginatedForm` and `RotatingForm` share configuration (`name`, `children`, per-set `submitLabel`, `structureTheme`, `width`, `layout`, body-only `theme`, and `ownsSubmitAction`) while the container decides whether switching retains or discards state.
-- **Automatic overflow scrolling** keeps tall `SingleForm` and `RotatingForm` bodies operable with focus-following scroll and a pinned Submit action, while `PaginatedForm` remains a bounded column owned by the host layout.
+- **Automatic overflow scrolling** keeps tall `SingleForm`, `PaginatedForm`, and `RotatingForm` bodies operable with focus-following scroll. Shell-provided Submit is pinned in single and rotating forms, while paginated Back/Next/Submit already remain in the shell's pagination action region.
 - **`F1` generated help** (`leadingHelpSections`, `trailingHelpSections`, `fieldHelpHints`) and **`FormReview` / `FormReview.fixed`** give users live guidance and read-only answer summaries without taking state ownership away from the fields.
 - **Form-owned submission pipelines** keep Submit capture, validation orchestration, feedback, rotating lifetime, and review placement in the component that already owns those interactions, while application callbacks keep ownership of validation rules and side effects.

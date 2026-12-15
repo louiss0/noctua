@@ -46,8 +46,8 @@ class FormOverflowScope extends InheritedComponent {
   }
 }
 
-/// Coordinates the internal scrollable body region shared by single and
-/// rotating forms.
+/// Coordinates the internal scrollable body region shared by single,
+/// paginated, and rotating forms.
 ///
 /// This class is intentionally not exported from `noctua.dart`: it is the
 /// internal coordination point between form structure, modal keyboard input,
@@ -299,6 +299,7 @@ class FormOverflowBody extends StatelessComponent {
     required this.child,
     this.pinnedTrailingExtent = 0,
     this.hasDirectVerticalFlex = false,
+    this.enabled = true,
   });
 
   /// Internal scroll coordination for this form body.
@@ -313,6 +314,11 @@ class FormOverflowBody extends StatelessComponent {
   /// Whether direct vertical flex children are present. Flex is preserved in
   /// fitting bodies but rejected clearly if the body overflows.
   final bool hasDirectVerticalFlex;
+
+  /// Whether this body participates in overflow scrolling and viewport
+  /// coordination. Inactive retained bodies can remain mounted without
+  /// claiming the shared coordinator.
+  final bool enabled;
 
   @override
   Component build(BuildContext context) {
@@ -332,6 +338,7 @@ class FormOverflowBody extends StatelessComponent {
         coordinator: coordinator,
         pinnedTrailingExtent: pinnedTrailingExtent,
         hasDirectVerticalFlex: hasDirectVerticalFlex,
+        enabled: enabled,
         trackColor: theme.outline,
         thumbColor: theme.primary,
         useAsciiScrollbar: AsciiChrome.maybeOf(context) != null,
@@ -347,6 +354,7 @@ class _FormOverflowBodyRenderComponent
     required this.coordinator,
     required this.pinnedTrailingExtent,
     required this.hasDirectVerticalFlex,
+    required this.enabled,
     required this.trackColor,
     required this.thumbColor,
     required this.useAsciiScrollbar,
@@ -356,6 +364,7 @@ class _FormOverflowBodyRenderComponent
   final FormOverflowScrollCoordinator coordinator;
   final double pinnedTrailingExtent;
   final bool hasDirectVerticalFlex;
+  final bool enabled;
   final Color trackColor;
   final Color thumbColor;
   final bool useAsciiScrollbar;
@@ -366,6 +375,7 @@ class _FormOverflowBodyRenderComponent
       coordinator,
       pinnedTrailingExtent,
       hasDirectVerticalFlex,
+      enabled,
       trackColor,
       thumbColor,
       useAsciiScrollbar,
@@ -381,6 +391,7 @@ class _FormOverflowBodyRenderComponent
       ..coordinator = coordinator
       ..pinnedTrailingExtent = pinnedTrailingExtent
       ..hasDirectVerticalFlex = hasDirectVerticalFlex
+      ..enabled = enabled
       ..trackColor = trackColor
       ..thumbColor = thumbColor
       ..useAsciiScrollbar = useAsciiScrollbar;
@@ -398,6 +409,7 @@ class RenderFormOverflowBody extends RenderObject
     this._coordinator,
     this._pinnedTrailingExtent,
     this._hasDirectVerticalFlex,
+    this._enabled,
     this._trackColor,
     this._thumbColor,
     this._useAsciiScrollbar,
@@ -414,7 +426,7 @@ class RenderFormOverflowBody extends RenderObject
     _coordinator._detachViewport(this);
     _coordinator.controller.removeListener(_handleScrollUpdate);
     _coordinator = value;
-    _coordinator._attachViewport(this);
+    _syncViewportAttachment();
     _coordinator.controller.addListener(_handleScrollUpdate);
     markNeedsLayout();
   }
@@ -435,6 +447,17 @@ class RenderFormOverflowBody extends RenderObject
       _hasDirectVerticalFlex = value;
       markNeedsLayout();
     }
+  }
+
+  bool _enabled;
+  bool get enabled => _enabled;
+  set enabled(bool value) {
+    if (_enabled == value) {
+      return;
+    }
+    _enabled = value;
+    _syncViewportAttachment();
+    markNeedsLayout();
   }
 
   Color _trackColor;
@@ -478,10 +501,18 @@ class RenderFormOverflowBody extends RenderObject
     markNeedsPaint();
   }
 
+  void _syncViewportAttachment() {
+    if (_enabled) {
+      _coordinator._attachViewport(this);
+    } else {
+      _coordinator._detachViewport(this);
+    }
+  }
+
   @override
   void attach(PipelineOwner owner) {
     super.attach(owner);
-    _coordinator._attachViewport(this);
+    _syncViewportAttachment();
   }
 
   @override
@@ -540,6 +571,18 @@ class RenderFormOverflowBody extends RenderObject
 
     final maxWidth = constraints.maxWidth;
     final maxHeight = constraints.maxHeight;
+    if (!_enabled) {
+      child.layout(constraints, parentUsesSize: true);
+      size = constraints.constrain(child.size);
+      _overflowing = false;
+      _contentHeight = child.size.height;
+      _effectivePinnedExtent = 0;
+      _bodyViewportHeight = size.height;
+      final childParentData = child.parentData as BoxParentData;
+      childParentData.offset = Offset.zero;
+      return;
+    }
+
     if (!maxHeight.isFinite) {
       child.layout(
         BoxConstraints(

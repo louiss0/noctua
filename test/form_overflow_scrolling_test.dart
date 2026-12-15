@@ -675,9 +675,47 @@ void main() {
     );
   });
 
-  test('paginated forms remain outside automatic overflow scrolling', () async {
+  test('unsupported overflowing vertical flex fails clearly in a paginated field set', () async {
+    final reported = <Object>[];
+    final previousHandler = NoctermError.onError;
+    NoctermError.onError = (details) => reported.add(details.exception);
+    try {
+      await testNocterm(
+        'paginated overflowing flex failure',
+        size: const Size(60, 10),
+        (tester) async {
+          await tester.pumpComponent(
+            PaginatedForm(
+              onSuccess: (_) => null,
+              fieldSets: [
+                FieldSet(
+                  name: 'Page',
+                  children: [..._overflowFields('flex'), const Spacer()],
+                ),
+              ],
+            ),
+          );
+          await tester.pump();
+        },
+      );
+    } finally {
+      NoctermError.onError = previousHandler;
+    }
+
+    expect(
+      reported.any(
+        (error) =>
+            error is StateError &&
+            error.message.contains('Direct vertical flex children'),
+      ),
+      isTrue,
+      reason: 'frame errors: $reported',
+    );
+  });
+
+  test('an overflowing paginated form clips its body and shows a persistent scrollbar', () async {
     await testNocterm(
-      'paginated overflow unchanged',
+      'paginated overflow scrolling',
       size: const Size(60, 10),
       (tester) async {
         await tester.pumpComponent(
@@ -685,15 +723,357 @@ void main() {
             onSuccess: (_) => null,
             fieldSets: [
               FieldSet(name: 'Page', children: _overflowFields('page')),
+              const FieldSet(
+                name: 'Finish',
+                children: [TestTextField(label: 'finish')],
+              ),
             ],
           ),
         );
 
-        expect(tester.terminalState.containsText('▲'), isFalse);
-        expect(tester.terminalState.containsText('▼'), isFalse);
+        expect(tester.terminalState.containsText('page-5'), isFalse);
+        expect(tester.terminalState.containsText('▲'), isTrue);
+        expect(tester.terminalState.containsText('▼'), isTrue);
+        expect(tester.terminalState.findText('[ Next > ]'), hasLength(1));
       },
     );
   });
+
+  test(
+    'focus-following scroll reveals focused fields in a paginated form',
+    () async {
+      await testNocterm(
+        'paginated focus follows overflow',
+        size: const Size(60, 10),
+        (tester) async {
+          await tester.pumpComponent(
+            PaginatedForm(
+              onSuccess: (_) => null,
+              fieldSets: [
+                FieldSet(name: 'Page', children: _overflowFields('page')),
+                const FieldSet(
+                  name: 'Finish',
+                  children: [TestTextField(label: 'finish')],
+                ),
+              ],
+            ),
+          );
+
+          expect(tester.terminalState.containsText('> page-1'), isTrue);
+          expect(tester.terminalState.containsText('page-5'), isFalse);
+
+          for (var i = 0; i < 4; i++) {
+            await tester.sendTab();
+          }
+
+          expect(tester.terminalState.containsText('> page-5'), isTrue);
+          expect(tester.terminalState.findText('[ Next > ]'), hasLength(1));
+        },
+      );
+    },
+  );
+
+  test(
+    'navigation-mode page and boundary keys scroll a paginated field set',
+    () async {
+      await testNocterm(
+        'paginated navigation scroll keys',
+        size: const Size(60, 10),
+        (tester) async {
+          await tester.pumpComponent(
+            PaginatedForm(
+              onSuccess: (_) => null,
+              fieldSets: [
+                FieldSet(name: 'Page', children: _overflowFields('page')),
+                const FieldSet(
+                  name: 'Finish',
+                  children: [TestTextField(label: 'finish')],
+                ),
+              ],
+            ),
+          );
+
+          await tester.sendKeyEvent(_ctrlX());
+          await tester.sendKey(LogicalKey.end);
+          expect(tester.terminalState.containsText('page-1'), isFalse);
+          expect(tester.terminalState.containsText('page-5'), isTrue);
+
+          await tester.sendKey(LogicalKey.home);
+          expect(tester.terminalState.containsText('page-1'), isTrue);
+
+          await tester.sendKey(LogicalKey.pageDown);
+          expect(tester.terminalState.containsText('page-1'), isFalse);
+
+          await tester.sendKey(LogicalKey.pageUp);
+          expect(tester.terminalState.containsText('page-1'), isTrue);
+        },
+      );
+    },
+  );
+
+  test('paginated structural themes use the scrollable body region during overflow', () async {
+    for (final theme in PaginatedFormStructureTheme.values) {
+      await testNocterm(
+        'paginated overflow structure ${theme.name}',
+        size: const Size(70, 14),
+        (tester) async {
+          await tester.pumpComponent(
+            PaginatedForm(
+              structureTheme: theme,
+              onSuccess: (_) => null,
+              fieldSets: [
+                FieldSet(name: 'Page', children: _overflowFields('page')),
+                const FieldSet(
+                  name: 'Finish',
+                  children: [TestTextField(label: 'finish')],
+                ),
+              ],
+            ),
+          );
+
+          expect(
+            tester.terminalState.containsText('▲'),
+            isTrue,
+            reason: theme.name,
+          );
+          expect(
+            tester.terminalState.containsText('▼'),
+            isTrue,
+            reason: theme.name,
+          );
+          expect(
+            tester.terminalState.findText('[ Next > ]'),
+            hasLength(1),
+            reason: theme.name,
+          );
+        },
+      );
+    }
+  });
+
+  test(
+    'mouse-wheel input scrolls an overflowing paginated field set',
+    () async {
+      await testNocterm(
+        'paginated mouse wheel overflow',
+        size: const Size(60, 10),
+        (tester) async {
+          await tester.pumpComponent(
+            PaginatedForm(
+              onSuccess: (_) => null,
+              fieldSets: [
+                FieldSet(name: 'Page', children: _overflowFields('page')),
+                const FieldSet(
+                  name: 'Finish',
+                  children: [TestTextField(label: 'finish')],
+                ),
+              ],
+            ),
+          );
+
+          for (var i = 0; i < 2; i++) {
+            await tester.sendMouseEvent(
+              const MouseEvent(
+                button: MouseButton.wheelDown,
+                x: 30,
+                y: 4,
+                pressed: true,
+              ),
+            );
+          }
+
+          expect(tester.terminalState.containsText('page-1'), isFalse);
+          expect(tester.terminalState.containsText('page-3'), isTrue);
+          expect(tester.terminalState.findText('[ Next > ]'), hasLength(1));
+        },
+      );
+    },
+  );
+
+  test(
+    'revealing a paginated field switches field sets and scrolls it into view',
+    () async {
+      final controller = FormController();
+
+      await testNocterm(
+        'paginated overflow field reveal',
+        size: const Size(60, 10),
+        (tester) async {
+          await tester.pumpComponent(
+            PaginatedForm(
+              controller: controller,
+              onSuccess: (_) => null,
+              fieldSets: [
+                const FieldSet(
+                  name: 'Start',
+                  children: [TestTextField(label: 'start')],
+                ),
+                FieldSet(name: 'Finish', children: _overflowFields('finish')),
+              ],
+            ),
+          );
+
+          expect(controller.revealField('finish-5'), isTrue);
+          await tester.pump();
+
+          expect(tester.terminalState.containsText('Step 2/2: Finish'), isTrue);
+          expect(tester.terminalState.containsText('> finish-5'), isTrue);
+        },
+      );
+    },
+  );
+
+  test(
+    'paginated field state survives scrolling and field set changes',
+    () async {
+      await testNocterm(
+        'paginated overflow state retention',
+        size: const Size(60, 10),
+        (tester) async {
+          await tester.pumpComponent(
+            PaginatedForm(
+              onSuccess: (_) => null,
+              fieldSets: [
+                FieldSet(name: 'First', children: _overflowFields('first')),
+                FieldSet(name: 'Second', children: _overflowFields('second')),
+              ],
+            ),
+          );
+
+          await tester.enterText('x');
+          await tester.sendKeyEvent(_ctrlX());
+          await tester.sendKey(LogicalKey.end);
+          expect(tester.terminalState.containsText('first-5'), isTrue);
+          await tester.sendKeyEvent(_ctrlX());
+
+          for (var i = 0; i < 5; i++) {
+            await tester.sendTab();
+          }
+          await tester.sendEnter();
+          expect(tester.terminalState.containsText('Step 2/2: Second'), isTrue);
+
+          await tester.enterText('y');
+          for (var i = 0; i < 5; i++) {
+            await tester.sendTab();
+          }
+          await tester.sendEnter();
+
+          expect(tester.terminalState.containsText('Step 1/2: First'), isTrue);
+          expect(tester.terminalState.containsText('"x"'), isTrue);
+
+          for (var i = 0; i < 5; i++) {
+            await tester.sendTab();
+          }
+          await tester.sendEnter();
+          expect(tester.terminalState.containsText('Step 2/2: Second'), isTrue);
+          expect(tester.terminalState.containsText('"y"'), isTrue);
+        },
+      );
+    },
+  );
+
+  test('a paginated body-owned submit action remains reachable inside scrollable content', () async {
+    Map<String, Object?>? submitted;
+
+    await testNocterm(
+      'paginated owned submit overflow',
+      size: const Size(60, 10),
+      (tester) async {
+        await tester.pumpComponent(
+          PaginatedForm(
+            onSuccess: (values) {
+              submitted = values;
+              return null;
+            },
+            fieldSets: [
+              const FieldSet(
+                name: 'Start',
+                children: [TestTextField(label: 'start')],
+              ),
+              FieldSet(
+                name: 'Finish',
+                ownsSubmitAction: true,
+                children: [
+                  ..._overflowFields('finish'),
+                  const FormSubmitAction(label: 'Custom send'),
+                ],
+              ),
+            ],
+          ),
+        );
+
+        await tester.sendTab();
+        await tester.sendEnter();
+        expect(tester.terminalState.containsText('Step 2/2: Finish'), isTrue);
+        expect(tester.terminalState.containsText('Custom send'), isFalse);
+        expect(tester.terminalState.containsText('[ Submit ]'), isFalse);
+
+        for (var i = 0; i < 5; i++) {
+          await tester.sendTab();
+        }
+
+        expect(tester.terminalState.containsText('Custom send'), isTrue);
+        await tester.sendEnter();
+        expect(submitted, isNotNull);
+        expect(submitted!.keys.toList(), [
+          'start',
+          'finish-1',
+          'finish-2',
+          'finish-3',
+          'finish-4',
+          'finish-5',
+        ]);
+      },
+    );
+  });
+
+  test(
+    'paginated field set changes reset vertical scroll to the top',
+    () async {
+      await testNocterm('paginated scroll reset', size: const Size(60, 10), (
+        tester,
+      ) async {
+        await tester.pumpComponent(
+          PaginatedForm(
+            onSuccess: (_) => null,
+            fieldSets: [
+              FieldSet(name: 'First', children: _overflowFields('first')),
+              FieldSet(name: 'Second', children: _overflowFields('second')),
+            ],
+          ),
+        );
+
+        await tester.sendKeyEvent(_ctrlX());
+        await tester.sendKey(LogicalKey.end);
+        expect(tester.terminalState.containsText('first-1'), isFalse);
+        expect(tester.terminalState.containsText('first-5'), isTrue);
+        await tester.sendKeyEvent(_ctrlX());
+
+        for (var i = 0; i < 5; i++) {
+          await tester.sendTab();
+        }
+        await tester.sendEnter();
+
+        expect(tester.terminalState.containsText('Step 2/2: Second'), isTrue);
+        expect(tester.terminalState.containsText('> second-1'), isTrue);
+        expect(tester.terminalState.containsText('second-5'), isFalse);
+
+        await tester.sendKeyEvent(_ctrlX());
+        await tester.sendKey(LogicalKey.end);
+        expect(tester.terminalState.containsText('second-5'), isTrue);
+        await tester.sendKeyEvent(_ctrlX());
+
+        for (var i = 0; i < 5; i++) {
+          await tester.sendTab();
+        }
+        await tester.sendEnter();
+
+        expect(tester.terminalState.containsText('Step 1/2: First'), isTrue);
+        expect(tester.terminalState.containsText('> first-1'), isTrue);
+        expect(tester.terminalState.containsText('first-5'), isFalse);
+      });
+    },
+  );
 
   test('the pinned shell submit remains clickable during overflow', () async {
     var submitted = false;

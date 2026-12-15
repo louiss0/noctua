@@ -23,10 +23,11 @@ abstract interface class FormStructureTheme {}
 ///
 /// [children] is the form body. Field components must be direct children;
 /// rotating forms additionally require at least one direct
-/// [StatefulFormField] per set. Rotating and single forms automatically
-/// scroll an overflowing body. Paginated form bodies remain bounded columns
-/// without internal scrolling; oversized paginated content is the host
-/// layout's responsibility.
+/// [StatefulFormField] per set. Single, paginated, and rotating forms
+/// automatically scroll an active overflowing body. Paginated field sets
+/// retain field state across navigation, while vertical scroll starts at
+/// the top whenever another field set becomes active before focus-following
+/// scroll reveals the active participant.
 ///
 /// [theme], [submitLabel], [structureTheme], [width], and [layout]
 /// optionally override the form-level defaults for this set only. [theme]

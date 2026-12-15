@@ -19,8 +19,16 @@ That mounting strategy is what makes state retention real. Inactive field sets a
 
 Form-level defaults come from `width`, `structureTheme`, and `layout`. A `FieldSet` can override any of those—plus `submitLabel` and `theme`—for its own step. Two rules keep the shell steady: `FieldSet.theme` wraps only the active body while the pagination shell keeps the outer ambient color theme, and action alignment inside `FieldSet.layout` is ignored so the Back/Next/Submit row never jumps between steps.
 
-:::caution[No internal overflow scrolling]
-Unlike `SingleForm` and `RotatingForm`, `PaginatedForm` does not scroll internally. Each field set body stays a bounded column, leaving oversized content to the host layout.
+## Overflow scrolling: tall field sets remain operable
+
+A fitting field set keeps its ordinary bounded-column layout. When the active field set is taller than the available body height, `PaginatedForm` clips it in a scrollable body region with a persistent vertical scrollbar and focus-following scroll, just like `SingleForm` and `RotatingForm`. Mouse-wheel scrolling works at any time; in navigation mode, `PageUp`, `PageDown`, `Home`, and `End` move through the body.
+
+Back, Next, and shell-provided Submit already live in the pagination shell's action region, so they remain visible outside the scrollable body instead of moving into a separate pinned submit region. A final field set with `ownsSubmitAction` keeps its custom submit action inside the scrollable body.
+
+Changing field sets starts vertical scroll at the top of the newly active body before focus-following scroll reveals the active participant. That reset does not discard answers: inactive field sets remain mounted and retain field state.
+
+:::caution[Overflow boundaries]
+Vertical flex children are outside the scrollable-body contract when the body overflows. Fitting bodies keep their ordinary bounded flex behavior.
 :::
 
 ## Navigation: movement changes visibility only
