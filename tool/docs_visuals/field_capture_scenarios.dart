@@ -5,8 +5,8 @@ import 'package:noctua/themes.dart' as certified;
 
 import 'terminal_renderer.dart';
 
-/// The certified ambient color theme used for every field introduction image,
-/// matching the single-form behavior capture.
+/// The default certified ambient color theme used when a scenario does not
+/// specify one.
 const fieldCaptureTheme = certified.tokyoNight;
 
 /// One step in a field interaction script.
@@ -35,6 +35,7 @@ final class FieldScenario {
     required this.fileName,
     required this.buildField,
     required this.steps,
+    this.theme = fieldCaptureTheme,
   });
 
   /// Output PNG file name, shared with the documentation slug.
@@ -45,6 +46,9 @@ final class FieldScenario {
 
   /// Input steps that leave the field in the state shown by the image.
   final List<FieldStep> steps;
+
+  /// The certified ambient color theme used to render this field.
+  final TuiThemeData theme;
 }
 
 const _down = KeyStep(LogicalKey.arrowDown);
@@ -61,6 +65,7 @@ final fieldScenarios = <FieldScenario>[
   // Text family.
   FieldScenario(
     fileName: 'text-input.png',
+    theme: certified.tokyoNight,
     buildField: () => const TextInput(
       label: 'project name',
       placeholder: 'lowercase package name',
@@ -74,6 +79,7 @@ final fieldScenarios = <FieldScenario>[
   ),
   FieldScenario(
     fileName: 'multiline-text-input.png',
+    theme: certified.flexokiDark,
     buildField: () => const MultilineTextInput(
       label: 'release notes',
       placeholder: 'Describe what changed...',
@@ -87,22 +93,26 @@ final fieldScenarios = <FieldScenario>[
   ),
   FieldScenario(
     fileName: 'password-input.png',
+    theme: certified.oxocarbon,
     buildField: () => const PasswordInput(label: 'api token', width: 24),
     steps: const [TypeStep('s3cret-token')],
   ),
   // Boolean family.
   FieldScenario(
     fileName: 'checkbox-field.png',
+    theme: certified.rosePine,
     buildField: () => const CheckboxField(label: 'publish release notes'),
     steps: const [_space],
   ),
   FieldScenario(
     fileName: 'switch-field.png',
+    theme: certified.everforestDarkHard,
     buildField: () => const SwitchField(label: 'enabled'),
     steps: const [_space],
   ),
   FieldScenario(
     fileName: 'confirm-field.png',
+    theme: certified.catppuccinMacchiato,
     buildField: () => ConfirmField(
       label: 'proceed with deletion',
       affirmativeWord: 'delete',
@@ -114,6 +124,7 @@ final fieldScenarios = <FieldScenario>[
   // Choice family.
   FieldScenario(
     fileName: 'select.png',
+    theme: certified.nightfox,
     buildField: () => Select<String>(
       label: 'environment',
       options: const [
@@ -126,6 +137,7 @@ final fieldScenarios = <FieldScenario>[
   ),
   FieldScenario(
     fileName: 'multi-select.png',
+    theme: certified.gruvboxMaterialDark,
     buildField: () => MultiSelect<String>(
       label: 'channels',
       options: const [
@@ -140,18 +152,21 @@ final fieldScenarios = <FieldScenario>[
   // Numeric family.
   FieldScenario(
     fileName: 'integer-input.png',
+    theme: certified.catppuccinLatte,
     buildField: () =>
         const IntegerInput(label: 'port', placeholder: 'e.g. 8080', width: 12),
     steps: const [TypeStep('8080')],
   ),
   FieldScenario(
     fileName: 'decimal-input.png',
+    theme: certified.rosePineDawn,
     buildField: () =>
         const DecimalInput(label: 'ratio', placeholder: 'e.g. 0.75', width: 12),
     steps: const [TypeStep('0.75')],
   ),
   FieldScenario(
     fileName: 'integer-field.png',
+    theme: certified.sonokai,
     buildField: () => const IntegerField(
       label: 'batch size',
       initialValue: 100,
@@ -162,6 +177,7 @@ final fieldScenarios = <FieldScenario>[
   ),
   FieldScenario(
     fileName: 'decimal-field.png',
+    theme: certified.poimandres,
     buildField: () => const DecimalField(
       label: 'confidence',
       minimum: 0,
@@ -176,11 +192,13 @@ final fieldScenarios = <FieldScenario>[
   // Date and time family.
   FieldScenario(
     fileName: 'date-field.png',
+    theme: certified.gruvboxLight,
     buildField: () => const DateField(label: 'start date'),
     steps: const [TypeStep('20260615')],
   ),
   FieldScenario(
     fileName: 'time-field.png',
+    theme: certified.duskfox,
     buildField: () => const TimeField(label: 'backup time'),
     steps: const [TypeStep('0230')],
   ),
@@ -188,31 +206,37 @@ final fieldScenarios = <FieldScenario>[
   // File family.
   FieldScenario(
     fileName: 'single-file-picker-field.png',
+    theme: certified.materialOcean,
     buildField: () => const SingleFilePickerField(
       label: 'input file',
       startDirectory: pickerFixtureDirectory,
+      selectionKind: FileSelectionKind.file,
       width: 56,
     ),
-    steps: const [_down, _enter],
+    steps: const [_down, _enter, _enter],
   ),
   FieldScenario(
     fileName: 'multi-file-picker-field.png',
+    theme: certified.tokyoNightMoon,
     buildField: () => const MultiFilePickerField(
       label: 'input files',
       startDirectory: pickerFixtureDirectory,
+      selectionKind: FileSelectionKind.file,
       width: 56,
     ),
-    steps: const [_down, _space, _down, _space],
+    steps: const [_down, _down, _space, _down, _down, _space],
   ),
 
   // Color family.
   FieldScenario(
     fileName: 'color-input.png',
+    theme: certified.horizon,
     buildField: () => const ColorInput(label: 'accent color'),
     steps: const [TypeStep('663399')],
   ),
   FieldScenario(
     fileName: 'color-palette-field.png',
+    theme: certified.selenizedLight,
     buildField: () => const ColorPaletteField(
       label: 'status color',
       swatches: [
@@ -222,7 +246,7 @@ final fieldScenarios = <FieldScenario>[
         ColorSwatch('info', RgbColor(40, 120, 220)),
       ],
       columns: 2,
-      width: 40,
+      width: 48,
     ),
     steps: const [_right, _enter],
   ),
@@ -233,7 +257,7 @@ Future<img.Image> renderFieldScenario(FieldScenario scenario) async {
   final tester = await NoctermTester.create(size: const Size(72, 18));
   try {
     await tester.pumpComponent(
-      TuiTheme(data: fieldCaptureTheme, child: scenario.buildField()),
+      TuiTheme(data: scenario.theme, child: scenario.buildField()),
     );
 
     for (final step in scenario.steps) {
@@ -256,7 +280,7 @@ Future<img.Image> renderFieldScenario(FieldScenario scenario) async {
     );
     return const TerminalRenderer().render(
       state,
-      theme: fieldCaptureTheme,
+      theme: scenario.theme,
       crop: crop,
     );
   } finally {

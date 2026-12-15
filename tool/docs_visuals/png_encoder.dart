@@ -2,21 +2,54 @@ import 'dart:io';
 
 import 'package:image/image.dart' as img;
 
-/// Crops one rendered terminal frame to its content and writes a static PNG.
+/// Crops one rendered terminal frame to its content, adds balanced padding,
+/// and writes a static PNG.
 void writeFieldVisualPng(
   img.Image frame,
   String fileName,
   String outputDirectory,
 ) {
-  final crop = _contentCrop(frame);
-  final cropped = img.copyCrop(
+  final background = frame.getPixel(0, 0);
+  final crop = _contentCrop(frame, background);
+  final content = img.copyCrop(
     frame,
     x: crop.left,
     y: crop.top,
     width: crop.width,
     height: crop.height,
   );
-  final bytes = img.encodePng(cropped);
+
+  const horizontalPadding = 24;
+  const verticalPadding = 20;
+  const minWidth = 360;
+  const minHeight = 96;
+
+  final canvasWidth = (content.width + horizontalPadding * 2).clamp(
+    minWidth,
+    760,
+  );
+  final canvasHeight = (content.height + verticalPadding * 2).clamp(
+    minHeight,
+    360,
+  );
+  final padded = img.Image(
+    width: canvasWidth,
+    height: canvasHeight,
+    numChannels: 4,
+  );
+  img.fill(
+    padded,
+    color: img.ColorRgba8(
+      background.r.toInt(),
+      background.g.toInt(),
+      background.b.toInt(),
+      background.a.toInt(),
+    ),
+  );
+  final dstY = (canvasHeight - content.height) ~/ 2;
+  img.compositeImage(padded, content, dstX: horizontalPadding, dstY: dstY);
+
+  final bytes = img.encodePng(padded);
 
   final outputFile = File('$outputDirectory${Platform.pathSeparator}$fileName');
   outputFile.createSync(recursive: true);
@@ -37,8 +70,7 @@ final class _CropBox {
   final int height;
 }
 
-_CropBox _contentCrop(img.Image frame) {
-  final background = frame.getPixel(0, 0);
+_CropBox _contentCrop(img.Image frame, img.Pixel background) {
   final backgroundKey = _pixelKey(background);
 
   var left = frame.width;
@@ -63,12 +95,6 @@ _CropBox _contentCrop(img.Image frame) {
   if (!found) {
     return _CropBox(left: 0, top: 0, width: frame.width, height: frame.height);
   }
-
-  const margin = 8;
-  left = (left - margin).clamp(0, frame.width - 1);
-  top = (top - margin).clamp(0, frame.height - 1);
-  right = (right + margin).clamp(1, frame.width);
-  bottom = (bottom + margin).clamp(1, frame.height);
 
   return _CropBox(
     left: left,
