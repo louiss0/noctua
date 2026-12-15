@@ -32,13 +32,11 @@ final class StructuralInsertionResult {
 final class StructuralTextModel<T> {
   StructuralTextModel({
     String initialText = '',
-    required bool Function(String text) isPossible,
-    required T? Function(String text) parseComplete,
-    String rejectionReason = 'input does not fit the required structure',
-  }) : _isPossible = isPossible,
-       _parseComplete = parseComplete,
-       _rejectionReason = rejectionReason {
-    if (!isPossible(initialText)) {
+    required this._isPossible,
+    required this._parseComplete,
+    this._rejectionReason = 'input does not fit the required structure',
+  }) {
+    if (!_isPossible(initialText)) {
       throw ArgumentError.value(
         initialText,
         'initialText',

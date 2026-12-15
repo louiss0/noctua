@@ -33,19 +33,14 @@ final class FormAnswerChange {
 final class FormFieldView {
   const FormFieldView({
     required this.label,
-    required Object? Function() readValue,
+    required this._readValue,
     this.fieldSetIndex,
-    String Function()? controlKind,
-    bool Function()? sensitive,
-    String? Function()? description,
-    List<FormKeyHelp> Function()? keyHelp,
-    String? Function(Object? value)? valueFormatter,
-  }) : _readValue = readValue,
-       _controlKind = controlKind,
-       _sensitive = sensitive,
-       _description = description,
-       _keyHelp = keyHelp,
-       _valueFormatter = valueFormatter;
+    this._controlKind,
+    this._sensitive,
+    this._description,
+    this._keyHelp,
+    this._valueFormatter,
+  });
 
   /// The label used as this field's key in the submission map.
   final String label;
