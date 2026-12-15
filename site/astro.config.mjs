@@ -31,6 +31,52 @@ export default defineConfig({
 					],
 				},
 				{
+					label: 'Recipes',
+					items: [
+						{ label: 'Overview', slug: 'recipes' },
+						{
+							label: 'Server connection with reactive validation',
+							slug: 'recipes/how-to-build-a-server-connection-form-with-reactive-validation',
+						},
+						{
+							label: 'Database migration with async retry',
+							slug: 'recipes/how-to-build-a-database-migration-runner-with-async-submission-cancellation-and-retry',
+						},
+						{
+							label: 'Release checklist with live review',
+							slug: 'recipes/how-to-build-a-multi-step-release-checklist-with-a-live-review-step',
+						},
+						{
+							label: 'Incident command rotating console',
+							slug: 'recipes/how-to-build-an-incident-command-console-with-a-rotating-form',
+						},
+						{
+							label: 'Package manifest validated with Zema',
+							slug: 'recipes/how-to-build-a-package-manifest-wizard-validated-with-zema',
+						},
+						{
+							label: 'Cluster provisioning with generated help',
+							slug: 'recipes/how-to-build-a-keyboard-first-cluster-provisioning-form-with-generated-help',
+						},
+						{
+							label: 'Legacy diagnostics in strict ASCII',
+							slug: 'recipes/how-to-build-a-legacy-terminal-diagnostics-form-in-strict-ascii',
+						},
+						{
+							label: 'Themed workspace switcher',
+							slug: 'recipes/how-to-build-a-themed-workspace-switcher-with-per-workflow-color-and-layout-overrides',
+						},
+						{
+							label: 'Audit intake with overflow scrolling',
+							slug: 'recipes/how-to-build-a-long-form-audit-intake-with-automatic-overflow-scrolling',
+						},
+						{
+							label: 'Expense claim with live preview & receipt',
+							slug: 'recipes/how-to-build-an-expense-claim-form-with-live-preview-and-a-post-submit-receipt',
+						},
+					],
+				},
+				{
 					label: 'Understanding fields',
 					items: [
 						{ label: 'Field components', slug: 'explanation/fields' },

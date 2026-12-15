@@ -121,6 +121,10 @@ AsciiThemeScope(
 
 See [docs/ascii-themes.md](docs/ascii-themes.md) for composition, nested scopes, neutral fallback, interaction invariants, and the concrete support matrix. The [examples](#examples) below provide runnable forms to wrap in a scope.
 
+## Recipes
+
+For goal-oriented how-to guides covering validation, async submission, live reviews, rotating consoles, generated help, strict ASCII, ambient color theming, overflow scrolling, and external `FormController` state, see [site/src/content/docs/recipes/index.md](site/src/content/docs/recipes/index.md).
+
 ## Examples
 
 The form examples keep submission output visible inside the terminal UI. Activate the result screen's Exit action when you are finished; they do not write directly to the terminal while the renderer is active.
