@@ -35,6 +35,16 @@ await runApp(
 
 No per-field theme parameters are required. Standalone field components, `SingleForm`, `PaginatedForm`, `RotatingForm`, `FormReview`, `ValidationSummary`, and form-owned submission feedback all resolve the nearest inherited scope.
 
+## Runnable examples
+
+The repository ships three runnable ASCII examples, each taking a skin (or shell treatment) and an ambient color theme. The README's [examples section](../README.md#examples) lists the full inventory; the ASCII-specific ones are:
+
+- `dart run example/ascii_form_example.dart [skin] [theme]` — one universal foundational skin across the form, with a nearer-scope nested override on the final field;
+- `dart run example/ascii_component_treatments_example.dart [skin] [theme]` — selective component treatments such as Gauge Cluster over the ordinary skin;
+- `dart run example/ascii_workflow_example.dart [stepRail|breadcrumbWizard|milestoneLine] [theme]` — a paginated workflow under an ASCII shell treatment.
+
+Run `dart run example/ascii_form_example.dart` with no arguments to use the Classic Plus default.
+
 ## Independent layers
 
 ASCII theming does not replace Noctua's existing color or structural theme axes. The five layers are deliberately separate:

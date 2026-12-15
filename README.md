@@ -164,6 +164,21 @@ dart run example/themed_single_form_examples.dart tokyoNight
 dart run example/themed_single_form_examples.dart githubLight
 ```
 
+Run the strict-ASCII examples — a foundational skin with a nested scope override, selective component treatments, and a paginated workflow under an ASCII shell treatment. Each takes a skin (or shell treatment) and an ambient color theme:
+
+```sh
+dart run example/ascii_form_example.dart [classicPlus|twinRail|softSlash|dotMatrix|hashWall|starConsole|bracketEngine|pipeLedger|caretGate|underscoreTypeform] [dark|light|nord|dracula|catppuccinMocha|gruvboxDark]
+dart run example/ascii_component_treatments_example.dart [classicPlus|twinRail|softSlash|dotMatrix|hashWall|starConsole|bracketEngine|pipeLedger|caretGate|underscoreTypeform] [dark|light|nord|dracula|catppuccinMocha|gruvboxDark]
+dart run example/ascii_workflow_example.dart [stepRail|breadcrumbWizard|milestoneLine] [dark|light|nord|dracula|catppuccinMocha|gruvboxDark]
+```
+
+Run the paginated structural-theme walkthrough and the Zema-validated array collector:
+
+```sh
+dart run example/paginated_structure_theme_example.dart [cardShell|minimal|summaryAside|stepperHeader|modalFrame|inverseBands] [compact|wide|full] [dark|light|nord|dracula|catppuccinMocha|gruvboxDark]
+dart run example/array_collector_example.dart [elementCount] [dark|light|nord|dracula|catppuccinMocha|gruvboxDark]
+```
+
 Run the practical form examples — one file per form, grouped by form type.
 
 `SingleForm` (unpaginated, all fields in one body):
@@ -174,6 +189,8 @@ dart run example/signup_example.dart
 dart run example/contact_example.dart
 dart run example/preferences_example.dart
 dart run example/search_example.dart
+dart run example/dev_environment_setup.dart
+dart run example/theme_studio.dart
 ```
 
 `PaginatedForm` (sequential field-set steps that retain state):
@@ -183,6 +200,8 @@ dart run example/checkout_example.dart
 dart run example/onboarding_example.dart
 dart run example/event_booking_example.dart
 dart run example/survey_example.dart
+dart run example/hackathon_registration.dart
+dart run example/backup_planner.dart
 ```
 
 `RotatingForm` (independent named field sets; switching discards the outgoing set's state):
@@ -191,4 +210,5 @@ dart run example/survey_example.dart
 dart run example/settings_hub_example.dart
 dart run example/devops_workflows_example.dart
 dart run example/quick_actions_example.dart
+dart run example/ops_deploy_console.dart
 ```
