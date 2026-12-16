@@ -18,6 +18,46 @@ Field components own their own editing and answer state. Forms arrange those fie
 - Deterministic label-keyed submission maps that include every registered field.
 - Presentation helpers such as sections, frames, notes, labels, and help text.
 
+## Installation
+
+Add Noctua to a Dart package:
+
+```sh
+dart pub add noctua
+```
+
+Noctua requires Dart 3.13.2 or later and depends on
+[Nocterm](https://pub.dev/packages/nocterm). In a Nocterm application,
+import `package:noctua/noctua.dart` for form components. Import
+`package:noctua/themes.dart` separately when using Noctua's certified color
+themes.
+
+## Quick Start
+
+Create a `SingleForm`, provide its submit handler, and compose fields by
+label:
+
+```dart
+import 'package:nocterm/nocterm.dart';
+import 'package:noctua/noctua.dart';
+
+Future<void> main() async {
+  await runApp(
+    NoctermApp(
+      title: 'Contact form',
+      theme: TuiThemeData.dark,
+      child: SingleForm(
+        onSuccess: (values) => 'Hello, ${values['name']}!',
+        children: const [TextInput(label: 'name')],
+      ),
+    ),
+  );
+}
+```
+
+Save as `bin/main.dart` and run with `dart run`. See [Usage](#usage) for
+submission, validation, and form composition details.
+
 ## Usage
 
 Every form owns its submission pipeline. Activating Submit captures one fixed submission, runs your optional `validate` verdict over it, and then passes the same object to the required `onSuccess` callback. Progress, validation summaries, operational errors, retry, optional cancellation, and success messages render inside the form, so the running TUI never has to exit to report a result:
@@ -220,3 +260,33 @@ dart run example/devops_workflows_example.dart
 dart run example/quick_actions_example.dart
 dart run example/ops_deploy_console.dart
 ```
+
+## Development
+
+Clone the repository, install its dependencies, and run the project checks:
+
+```sh
+git clone https://github.com/louiss0/noctua.git
+cd noctua
+dart pub get
+dart format --output=none --set-exit-if-changed .
+dart analyze
+dart test
+```
+
+CI also compiles every executable in `example/`. To run an individual example,
+use `dart run example/<name>.dart` as shown above. Contributions are tested
+through the same format, analysis, and test checks in CI; please include tests
+when changing behavior.
+
+## Documentation
+
+- [Recipes](site/src/content/docs/recipes/index.md) — task-oriented guides for
+  validation, submission, reviews, theming, scrolling, and controllers.
+- [ASCII themes](docs/ascii-themes.md) and [ambient color themes](docs/ambient-color-themes.md)
+  — theme behavior, available choices, and composition.
+- [Releasing](docs/releasing.md) — maintainer release process.
+
+## License
+
+See [LICENSE](LICENSE).
