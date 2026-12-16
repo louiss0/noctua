@@ -19,6 +19,32 @@ Editing feels like a small self-contained form. The focused field owns its answe
 
 Form-level defaults come from `structureTheme`, `width`, `layout`, and `submitLabel`. Each `FieldSet` may override those—and supply a body-only `theme`—so switching field sets can resize and rearrange the navigation shell while keeping the shell itself on the outer ambient color theme.
 
+## Color themes
+
+Supply the shell-wide ambient color theme through `NoctermApp(theme:)` or a `TuiTheme` ancestor. Use `FieldSet(theme:)` when one independent workflow's active body needs its own color context:
+
+```dart
+NoctermApp(
+  theme: kanagawaWave,
+  child: RotatingForm(
+    onSuccess: (submission) => null,
+    fieldSets: [
+      const FieldSet(
+        name: 'Profile',
+        children: [TextInput(label: 'display name')],
+      ),
+      FieldSet(
+        name: 'Danger zone',
+        theme: rosePine,
+        children: const [ConfirmField(label: 'wipe cache')],
+      ),
+    ],
+  ),
+)
+```
+
+The override recolors only the active body; the name strip and navigation shell keep the outer ambient theme. A body theme can identify a workflow, but it does not change rotation's destructive state reset. See [Themes](/explanation/themes/) for the certified theme list and scoping rules.
+
 ## Overflow scrolling: per-body viewport with reset on switch
 
 If the active body fits, `RotatingForm` renders it unchanged. If it is taller than the available height, the form clips it in a scrollable body region with a vertical scrollbar, uses focus-following scroll to keep the focused control visible, and pins the shell-provided Submit action at the bottom. Mouse-wheel scrolling works at any time, and navigation mode supports `PageUp`, `PageDown`, `Home`, and `End`.

@@ -19,6 +19,32 @@ That mounting strategy is what makes state retention real. Inactive field sets a
 
 Form-level defaults come from `width`, `structureTheme`, and `layout`. A `FieldSet` can override any of those—plus `submitLabel` and `theme`—for its own step. Two rules keep the shell steady: `FieldSet.theme` wraps only the active body while the pagination shell keeps the outer ambient color theme, and action alignment inside `FieldSet.layout` is ignored so the Back/Next/Submit row never jumps between steps.
 
+## Color themes
+
+Supply the form-wide ambient color theme through `NoctermApp(theme:)` or a `TuiTheme` ancestor. Use `FieldSet(theme:)` only when one step's body needs a different color context:
+
+```dart
+NoctermApp(
+  theme: tokyoNight,
+  child: PaginatedForm(
+    onSuccess: (values) => null,
+    fieldSets: [
+      const FieldSet(
+        name: 'Account',
+        children: [TextInput(label: 'account name')],
+      ),
+      FieldSet(
+        name: 'Danger zone',
+        theme: rosePine,
+        children: const [ConfirmField(label: 'delete workspace')],
+      ),
+    ],
+  ),
+)
+```
+
+The override recolors the active step body only; Back, Next, Submit, progress metadata, and shell chrome keep the outer ambient theme. See [Themes](/explanation/themes/) for the certified theme list and scoping rules.
+
 ## Overflow scrolling: tall field sets remain operable
 
 A fitting field set keeps its ordinary bounded-column layout. When the active field set is taller than the available body height, `PaginatedForm` clips it in a scrollable body region with a persistent vertical scrollbar and focus-following scroll, just like `SingleForm` and `RotatingForm`. Mouse-wheel scrolling works at any time; in navigation mode, `PageUp`, `PageDown`, `Home`, and `End` move through the body.

@@ -36,6 +36,10 @@ export default defineConfig({
 					],
 				},
 				{
+					label: 'Presentation',
+					items: [{ label: 'Themes', slug: 'explanation/themes' }],
+				},
+				{
 					label: 'Recipes',
 					items: [
 						{ label: 'Overview', slug: 'recipes' },

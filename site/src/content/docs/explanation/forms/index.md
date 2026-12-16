@@ -31,6 +31,8 @@ Wrap your fields in the container whose movement matches the task:
 - [PaginatedForm](/explanation/forms/paginated-form/) for ordered `FieldSet` steps that keep earlier answers mounted.
 - [RotatingForm](/explanation/forms/rotating-form/) for independent named `FieldSet` bodies that reset on switch.
 
+Color selection is independent of that container choice: all three forms resolve ambient colors from `NoctermApp(theme:)` or a `TuiTheme` ancestor, and paginated or rotating field sets can additionally override the active body's colors. See [Themes](/explanation/themes/).
+
 ### Step 3: Wire the form's submission pipeline to Zema
 
 Translate Zema's `ZemaResult` into Noctua's non-generic validation verdict. Validation does not transform the submission: when it succeeds, the same fixed map is passed to `onSuccess`.

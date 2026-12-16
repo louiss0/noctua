@@ -21,6 +21,22 @@ Continuity does not require every child to fit on screen at once. It means one m
 
 Shell chrome and spacing are shaped with `title`, `width`, `structureTheme`, and `layout`.
 
+## Color themes
+
+`SingleForm` is color-blind and has no per-form color parameter. Choose a certified ambient color theme in the consuming application and supply it through `NoctermApp(theme:)` or a `TuiTheme` ancestor:
+
+```dart
+NoctermApp(
+  theme: tokyoNight,
+  child: SingleForm(
+    onSuccess: (values) => null,
+    children: const [TextInput(label: 'release name')],
+  ),
+)
+```
+
+The structural theme chooses arrangement while the ambient color theme chooses colors. See [Themes](/explanation/themes/) for the certified theme list and scoping rules.
+
 ## Overflow scrolling: keeping large bodies operable
 
 When the inline body fits the terminal height, `SingleForm` renders it unchanged. When the body is taller than the available space, the form clips it in a scrollable body region with a one-cell vertical scrollbar, starts at the top, and pins the shell-provided Submit action at the bottom. Horizontal centering stays intact, while vertical alignment from `layout` applies only when the body fits.

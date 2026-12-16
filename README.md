@@ -218,14 +218,6 @@ use `dart run example/<name>.dart` as shown above. Contributions are tested
 through the same format, analysis, and test checks in CI; please include tests
 when changing behavior.
 
-## Documentation
-
-The [Noctua documentation site](https://noctua-docs.onrender.com/) is built
-with Astro Starlight. It includes [installation instructions](https://noctua-docs.onrender.com/getting-started/installation/),
-[form guides](https://noctua-docs.onrender.com/explanation/forms/),
-[field references](https://noctua-docs.onrender.com/explanation/fields/), and
-[recipes](https://noctua-docs.onrender.com/recipes/).
-
 ## License
 
 See [LICENSE](LICENSE).

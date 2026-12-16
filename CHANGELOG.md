@@ -1,5 +1,8 @@
 ## Unreleased
 
+## 1.0.0
+
+- Initial version.
 - **Breaking:** forms own their submission pipelines. `SubmissionWorkflow`, `SubmissionWorkflowController`, the workflow builders, and raw `onSubmit` callbacks are removed. `SingleForm`, `PaginatedForm`, and `RotatingForm` accept an optional `validate` verdict callback, a required `onSuccess` callback that receives the same fixed submission and may return a success message, an optional `feedbackValidator`, an optional `onCancel`, and `validatingMessage`/`processingMessage`. `ValidationResult` is no longer generic and `ValidationSuccess` carries no value. A live `FormReview` can host submission feedback with `showsSubmissionStatus`. See `docs/adr/0007-form-owned-submission-pipelines.md`.
 - Rename the choice fields: `RadioList` is now `Select`, `CheckboxGroup` is now `MultiSelect`, and both accept a presentation-only `markerStyle` (`radio`, `checkbox`, `bullet`, `arrow`, or `star`). Replace boolean-emitting `YesNoField` with `ConfirmField`, which emits the exact configured affirmative or negative word as a `String?` and leaves unanswered confirmations `null`; the default words are the lowercase `YesNo.yes.name` and `YesNo.no.name` values. The ASCII anatomy members are renamed accordingly: `horizontalRadioOptions` is now `horizontalSelectOptions`, and `yesNoControl` is now `confirmControl`.
 - Add automatic overflow scrolling to `SingleForm`, `PaginatedForm`, and `RotatingForm`: overflowing bodies use a scrollable body region with a persistent scrollbar, focus-following scroll, and mouse-wheel and navigation-mode scrolling keys. Single and rotating forms pin the shell-provided Submit region; paginated Back/Next/Submit actions already remain in the shell's pagination action region. `SingleForm` continuity no longer means simultaneous visibility of every child, and paginated field-set changes start vertical scroll at the top while retaining field state.
@@ -16,7 +19,4 @@
 - Add `RotatingForm`: a form shell for named field sets that mounts one independent single-form-like body at a time, resets outgoing state on every committed switch, and provides a keyboard- and mouse-navigable name strip whose field-set names are the only rotation actions. Field sets may override the submit label, structural theme, width state, and ambient color theme for their active body only.
 - Add 44 certified ambient color themes as immutable color-only constants in `package:noctua/themes.dart`, with machine-readable provenance audit data and generated documentation.
 - Add ten themed `SingleForm` examples covering five dark and five light certified ambient color themes, each with at most five field components.
-
-## 1.0.0
-
-- Initial version.
+- Add a documentation-site Themes page with the certified ambient color theme catalog and form-specific usage guidance; update installation and form guides to link to it.
