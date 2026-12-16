@@ -1,8 +1,6 @@
 # Noctua
 
-<p align="center">
-  <img src="assets/logos/png/noctua-logo-25-minimal-terminal.png" alt="Noctua adaptive terminal forms logo" width="900">
-</p>
+![Noctua adaptive terminal forms logo](assets/logos/png/noctua-logo-25-minimal-terminal.png)
 
 Reusable terminal field components and form composition for [Nocterm](https://pub.dev/packages/nocterm).
 
