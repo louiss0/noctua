@@ -1,4 +1,4 @@
-# Publishes vesper to pub.dev when a version tag is pushed.
+# Publishes noctua to pub.dev when a version tag is pushed.
 #
 # One-time setup (documented in docs/releasing.md):
 #   1. Publish the first version manually with `dart pub publish`.
@@ -27,6 +27,8 @@ jobs:
   verify:
     name: Verify release
     runs-on: ubuntu-latest
+    outputs:
+      already-published: ${{ steps.package-version.outputs.already-published }}
     steps:
       - uses: actions/checkout@v4
 
@@ -77,16 +79,35 @@ jobs:
       - name: Validate package for publishing
         run: dart pub publish --dry-run
 
+      - name: Check whether the version is already published
+        id: package-version
+        run: |
+          PACKAGE=$(grep '^name: ' pubspec.yaml | sed 's/^name: //' | tr -d '[:space:]')
+          VERSION="${GITHUB_REF_NAME#v}"
+          STATUS=$(curl -sS -o /dev/null -w '%{http_code}' "https://pub.dev/api/packages/${PACKAGE}/versions/${VERSION}" || true)
+          if [ "$STATUS" = "200" ]; then
+            echo "$PACKAGE $VERSION is already published; the publish job will be skipped."
+            echo "already-published=true" >> "$GITHUB_OUTPUT"
+          elif [ "$STATUS" = "404" ]; then
+            echo "$PACKAGE $VERSION is not published yet."
+            echo "already-published=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "::error::Unable to check whether $PACKAGE $VERSION is published (HTTP $STATUS)"
+            exit 1
+          fi
+
   publish:
     name: Publish to pub.dev
     needs: verify
+    if: needs.verify.outputs.already-published != 'true'
     permissions:
       id-token: write # Required for authentication using OIDC
     uses: dart-lang/setup-dart/.github/workflows/publish.yml@v1
 
   release:
     name: Create GitHub release
-    needs: publish
+    needs: [verify, publish]
+    if: always() && needs.verify.result == 'success' && (needs.publish.result == 'success' || needs.publish.result == 'skipped')
     permissions:
       contents: write
     runs-on: ubuntu-latest

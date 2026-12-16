@@ -1,9 +1,10 @@
 # Releasing noctua
 
-Releases are published to [pub.dev](https://pub.dev) by the
-`.github/workflows/publish.yml` GitHub Actions workflow, which runs when a
-version tag is pushed. Authentication uses GitHub-signed OIDC tokens — no
-long-lived secrets are stored anywhere.
+After the first manual publication, releases are published to
+[pub.dev](https://pub.dev) by the `.github/workflows/publish.yml` GitHub
+Actions workflow. The workflow runs when a version tag is pushed.
+Authentication uses GitHub-signed OIDC tokens — no long-lived secrets are
+stored anywhere.
 
 ## One-time setup
 
@@ -55,9 +56,14 @@ marked as a prerelease.
    - the certified ambient theme audit
    - `dart pub publish --dry-run`
 2. **Publish** — publishes to pub.dev using the Dart team's reusable
-   publishing workflow (OIDC authentication).
+   publishing workflow (OIDC authentication) when the version is not already
+   present on pub.dev. The publish step is skipped for the manually published
+   first version or when re-running an already published tag.
 3. **Release** — creates a GitHub release for the tag with the notes
-   extracted from the version's CHANGELOG section.
+   extracted from the version's CHANGELOG section after publication succeeds
+   or is skipped because the version already exists.
 
-If any step fails, nothing is published; fix the problem, delete or move the
-tag, and push it again.
+If verification fails, nothing is published; fix the problem, delete or move
+the tag, and push it again. If publication succeeded but release creation
+failed, re-running the tag is safe because the already-published version is
+not uploaded again.
