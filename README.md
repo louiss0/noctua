@@ -145,7 +145,7 @@ await runApp(
 );
 ```
 
-There is no runtime theme registry; choose a constant directly. See [docs/ambient-color-themes.md](docs/ambient-color-themes.md) for the certified and compatibility theme list, provenance, and audit command. Each structural theme follows a documented semantic color-role mapping; see [docs/paginated_form_color_roles.md](docs/paginated_form_color_roles.md).
+There is no runtime theme registry; choose a constant directly. Browse the [Noctua documentation](https://noctua-docs.onrender.com/) for form and field guides.
 
 ### ASCII theming
 
@@ -161,11 +161,11 @@ AsciiThemeScope(
 )
 ```
 
-See [docs/ascii-themes.md](docs/ascii-themes.md) for composition, nested scopes, neutral fallback, interaction invariants, and the concrete support matrix. The [examples](#examples) below provide runnable forms to wrap in a scope.
+See the [strict ASCII diagnostics recipe](https://noctua-docs.onrender.com/recipes/how-to-build-a-legacy-terminal-diagnostics-form-in-strict-ascii/) for a practical ASCII-themed form. The [examples](#examples) below provide runnable forms to wrap in a scope.
 
 ## Recipes
 
-For goal-oriented how-to guides covering validation, async submission, live reviews, rotating consoles, generated help, strict ASCII, ambient color theming, overflow scrolling, and external `FormController` state, see [site/src/content/docs/recipes/index.md](site/src/content/docs/recipes/index.md).
+For goal-oriented how-to guides covering validation, async submission, live reviews, rotating consoles, generated help, strict ASCII, and overflow scrolling, browse the [Noctua recipes](https://noctua-docs.onrender.com/recipes/).
 
 ## Examples
 
@@ -279,11 +279,11 @@ when changing behavior.
 
 ## Documentation
 
-- [Recipes](site/src/content/docs/recipes/index.md) — task-oriented guides for
-  validation, submission, reviews, theming, scrolling, and controllers.
-- [ASCII themes](docs/ascii-themes.md) and [ambient color themes](docs/ambient-color-themes.md)
-  — theme behavior, available choices, and composition.
-- [Releasing](docs/releasing.md) — maintainer release process.
+The [Noctua documentation site](https://noctua-docs.onrender.com/) is built
+with Astro Starlight. It includes [installation instructions](https://noctua-docs.onrender.com/getting-started/installation/),
+[form guides](https://noctua-docs.onrender.com/explanation/forms/),
+[field references](https://noctua-docs.onrender.com/explanation/fields/), and
+[recipes](https://noctua-docs.onrender.com/recipes/).
 
 ## License
 
