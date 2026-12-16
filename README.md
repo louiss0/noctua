@@ -9,9 +9,9 @@ Field components own their own editing and answer state. Forms arrange those fie
 ## Features
 
 - Standalone state-owning field components for text, numbers, dates and times, files, colors, choices, and booleans.
-- `SingleForm` for presenting all fields together.
-- `PaginatedForm` for fixed field-set sequences whose inactive field sets retain state without receiving focus.
-- `RotatingForm` for switching among independent named single-form-like bodies through a keyboard- and mouse-navigable name strip; every switch resets the outgoing field set's state.
+- [`SingleForm`](https://noctua-docs.onrender.com/explanation/forms/single-form/) for presenting all fields together.
+- [`PaginatedForm`](https://noctua-docs.onrender.com/explanation/forms/paginated-form/) for fixed field-set sequences whose inactive field sets retain state without receiving focus.
+- [`RotatingForm`](https://noctua-docs.onrender.com/explanation/forms/rotating-form/) for switching among independent named single-form-like bodies through a keyboard- and mouse-navigable name strip; every switch resets the outgoing field set's state.
 - Automatic overflow scrolling for tall form bodies, with a persistent scrollbar, focus-following scroll, mouse-wheel input, and navigation-mode scrolling keys.
 - Deterministic label-keyed submission maps that include every registered field.
 - Presentation helpers such as sections, frames, notes, labels, and help text.
@@ -125,7 +125,7 @@ PaginatedForm(
 )
 ```
 
-Register a live review with the form's `review` property rather than placing it in children. Fixed snapshot reviews belong outside the form; the property accepts only live reviews. `PaginatedForm` appends it as the generated final `Review` step; `SingleForm` and `RotatingForm` place it after the active body. A live `FormReview(showsSubmissionStatus: true)` hosts the submission feedback after its answers and before a review-hosted Submit action; at most one live review per form may opt in. When the review supplies `submitLabel`, the form suppresses its duplicate shell Submit action. Otherwise feedback appears next to the shell's Submit action.
+Register a live review with the form's `review` property rather than placing it in children. Fixed snapshot reviews belong outside the form; the property accepts only live reviews. `PaginatedForm` appends it as the generated final `Review` step; `SingleForm` and `RotatingForm` place it after the active body. A live `FormReview(showsSubmissionStatus: true)` hosts the submission feedback after its answers and before a review-hosted Submit action; at most one live review per form may opt in. When the review supplies `submitLabel`, the form suppresses its duplicate shell Submit action. Otherwise feedback appears next to the shell's Submit action. See [live reviews and fixed receipts](https://noctua-docs.onrender.com/explanation/forms/live-reviews-and-fixed-receipts/).
 
 Labels must be unique within a form. Later edits do not mutate an already captured submission.
 
@@ -161,104 +161,45 @@ AsciiThemeScope(
 )
 ```
 
-See the [strict ASCII diagnostics recipe](https://noctua-docs.onrender.com/recipes/how-to-build-a-legacy-terminal-diagnostics-form-in-strict-ascii/) for a practical ASCII-themed form. The [examples](#examples) below provide runnable forms to wrap in a scope.
+See the [strict ASCII diagnostics recipe](https://noctua-docs.onrender.com/recipes/how-to-build-a-legacy-terminal-diagnostics-form-in-strict-ascii/) for a practical ASCII-themed form.
 
 ## Recipes
 
 For goal-oriented how-to guides covering validation, async submission, live reviews, rotating consoles, generated help, strict ASCII, and overflow scrolling, browse the [Noctua recipes](https://noctua-docs.onrender.com/recipes/).
 
-## Examples
+## Fields
 
-The form examples keep submission output visible inside the terminal UI. Activate the result screen's Exit action when you are finished; they do not write directly to the terminal while the renderer is active.
+Noctua fields own their editing state and expose answers through their labels.
+Choose a field type below for its behavior, keyboard interaction, and value
+shape:
 
-Run the minimal example:
+- **Text:** [`TextInput`](https://noctua-docs.onrender.com/explanation/fields/text/text-input/)
+  for single-line text, [`MultilineTextInput`](https://noctua-docs.onrender.com/explanation/fields/text/multiline-text-input/)
+  for longer text, and [`PasswordInput`](https://noctua-docs.onrender.com/explanation/fields/text/password-input/)
+  for masked secrets.
+- **Choice:** [`Select`](https://noctua-docs.onrender.com/explanation/fields/choice/select/)
+  for one option and [`MultiSelect`](https://noctua-docs.onrender.com/explanation/fields/choice/multi-select/)
+  for multiple options.
+- **Boolean:** [`CheckboxField`](https://noctua-docs.onrender.com/explanation/fields/boolean/checkbox-field/),
+  [`ConfirmField`](https://noctua-docs.onrender.com/explanation/fields/boolean/confirm-field/),
+  and [`SwitchField`](https://noctua-docs.onrender.com/explanation/fields/boolean/switch-field/)
+  cover checked, confirmed, and toggle-style answers.
+- **Numbers:** [`IntegerInput`](https://noctua-docs.onrender.com/explanation/fields/numeric/integer-input/)
+  and [`DecimalInput`](https://noctua-docs.onrender.com/explanation/fields/numeric/decimal-input/)
+  accept typed numeric input; [`IntegerField`](https://noctua-docs.onrender.com/explanation/fields/numeric/integer-field/)
+  and [`DecimalField`](https://noctua-docs.onrender.com/explanation/fields/numeric/decimal-field/)
+  provide bounded numeric controls.
+- **Date and time:** [`DateField`](https://noctua-docs.onrender.com/explanation/fields/date-time/date-field/)
+  and [`TimeField`](https://noctua-docs.onrender.com/explanation/fields/date-time/time-field/)
+  provide typed calendar and time values.
+- **Files:** [`SingleFilePickerField`](https://noctua-docs.onrender.com/explanation/fields/file/single-file-picker-field/)
+  selects one path; [`MultiFilePickerField`](https://noctua-docs.onrender.com/explanation/fields/file/multi-file-picker-field/)
+  selects multiple.
+- **Color:** [`ColorInput`](https://noctua-docs.onrender.com/explanation/fields/color/color-input/)
+  accepts a color value; [`ColorPaletteField`](https://noctua-docs.onrender.com/explanation/fields/color/color-palette-field/)
+  selects from a palette.
 
-```sh
-dart run example/noctua_example.dart
-```
-
-Run the same developer questionnaire in either form presentation:
-
-```sh
-dart run example/questionnaire_example.dart single
-dart run example/questionnaire_example.dart paginated
-```
-
-Run the paginated registration example with application-owned Zema validation:
-
-```sh
-dart run example/registration_example.dart [cardShell|minimal|summaryAside|stepperHeader|modalFrame|inverseBands] [dark|light|nord|dracula|catppuccinMocha|gruvboxDark]
-```
-
-Run the rotating form example. Each field set is an independent form: Tab or Shift+Tab to a field-set name action and press Enter or Space, or click a name directly. Switching discards the outgoing field set's state. The example demonstrates per-field-set overrides — Preferences rearranges the shell, and Security applies its own ambient color theme to its body only:
-
-```sh
-dart run example/rotating_form_example.dart [minimal|cardShell|modalFrame|inverseBands] [compact|wide|full] [dark|light|nord|dracula|catppuccinMocha|gruvboxDark]
-```
-
-Or switch between unrelated mini-workflows — Deploy, Incident, and Retro — each with its own structure theme, width, Submit label, and ambient color theme:
-
-```sh
-dart run example/rotating_workflows_example.dart
-```
-
-Run the themed `SingleForm` examples. Without a theme argument, the example lists five dark and five light certified ambient color themes; each scenario is a different kind of form with at most five field components:
-
-```sh
-dart run example/themed_single_form_examples.dart
-dart run example/themed_single_form_examples.dart tokyoNight
-dart run example/themed_single_form_examples.dart githubLight
-```
-
-Run the strict-ASCII examples — a foundational skin with a nested scope override, selective component treatments, and a paginated workflow under an ASCII shell treatment. Each takes a skin (or shell treatment) and an ambient color theme:
-
-```sh
-dart run example/ascii_form_example.dart [classicPlus|twinRail|softSlash|dotMatrix|hashWall|starConsole|bracketEngine|pipeLedger|caretGate|underscoreTypeform] [dark|light|nord|dracula|catppuccinMocha|gruvboxDark]
-dart run example/ascii_component_treatments_example.dart [classicPlus|twinRail|softSlash|dotMatrix|hashWall|starConsole|bracketEngine|pipeLedger|caretGate|underscoreTypeform] [dark|light|nord|dracula|catppuccinMocha|gruvboxDark]
-dart run example/ascii_workflow_example.dart [stepRail|breadcrumbWizard|milestoneLine] [dark|light|nord|dracula|catppuccinMocha|gruvboxDark]
-```
-
-Run the paginated structural-theme walkthrough and the Zema-validated array collector:
-
-```sh
-dart run example/paginated_structure_theme_example.dart [cardShell|minimal|summaryAside|stepperHeader|modalFrame|inverseBands] [compact|wide|full] [dark|light|nord|dracula|catppuccinMocha|gruvboxDark]
-dart run example/array_collector_example.dart [elementCount] [dark|light|nord|dracula|catppuccinMocha|gruvboxDark]
-```
-
-Run the practical form examples — one file per form, grouped by form type.
-
-`SingleForm` (unpaginated, all fields in one body):
-
-```sh
-dart run example/login_example.dart
-dart run example/signup_example.dart
-dart run example/contact_example.dart
-dart run example/preferences_example.dart
-dart run example/search_example.dart
-dart run example/dev_environment_setup.dart
-dart run example/theme_studio.dart
-```
-
-`PaginatedForm` (sequential field-set steps that retain state):
-
-```sh
-dart run example/checkout_example.dart
-dart run example/onboarding_example.dart
-dart run example/event_booking_example.dart
-dart run example/survey_example.dart
-dart run example/hackathon_registration.dart
-dart run example/backup_planner.dart
-```
-
-`RotatingForm` (independent named field sets; switching discards the outgoing set's state):
-
-```sh
-dart run example/settings_hub_example.dart
-dart run example/devops_workflows_example.dart
-dart run example/quick_actions_example.dart
-dart run example/ops_deploy_console.dart
-```
-
+For the complete field overview, see the [field component guide](https://noctua-docs.onrender.com/explanation/fields/).
 ## Development
 
 Clone the repository, install its dependencies, and run the project checks:
