@@ -302,6 +302,7 @@ void main() {
     await testNocterm('filter choice review formatting', (tester) async {
       await tester.pumpComponent(
         SingleForm(
+          review: const FormReview(),
           onSuccess: (_) => null,
           children: [
             FilterSelect<String>(
@@ -315,7 +316,6 @@ void main() {
                 ChoiceOption(value: 'validation', label: 'Validation'),
               ],
             ),
-            const FormReview(),
           ],
         ),
       );

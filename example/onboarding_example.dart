@@ -26,6 +26,7 @@ class _Example extends StatelessComponent {
       titleFor: (_) => 'Onboarding complete',
       valuesFor: (values) => values,
       builder: (submit) => PaginatedForm(
+        review: FormReview(fieldSetEditing: true, submitLabel: 'Finish setup'),
         structureTheme: PaginatedFormStructureTheme.modalFrame,
         onSuccess: submit,
         fieldSets: [
@@ -55,13 +56,6 @@ class _Example extends StatelessComponent {
             children: [
               const CheckboxField(label: 'accept terms of service'),
               ConfirmField(label: 'share anonymous usage data'),
-            ],
-          ),
-          FieldSet(
-            name: 'Review',
-            ownsSubmitAction: true,
-            children: const [
-              FormReview(fieldSetEditing: true, submitLabel: 'Finish setup'),
             ],
           ),
         ],

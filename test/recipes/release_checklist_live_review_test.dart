@@ -9,6 +9,13 @@ void main() {
 
       await tester.pumpComponent(
         PaginatedForm(
+          review: FormReview(
+            heading: 'Release summary',
+            fieldSetEditing: true,
+            showsSubmissionStatus: true,
+            submitLabel: 'Publish release',
+            sensitiveLabels: {'signing key'},
+          ),
           structureTheme: PaginatedFormStructureTheme.cardShell,
           onSuccess: (values) {
             published = values;
@@ -37,19 +44,6 @@ void main() {
               children: [
                 PasswordInput(label: 'signing key', initialValue: 'topsecret'),
                 TextInput(label: 'deployer', initialValue: 'ci-bot'),
-              ],
-            ),
-            const FieldSet(
-              name: 'Review',
-              ownsSubmitAction: true,
-              children: [
-                FormReview(
-                  heading: 'Release summary',
-                  fieldSetEditing: true,
-                  showsSubmissionStatus: true,
-                  submitLabel: 'Publish release',
-                  sensitiveLabels: {'signing key'},
-                ),
               ],
             ),
           ],

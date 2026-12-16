@@ -545,6 +545,11 @@ void main() {
                 shellTreatment: AsciiShellTreatment.reviewSpine,
               ),
               child: PaginatedForm(
+                review: FormReview(
+                  fieldSetEditing: true,
+                  showsSubmissionStatus: true,
+                  submitLabel: 'Finish',
+                ),
                 validate: (values) {
                   submissionKeyOrders.add(values.keys.toList());
                   final email = (values['email'] as String?) ?? '';
@@ -576,17 +581,6 @@ void main() {
                     children: [
                       TextInput(label: 'email'),
                       PasswordInput(label: 'password', initialValue: 'secret'),
-                    ],
-                  ),
-                  FieldSet(
-                    name: 'Review',
-                    ownsSubmitAction: true,
-                    children: [
-                      FormReview(
-                        fieldSetEditing: true,
-                        showsSubmissionStatus: true,
-                        submitLabel: 'Finish',
-                      ),
                     ],
                   ),
                 ],

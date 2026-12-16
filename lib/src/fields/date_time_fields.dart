@@ -276,6 +276,15 @@ final class LocalDateTime implements Comparable<LocalDateTime> {
 ///
 /// Width, keyboard-adjustment bounds, and the separator preceding the segment
 /// travel together so parallel segment indexes cannot disagree.
+///
+/// ```dart
+/// const CivilSegmentSpec(
+///   width: 2,
+///   minimum: 1,
+///   maximum: 12,
+///   separatorBefore: '-',
+/// )
+/// ```
 final class CivilSegmentSpec {
   /// Creates a segment specification.
   const CivilSegmentSpec({
@@ -308,6 +317,15 @@ final class CivilSegmentSpec {
 /// has been filled; it does not imply calendar correctness. `hasValue` means
 /// parsing produced the zoneless value type. Forms never validate or block
 /// this answer.
+///
+/// ```dart
+/// SegmentedCivilValue<Date>(
+///   segments: const ['2026', '03', '04'],
+///   widths: const [4, 2, 2],
+///   separators: const ['-', '-'],
+///   value: Date(2026, 3, 4),
+/// )
+/// ```
 class SegmentedCivilValue<T> {
   /// Creates an immutable segmented answer.
   SegmentedCivilValue({
@@ -380,6 +398,38 @@ class SegmentedCivilValue<T> {
 /// This base is public so applications can compose compatible custom editors
 /// with the same state and answer contract. The built-in date and time fields
 /// are the supported editors in the reduced catalog.
+///
+/// A custom editor supplies the base [label], optional [initialValue], and
+/// [standaloneFocused] through superclass parameters, then implements the
+/// structural parsing members:
+///
+/// ```dart
+/// final class YearInput extends SegmentedCivilField<int> {
+///   const YearInput({
+///     super.key,
+///     required super.label,
+///     super.initialValue,
+///     super.standaloneFocused,
+///   });
+///
+///   @override
+///   List<CivilSegmentSpec> get segmentSpecs => const [
+///     CivilSegmentSpec(width: 4, minimum: 0, maximum: 9999),
+///   ];
+///
+///   @override
+///   int? parseSegments(List<String> segments) =>
+///       segments.single.length == 4 ? int.parse(segments.single) : null;
+///
+///   @override
+///   List<String> segmentsForValue(int value) =>
+///       [value.toString().padLeft(4, '0')];
+///
+///   @override
+///   State<YearInput> createState() =>
+///       SegmentedCivilFieldState<int, YearInput>();
+/// }
+/// ```
 abstract class SegmentedCivilField<T> extends StatefulFormField {
   const SegmentedCivilField({
     super.key,

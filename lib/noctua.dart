@@ -57,7 +57,7 @@ export 'src/fields/color_fields.dart';
 export 'src/fields/color_input.dart';
 export 'src/presentation/field_text.dart';
 export 'src/presentation/form_note.dart';
-export 'src/presentation/form_review.dart';
+export 'src/presentation/form_review.dart' hide validateNoChildFormReview;
 export 'src/pipeline/submission_feedback.dart' show ValidationSummary;
 export 'src/pipeline/validation.dart'
     hide defaultProcessingMessage, defaultValidatingMessage;

@@ -18,6 +18,25 @@ import 'ascii_treatments.dart';
 /// Profiles are visual-only configuration. They do not register fields, own
 /// state, alter focus order or key ownership, transform answers, change
 /// validation contracts, or participate in submission.
+///
+/// ### Ordinary skin (`skin`)
+///
+/// ```dart
+/// AsciiThemeProfile(skin: AsciiSkins.twinRail)
+/// ```
+///
+/// ### Selective treatments (`componentTreatments`, `shellTreatment`)
+///
+/// ```dart
+/// AsciiThemeProfile(
+///   skin: AsciiSkins.classicPlus,
+///   componentTreatments: const [
+///     AsciiComponentTreatment.pathExplorer,
+///     AsciiComponentTreatment.swatchboard,
+///   ],
+///   shellTreatment: AsciiShellTreatment.triageConsole,
+/// )
+/// ```
 final class AsciiThemeProfile {
   /// Creates a profile after validating treatment uniqueness and ownership.
   factory AsciiThemeProfile({

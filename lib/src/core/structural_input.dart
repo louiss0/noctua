@@ -29,6 +29,19 @@ final class StructuralInsertionResult {
 /// complete text. [parseComplete] returns the typed answer only for complete
 /// text and null for blank, partial, or impossible text. The model performs no
 /// validation of domain acceptability.
+///
+/// Field implementations seed [initialText] and then use exact, atomic
+/// structural operations:
+///
+/// ```dart
+/// // Inside a constrained field implementation:
+/// final model = StructuralTextModel<int>(
+///   initialText: '42',
+///   isPossible: (text) => RegExp(r'^[0-9]*$').hasMatch(text),
+///   parseComplete: (text) => text.isEmpty ? null : int.parse(text),
+///   rejectionReason: 'use ASCII digits',
+/// );
+/// ```
 final class StructuralTextModel<T> {
   StructuralTextModel({
     String initialText = '',
@@ -65,6 +78,10 @@ final class StructuralTextModel<T> {
 
   /// Computes the exact text produced by replacing `[start, end)` with
   /// [insertion], without applying it.
+  ///
+  /// ```dart
+  /// model.candidateAfterInsertion('9', start: 1, end: 2)
+  /// ```
   String candidateAfterInsertion(String insertion, {int? start, int? end}) {
     final replacementStart = (start ?? _text.length).clamp(0, _text.length);
     final replacementEnd = (end ?? replacementStart).clamp(
@@ -76,6 +93,10 @@ final class StructuralTextModel<T> {
 
   /// Whether replacing `[start, end)` with [insertion] would produce
   /// structurally possible text.
+  ///
+  /// ```dart
+  /// model.canInsert('9', start: 1, end: 2)
+  /// ```
   bool canInsert(String insertion, {int? start, int? end}) {
     return _isPossible(
       candidateAfterInsertion(insertion, start: start, end: end),
@@ -86,6 +107,10 @@ final class StructuralTextModel<T> {
   ///
   /// The whole candidate must be structurally possible. Otherwise no part of
   /// the insertion is applied.
+  ///
+  /// ```dart
+  /// model.insert('9', start: 1, end: 2)
+  /// ```
   StructuralInsertionResult insert(String insertion, {int? start, int? end}) {
     final candidate = candidateAfterInsertion(
       insertion,
@@ -110,6 +135,10 @@ final class StructuralTextModel<T> {
 
   /// Removes the character before [offset], or the final character when no
   /// offset is supplied. Deletion is always structurally permitted.
+  ///
+  /// ```dart
+  /// model.backspace(offset: 2)
+  /// ```
   bool backspace({int? offset}) {
     if (_text.isEmpty) return false;
     final at = (offset ?? _text.length).clamp(1, _text.length);

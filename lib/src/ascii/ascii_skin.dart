@@ -30,6 +30,69 @@ AsciiFrameGlyphs _plusFrame({String horizontal = '-'}) {
 /// Twin Rail and Hash Wall to use heavy outer shell rules while retaining
 /// lighter inner control frames. Focused variants are explicit rather than
 /// inferred.
+///
+/// ### Custom skin
+///
+/// Most applications start with [AsciiSkin.classicPlus] or a catalog value
+/// from `AsciiSkins`. Construct a complete skin directly when every glyph
+/// role needs host control. This example uses every constructor parameter:
+///
+/// ```dart
+/// final box = AsciiFrameGlyphs(
+///   topLeft: '+',
+///   topRight: '+',
+///   bottomLeft: '+',
+///   bottomRight: '+',
+///   horizontal: '-',
+///   vertical: '|',
+/// );
+/// final focusedBox = AsciiFrameGlyphs(
+///   topLeft: '+',
+///   topRight: '+',
+///   bottomLeft: '+',
+///   bottomRight: '+',
+///   horizontal: '=',
+///   vertical: '|',
+/// );
+///
+/// final skin = AsciiSkin(
+///   controlFrame: box,
+///   focusedControlFrame: focusedBox,
+///   shellFrame: box,
+///   focusedShellFrame: focusedBox,
+///   horizontalDivider: '-',
+///   verticalDivider: '|',
+///   focusMarker: '>',
+///   radioSelected: '(*)',
+///   radioUnselected: '( )',
+///   checkboxChecked: '[x]',
+///   checkboxUnchecked: '[ ]',
+///   selectOpen: '^',
+///   selectClosed: 'v',
+///   rangeStart: '[',
+///   rangeEnd: ']',
+///   rangeFill: '=',
+///   rangeEmpty: '-',
+///   rangeKnob: 'o',
+///   rangeScaleTick: '|',
+///   stepperDecrement: '[-]',
+///   stepperIncrement: '[+]',
+///   progressFilled: '#',
+///   progressEmpty: '-',
+///   stepDone: '[x]',
+///   stepCurrent: '[>]',
+///   stepUpcoming: '[ ]',
+///   passwordMask: '*',
+///   ellipsis: '...',
+///   treeBranch: '+-',
+///   treeLastBranch: '+-',
+///   selectedSwatchMarker: '*',
+///   validationMarker: '-',
+///   actionPrefix: '[',
+///   actionSuffix: ']',
+///   controlBorderArrangement: AsciiControlBorderArrangement.fullBox,
+/// );
+/// ```
 final class AsciiSkin {
   /// Creates an ASCII skin after validating every glyph token.
   ///

@@ -8,6 +8,16 @@ import '../core/form_controller.dart';
 import '../core/form_field.dart';
 
 /// An immutable RGB/RGBA color answer independent of Nocterm's UI color type.
+///
+/// ```dart
+/// const RgbColor(102, 51, 153)
+/// ```
+///
+/// Use the named [alpha] parameter for an RGBA answer:
+///
+/// ```dart
+/// const RgbColor(102, 51, 153, alpha: 128)
+/// ```
 final class RgbColor {
   const RgbColor(this.red, this.green, this.blue, {this.alpha})
     : assert(red >= 0 && red <= 255),

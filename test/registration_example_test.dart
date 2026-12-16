@@ -199,9 +199,7 @@ void main() {
 
             await activateAfterTabs(tester, 4);
             expect(
-              tester.terminalState.containsText(
-                'Step 5/5: Review & Confirmation',
-              ),
+              tester.terminalState.containsText('Step 5/5: Review'),
               isTrue,
             );
             expect(tester.terminalState.containsText('[ Register ]'), isTrue);
@@ -235,12 +233,7 @@ void main() {
 
           await completeRequiredRegistration(tester);
 
-          expect(
-            tester.terminalState.containsText(
-              'Step 5/5: Review & Confirmation',
-            ),
-            isTrue,
-          );
+          expect(tester.terminalState.containsText('Step 5/5: Review'), isTrue);
           expect(tester.terminalState.containsText('ada_lovelace'), isTrue);
           expect(tester.terminalState.containsText('ada@example.com'), isTrue);
           expect(tester.terminalState.containsText('English'), isTrue);
@@ -260,12 +253,7 @@ void main() {
           await tester.enterText('https://example.com');
           await activateAfterTabs(tester, 2);
 
-          expect(
-            tester.terminalState.containsText(
-              'Step 5/5: Review & Confirmation',
-            ),
-            isTrue,
-          );
+          expect(tester.terminalState.containsText('Step 5/5: Review'), isTrue);
           expect(
             tester.terminalState.containsText('https://example.com'),
             isTrue,

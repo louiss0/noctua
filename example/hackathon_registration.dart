@@ -27,6 +27,7 @@ class _Example extends StatelessComponent {
       titleFor: (_) => 'Team registered',
       valuesFor: (values) => values,
       builder: (submit) => PaginatedForm(
+        review: FormReview(fieldSetEditing: true, submitLabel: 'Register team'),
         structureTheme: PaginatedFormStructureTheme.stepperHeader,
         width: PaginatedFormWidth.wide,
         backLabel: '< Back',
@@ -122,13 +123,6 @@ class _Example extends StatelessComponent {
                   ChoiceOption(value: 'none', label: 'Not needed'),
                 ],
               ),
-            ],
-          ),
-          FieldSet(
-            name: 'Review',
-            ownsSubmitAction: true,
-            children: [
-              FormReview(fieldSetEditing: true, submitLabel: 'Register team'),
             ],
           ),
         ],

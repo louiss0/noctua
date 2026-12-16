@@ -16,6 +16,13 @@ enum FileSelectionKind { file, directory, any }
 /// The path is preserved exactly as typed or selected. The field never loads
 /// file contents and never silently rewrites the answer; [expectedKind] only
 /// records the selection kind configured by the consuming application.
+///
+/// ```dart
+/// const FilePathValue(
+///   'release/checksums.txt',
+///   expectedKind: FileSelectionKind.file,
+/// )
+/// ```
 final class FilePathValue {
   const FilePathValue(this.path, {this.expectedKind = FileSelectionKind.any});
 

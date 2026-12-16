@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="600" viewBox="0 0 1200 600" role="img" aria-labelledby="title desc">
+<title id="title">Noctua logo concept 25: minimal terminal</title>
+<desc id="desc">A terminal-inspired Noctua logo lockup using prompts, fields, adaptive layouts, and form workflow imagery.</desc>
+<defs>
+<linearGradient id="bg-25" x1="0" y1="0" x2="1" y2="1">
+<stop offset="0" stop-color="#121428"/>
+<stop offset="0.52" stop-color="#0d1021"/>
+<stop offset="1" stop-color="#1c193b"/>
+</linearGradient>
+<radialGradient id="gp-25"><stop offset="0" stop-color="#8b5cf6" stop-opacity=".32"/><stop offset="1" stop-color="#8b5cf6" stop-opacity="0"/></radialGradient>
+<radialGradient id="gs-25"><stop offset="0" stop-color="#38bdf8" stop-opacity=".24"/><stop offset="1" stop-color="#38bdf8" stop-opacity="0"/></radialGradient>
+<pattern id="grid-25" width="48" height="48" patternUnits="userSpaceOnUse"><path d="M48 0H0V48" fill="none" stroke="#3b4168" stroke-width="1" opacity=".18"/></pattern>
+<pattern id="scan-25" width="6" height="7" patternUnits="userSpaceOnUse"><rect width="6" height="1" fill="#eef2ff" opacity=".025"/></pattern>
+</defs>
+<rect x="0" y="0" width="1200" height="600" fill="url(#bg-25)"/><rect x="0" y="0" width="1200" height="600" fill="url(#grid-25)" opacity="0.6"/><ellipse cx="1050" cy="80" rx="330" ry="210" fill="url(#gp-25)"/><ellipse cx="115" cy="520" rx="390" ry="240" fill="url(#gs-25)"/><rect x="0" y="0" width="1200" height="600" fill="url(#scan-25)"/><text x="1110" y="558" fill="#8b5cf6" font-size="130" font-weight="900" font-family="'Cascadia Mono', Consolas, 'Courier New', monospace" text-anchor="middle" opacity="0.06">&gt;</text><text x="92" y="92" fill="#38bdf8" font-size="120" font-weight="900" font-family="'Cascadia Mono', Consolas, 'Courier New', monospace" text-anchor="middle" opacity="0.05">_</text>
+<rect x="55" y="68" width="1090" height="464" fill="#121529" rx="48" stroke="#3b4168" stroke-width="2.5" opacity="0.72"/>
+<rect x="70" y="83" width="1060" height="434" fill="none" rx="36" stroke="#8b5cf6" stroke-width="2" opacity="0.42"/>
+<g transform="translate(118 159) scale(1.08)"><rect x="47" y="43" width="146" height="137" fill="#15182e" rx="25" stroke="#8b5cf6" stroke-width="6"/><path d="M74 82 L111 115 L74 148" fill="none" stroke="#34d399" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/><rect x="130" y="103" width="43" height="15" fill="#34d399" rx="7.5"/><rect x="71" y="190" width="81" height="5" fill="#38bdf8" rx="2.5" opacity="0.86"/><rect x="71" y="202" width="57" height="5" fill="#a5b4fc" rx="2.5" opacity="0.72"/><rect x="71" y="214" width="98" height="5" fill="#3b4168" rx="2.5" opacity="0.58"/></g>
+<text x="430" y="281" fill="#eef2ff" font-size="84" font-weight="900" font-family="'Cascadia Mono', Consolas, 'Courier New', monospace" text-anchor="start" letter-spacing="5">NOCTUA</text><rect x="777.44" y="220.52" width="28.56" height="60.48" fill="#34d399" rx="4" opacity="0.92"/><text x="430" y="331" fill="#38bdf8" font-size="22" font-weight="800" font-family="'Cascadia Mono', Consolas, 'Courier New', monospace" text-anchor="start" letter-spacing="3.2">ADAPTIVE TERMINAL FORMS</text><line x1="430" y1="353" x2="860" y2="353" stroke="#3b4168" stroke-width="2" stroke-linecap="round" opacity="0.65"/>
+<line x1="104" y1="507" x2="1094" y2="507" stroke="#3b4168" stroke-width="1.5" stroke-linecap="round" opacity="0.42"/><text x="104" y="492" fill="#34d399" font-size="20" font-weight="900" font-family="'Cascadia Mono', Consolas, 'Courier New', monospace" text-anchor="start">&gt;_</text><text x="142" y="492" fill="#a5b4fc" font-size="15" font-weight="700" font-family="'Cascadia Mono', Consolas, 'Courier New', monospace" text-anchor="start" letter-spacing="1.8">noctua · adaptive terminal forms</text>
+</svg>

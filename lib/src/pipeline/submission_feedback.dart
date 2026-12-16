@@ -10,6 +10,42 @@ import 'validation.dart';
 
 /// A reusable validation issue list that can reveal and focus registered
 /// fields.
+///
+/// ### Basic usage (`issues`)
+///
+/// ```dart
+/// const ValidationSummary(
+///   issues: [
+///     ValidationIssue(label: 'host', message: 'Required'),
+///   ],
+/// )
+/// ```
+///
+/// ### Custom heading and context (`title`, `contextLabel`)
+///
+/// ```dart
+/// const ValidationSummary(
+///   title: 'Cannot save connection:',
+///   contextLabel: 'production database',
+///   issues: [
+///     ValidationIssue(label: 'port', message: 'Must be numeric'),
+///   ],
+/// )
+/// ```
+///
+/// ### Explicit controller (`formController`)
+///
+/// Supply [formController] when the summary is outside the form scope but
+/// should still reveal and focus registered fields:
+///
+/// ```dart
+/// ValidationSummary(
+///   formController: controller,
+///   issues: const [
+///     ValidationIssue(label: 'host', message: 'Required'),
+///   ],
+/// )
+/// ```
 class ValidationSummary extends StatelessComponent {
   const ValidationSummary({
     super.key,

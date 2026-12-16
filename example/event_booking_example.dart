@@ -25,6 +25,10 @@ class _Example extends StatelessComponent {
       titleFor: (_) => 'Booking requested',
       valuesFor: (values) => values,
       builder: (submit) => PaginatedForm(
+        review: FormReview(
+          fieldSetEditing: true,
+          submitLabel: 'Request booking',
+        ),
         structureTheme: PaginatedFormStructureTheme.cardShell,
         width: PaginatedFormWidth.wide,
         onSuccess: submit,
@@ -61,13 +65,6 @@ class _Example extends StatelessComponent {
                 width: 44,
                 maxLines: 3,
               ),
-            ],
-          ),
-          FieldSet(
-            name: 'Review',
-            ownsSubmitAction: true,
-            children: const [
-              FormReview(fieldSetEditing: true, submitLabel: 'Request booking'),
             ],
           ),
         ],

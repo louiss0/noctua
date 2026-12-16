@@ -614,6 +614,46 @@ abstract class _FilterChoiceState<T, C extends _FilterChoiceField<T>>
 /// an anchored picker owned by the field; Escape discards provisional work,
 /// and Enter commits the highlighted enabled result. The answer is `null`
 /// until a result is committed or the field is seeded.
+///
+/// ### Basic usage (`label`, `options`)
+///
+/// ```dart
+/// FilterSelect(
+///   label: 'environment',
+///   options: const [
+///     ChoiceOption(value: 'dev', label: 'Development'),
+///     ChoiceOption(value: 'prod', label: 'Production'),
+///   ],
+/// )
+/// ```
+///
+/// ### Seed a selection (`initialValue`)
+///
+/// ```dart
+/// FilterSelect(
+///   label: 'environment',
+///   initialValue: 'dev',
+///   options: const [
+///     ChoiceOption(value: 'dev', label: 'Development'),
+///     ChoiceOption(value: 'prod', label: 'Production'),
+///   ],
+/// )
+/// ```
+///
+/// ### Standalone focus (`standaloneFocused`)
+///
+/// Outside a form, set [standaloneFocused] to control whether the field is
+/// initially keyboard-focused. Inside a form the controller owns focus.
+///
+/// ```dart
+/// FilterSelect(
+///   label: 'environment',
+///   standaloneFocused: false,
+///   options: const [
+///     ChoiceOption(value: 'dev', label: 'Development'),
+///   ],
+/// )
+/// ```
 class FilterSelect<T> extends _FilterChoiceField<T> {
   FilterSelect({
     super.key,
@@ -716,6 +756,59 @@ class FilterSelectState<T> extends _FilterChoiceState<T, FilterSelect<T>> {
 /// confirms the draft and Escape discards it. Selected values are exposed in
 /// user selection order as an immutable list, and `null` remains distinct
 /// from an explicitly confirmed empty selection.
+///
+/// ### Basic usage (`label`, `options`)
+///
+/// ```dart
+/// FilterMultiSelect(
+///   label: 'regions',
+///   options: const [
+///     ChoiceOption(value: 'us-east-1', label: 'US East'),
+///     ChoiceOption(value: 'eu-west-1', label: 'EU West'),
+///   ],
+/// )
+/// ```
+///
+/// ### Seed selections (`initialValues`)
+///
+/// Values are exposed in first-selection order:
+///
+/// ```dart
+/// FilterMultiSelect(
+///   label: 'regions',
+///   initialValues: const ['us-east-1'],
+///   options: const [
+///     ChoiceOption(value: 'us-east-1', label: 'US East'),
+///     ChoiceOption(value: 'eu-west-1', label: 'EU West'),
+///   ],
+/// )
+/// ```
+///
+/// ### Limit selections (`maxSelections`)
+///
+/// ```dart
+/// FilterMultiSelect(
+///   label: 'regions',
+///   maxSelections: 2,
+///   options: const [
+///     ChoiceOption(value: 'us-east-1', label: 'US East'),
+///     ChoiceOption(value: 'eu-west-1', label: 'EU West'),
+///     ChoiceOption(value: 'ap-southeast-2', label: 'Asia Pacific'),
+///   ],
+/// )
+/// ```
+///
+/// ### Standalone focus (`standaloneFocused`)
+///
+/// ```dart
+/// FilterMultiSelect(
+///   label: 'regions',
+///   standaloneFocused: false,
+///   options: const [
+///     ChoiceOption(value: 'us-east-1', label: 'US East'),
+///   ],
+/// )
+/// ```
 class FilterMultiSelect<T> extends _FilterChoiceField<T> {
   FilterMultiSelect({
     super.key,

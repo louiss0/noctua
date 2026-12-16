@@ -36,11 +36,48 @@ typedef FormReviewGroupBuilder = Component Function(
   List<FormReviewRow> rows,
 );
 
+/// Rejects direct review components in user-supplied form body children.
+///
+/// Reviews are form-registered through the form `review` property so the
+/// container owns their placement. This function is internal infrastructure
+/// shared by the form implementations and hidden from the public export.
+void validateNoChildFormReview(List<Component> children, String owner) {
+  if (children.any((child) => child is FormReview)) {
+    throw ArgumentError.value(
+      children,
+      'children',
+      '$owner does not accept FormReview in children; pass it as the form review property',
+    );
+  }
+}
+
 const _compatibilityMaskedValue = '••••••••';
 const _asciiMaskedValueLength = 8;
 const _signatureBlank = '______________________';
 
 /// One immutable row of display-ready review data.
+///
+/// ```dart
+/// const FormReviewRow(
+///   label: 'password',
+///   value: 'secret',
+///   displayValue: '••••••',
+///   sensitive: true,
+/// )
+/// ```
+///
+/// In a fixed submission review [field] is null. In a live review it carries
+/// the originating live field view used by Edit actions and live formatting:
+///
+/// ```dart
+/// FormReviewRow(
+///   label: 'password',
+///   value: 'secret',
+///   displayValue: '••••••',
+///   sensitive: true,
+///   field: controller.fieldViews.first,
+/// )
+/// ```
 final class FormReviewRow {
   const FormReviewRow({
     required this.label,
@@ -70,9 +107,149 @@ final class FormReviewRow {
 ///
 /// The live default constructor reads the enclosing form's ordered field
 /// views and therefore reflects exactly what a submission snapshot would
-/// contain at that moment. It imposes no navigation workflow: hosts place it
-/// in a field set, panel, or custom screen. [FormReview.fixed] reuses the
-/// same row presentation for a submission map captured earlier.
+/// contain at that moment. Register it with the form's `review` property;
+/// forms reject reviews supplied as body children so the container owns
+/// review placement. `PaginatedForm` appends it as a generated final
+/// `Review` step, while `SingleForm` and `RotatingForm` render it after the
+/// user-supplied active body. [FormReview.fixed] reuses the same row
+/// presentation for a submission map captured earlier and may also be
+/// rendered outside a form.
+///
+/// ### Live review registered with a form
+///
+/// ```dart
+/// PaginatedForm(
+///   review: const FormReview(),
+///   onSuccess: (values) => null,
+///   fieldSets: const [],
+/// )
+/// ```
+///
+/// ### External controller (`controller`)
+///
+/// Supply [controller] when the review is not underneath the form's
+/// [FormScope] but still needs to read that form's live field views:
+///
+/// ```dart
+/// final controller = FormController();
+///
+/// FormReview(controller: controller)
+/// ```
+///
+/// ### Heading (`heading`)
+///
+/// ```dart
+/// const FormReview(heading: 'Confirm account details')
+/// ```
+///
+/// Set [heading] to null to suppress the heading entirely:
+///
+/// ```dart
+/// const FormReview(heading: null)
+/// ```
+///
+/// ### Empty and masked values (`emptyMarker`, `maskedValue`)
+///
+/// ```dart
+/// const FormReview(
+///   emptyMarker: 'Not answered',
+///   maskedValue: '[hidden]',
+/// )
+/// ```
+///
+/// ### Custom value formatting (`valueFormatter`)
+///
+/// Return null to fall through to field-specific and shared formatting:
+///
+/// ```dart
+/// FormReview(
+///   valueFormatter: (field, value) =>
+///       value is DateTime ? value.toIso8601String() : null,
+/// )
+/// ```
+///
+/// ### Custom rows (`rowBuilder`)
+///
+/// ```dart
+/// FormReview(
+///   rowBuilder: (context, row) => Text(
+///     '${row.label}: ${row.displayValue}',
+///   ),
+/// )
+/// ```
+///
+/// ### Custom grouping (`groupRows`, `groupBuilder`)
+///
+/// ```dart
+/// FormReview(
+///   groupRows: (rows) {
+///     final groups = <String?, List<FormReviewRow>>{};
+///     for (final row in rows) {
+///       final fieldSetIndex = row.field?.fieldSetIndex;
+///       final group = fieldSetIndex == null
+///           ? null
+///           : 'Field set ${fieldSetIndex + 1}';
+///       groups.putIfAbsent(group, () => []).add(row);
+///     }
+///     return groups;
+///   },
+///   groupBuilder: (context, groupLabel, rows) => Column(
+///     children: [
+///       Text(groupLabel ?? 'Answers'),
+///       for (final row in rows) Text(row.displayValue),
+///     ],
+///   ),
+/// )
+/// ```
+///
+/// ### Context and sensitive labels (`contextLabel`, `sensitiveLabels`)
+///
+/// ```dart
+/// const FormReview(
+///   contextLabel: 'Production database migration',
+///   sensitiveLabels: {'password', 'access token'},
+/// )
+/// ```
+///
+/// ### Field-set editing (`fieldSetEditing`, `editLabel`)
+///
+/// In a paginated review step, group rows by their source field set and
+/// label the jump-back action:
+///
+/// ```dart
+/// const FormReview(
+///   fieldSetEditing: true,
+///   editLabel: 'Change answers',
+/// )
+/// ```
+///
+/// ### Review-owned submission (`submitLabel`, `showsSubmissionStatus`)
+///
+/// When `submitLabel` is present the form suppresses its shell-provided
+/// submit action so the review owns both submission feedback and the submit
+/// control. In a paginated form this applies to the generated final review
+/// step without requiring `FieldSet(ownsSubmitAction: true)`:
+///
+/// ```dart
+/// const FormReview(
+///   showsSubmissionStatus: true,
+///   submitLabel: 'Publish release',
+/// )
+/// ```
+///
+/// ### Fixed review (`FormReview.fixed`)
+///
+/// Use the fixed factory for a map captured by an earlier submission or by
+/// application-owned persistence:
+///
+/// ```dart
+/// FormReview.fixed(
+///   values: const {'name': 'Ada', 'enabled': true},
+///   heading: 'Submitted answers',
+///   emptyMarker: 'Blank',
+///   sensitiveLabels: {'access token'},
+/// )
+/// ```
 class FormReview extends StatefulComponent {
   const FormReview({
     super.key,

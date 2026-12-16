@@ -7,6 +7,17 @@ import 'ascii_validation.dart';
 /// the visual surface blank. Frame glyphs carry no color and no arrangement
 /// behavior; [AsciiControlBorderArrangement] and the frame consumer decide how
 /// they are used.
+///
+/// ```dart
+/// AsciiFrameGlyphs(
+///   topLeft: '+',
+///   topRight: '+',
+///   bottomLeft: '+',
+///   bottomRight: '+',
+///   horizontal: '-',
+///   vertical: '|',
+/// )
+/// ```
 final class AsciiFrameGlyphs {
   /// Creates frame glyphs after validating every token.
   ///

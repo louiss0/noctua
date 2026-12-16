@@ -184,6 +184,19 @@ final class _SingleChoiceSelection<T> {
 /// );
 /// ```
 ///
+/// ### Marker family (`markerStyle`)
+///
+/// ```dart
+/// Select<String>(
+///   label: 'priority',
+///   markerStyle: ChoiceMarkerStyle.star,
+///   options: const [
+///     ChoiceOption(value: 'low', label: 'Low'),
+///     ChoiceOption(value: 'high', label: 'High'),
+///   ],
+/// );
+/// ```
+///
 /// ### Standalone focus (`standaloneFocused`)
 ///
 /// ```dart
@@ -410,6 +423,19 @@ class SelectState<T> extends FormFieldState<Select<T>> {
 ///     ChoiceOption(value: 'mon', label: 'Mon'),
 ///     ChoiceOption(value: 'wed', label: 'Wed'),
 ///     ChoiceOption(value: 'fri', label: 'Fri'),
+///   ],
+/// );
+/// ```
+///
+/// ### Marker family (`markerStyle`)
+///
+/// ```dart
+/// MultiSelect<String>(
+///   label: 'channels',
+///   markerStyle: ChoiceMarkerStyle.bullet,
+///   options: const [
+///     ChoiceOption(value: 'email', label: 'Email'),
+///     ChoiceOption(value: 'slack', label: 'Slack'),
 ///   ],
 /// );
 /// ```

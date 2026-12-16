@@ -697,6 +697,10 @@ void main() {
         ) async {
           await tester.pumpComponent(
             PaginatedForm(
+              review: FormReview(
+                showsSubmissionStatus: true,
+                submitLabel: 'Finish',
+              ),
               validate: (_) => const ValidationFailure([
                 ValidationIssue(label: 'email', message: 'Enter an email'),
               ]),
@@ -705,16 +709,6 @@ void main() {
                 FieldSet(
                   name: 'Identity',
                   children: [TextInput(label: 'email')],
-                ),
-                FieldSet(
-                  name: 'Review',
-                  ownsSubmitAction: true,
-                  children: [
-                    FormReview(
-                      showsSubmissionStatus: true,
-                      submitLabel: 'Finish',
-                    ),
-                  ],
                 ),
               ],
             ),
@@ -740,26 +734,5 @@ void main() {
         });
       },
     );
-
-    test('a second opted-in live review is a configuration error', () async {
-      final errors = <Object>[];
-      final previous = NoctermError.onError;
-      NoctermError.onError = (details) => errors.add(details.exception);
-      addTearDown(() => NoctermError.onError = previous);
-
-      await testNocterm('duplicate review opt-in', (tester) async {
-        await tester.pumpComponent(
-          SingleForm(
-            onSuccess: (_) => null,
-            children: const [
-              TextInput(label: 'name'),
-              FormReview(showsSubmissionStatus: true),
-              FormReview(showsSubmissionStatus: true),
-            ],
-          ),
-        );
-      });
-      expect(errors.whereType<StateError>(), isNotEmpty);
-    });
   });
 }

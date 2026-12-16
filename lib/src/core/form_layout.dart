@@ -33,6 +33,16 @@ enum FormWidth {
 /// controls padding, alignment, and automatic spacing within body content,
 /// plus the alignment of actions inside the structure-provided action
 /// region.
+///
+/// ```dart
+/// const FormLayout(
+///   padding: EdgeInsets.symmetric(horizontal: 1),
+///   horizontalAlignment: CrossAxisAlignment.start,
+///   verticalAlignment: MainAxisAlignment.start,
+///   spacing: 0,
+///   actionAlignment: MainAxisAlignment.center,
+/// )
+/// ```
 final class FormLayout {
   const FormLayout({
     this.padding = const EdgeInsets.symmetric(horizontal: 2, vertical: 1),
@@ -71,6 +81,17 @@ final class FormLayout {
   ///
   /// Nullable properties can be reset by explicitly passing null; omitting
   /// them preserves the current value.
+  ///
+  /// ```dart
+  /// const base = FormLayout();
+  /// final compact = base.copyWith(
+  ///   padding: EdgeInsets.zero,
+  ///   horizontalAlignment: CrossAxisAlignment.start,
+  ///   verticalAlignment: MainAxisAlignment.start,
+  ///   spacing: 0,
+  ///   actionAlignment: MainAxisAlignment.end,
+  /// );
+  /// ```
   FormLayout copyWith({
     EdgeInsets? padding,
     CrossAxisAlignment? horizontalAlignment,
@@ -125,6 +146,15 @@ final class FormLayout {
 /// Forms route their direct user-supplied body children through this
 /// component rather than copying padding and spacing logic into each form
 /// structure.
+///
+/// ```dart
+/// FormBodyLayout(
+///   layout: const FormLayout(spacing: 1),
+///   feedback: const Text('Correct the highlighted answers.'),
+///   trailing: const FormSubmitAction(label: 'Save'),
+///   children: const [TextInput(label: 'name')],
+/// )
+/// ```
 class FormBodyLayout extends StatelessComponent {
   const FormBodyLayout({
     super.key,

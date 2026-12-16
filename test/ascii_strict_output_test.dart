@@ -150,6 +150,9 @@ void main() {
             AsciiThemeScope(
               profile: AsciiThemePresets.classicPlus,
               child: SingleForm(
+                review: FormReview.fixed(
+                  values: const {unicodeReviewLabel: unicodeReviewValue},
+                ),
                 title: unicodeTitle,
                 structureTheme: SingleFormStructureTheme.modalFrame,
                 onSuccess: (values) {
@@ -177,9 +180,6 @@ void main() {
                         description: unicodeDescription,
                       ),
                     ],
-                  ),
-                  FormReview.fixed(
-                    values: const {unicodeReviewLabel: unicodeReviewValue},
                   ),
                 ],
               ),
@@ -237,6 +237,10 @@ void main() {
           Map<String, Object?>? submitted;
           await tester.pumpComponent(
             SingleForm(
+              review: FormReview.fixed(
+                sensitiveLabels: const {'fixed secret'},
+                values: const {'fixed secret': 'token'},
+              ),
               title: 'Compatibility',
               structureTheme: SingleFormStructureTheme.modalFrame,
               onSuccess: (values) {
@@ -253,10 +257,6 @@ void main() {
                 ),
                 ConfirmField(label: 'confirm', initialValue: 'yes'),
                 const PasswordInput(label: 'password', initialValue: 'secret'),
-                FormReview.fixed(
-                  sensitiveLabels: const {'fixed secret'},
-                  values: const {'fixed secret': 'token'},
-                ),
               ],
             ),
           );

@@ -13,6 +13,7 @@ import '../core/form_scope.dart';
 import '../pipeline/submission_feedback.dart';
 import '../pipeline/submission_pipeline.dart';
 import '../pipeline/validation.dart';
+import '../presentation/form_review.dart';
 import 'field_set.dart';
 
 /// The horizontal extent of a [PaginatedForm] within the available width.
@@ -49,6 +50,16 @@ enum PaginatedFormStructureTheme implements FormStructureTheme {
 /// One fixed field set of a [PaginatedForm].
 ///
 /// Retained for source compatibility; use [FieldSet] directly.
+///
+/// ```dart
+/// const FormPage(
+///   title: 'Account',
+///   layout: FormLayout(spacing: 1),
+///   children: [
+///     TextInput(label: 'account name'),
+///   ],
+/// );
+/// ```
 @Deprecated('Use FieldSet instead')
 class FormPage extends FieldSet {
   const FormPage({required String title, required super.children, super.layout})
@@ -133,6 +144,74 @@ class FormPage extends FieldSet {
 /// );
 /// ```
 ///
+/// ### Submission pipeline
+///
+/// ```dart
+/// PaginatedForm(
+///   validate: (values) => values['username'] == ''
+///       ? const ValidationFailure([
+///           ValidationIssue(label: 'username', message: 'Required'),
+///         ])
+///       : const ValidationSuccess(),
+///   feedbackValidator: (values) => const ValidationSuccess(),
+///   validatingMessage: 'Checking account...',
+///   processingMessage: 'Creating account...',
+///   onCancel: () => print('cancelled'),
+///   onSuccess: (values) async => 'Created',
+///   fieldSets: const [
+///     FieldSet(name: 'Account', children: [TextInput(label: 'username')]),
+///   ],
+/// );
+/// ```
+///
+/// ### Layout and modal navigation
+///
+/// ```dart
+/// PaginatedForm(
+///   layout: const FormLayout(spacing: 0),
+///   navigationChord: const FormKeyChord(LogicalKey.keyN, ctrl: true),
+///   vimNavigation: true,
+///   onSuccess: (values) => null,
+///   fieldSets: const [
+///     FieldSet(name: 'Account', children: [TextInput(label: 'username')]),
+///   ],
+/// );
+/// ```
+///
+/// ### Generated help
+///
+/// ```dart
+/// PaginatedForm(
+///   leadingHelpSections: const [
+///     FormHelpSection(title: 'Wizard', lines: ['Next never validates.']),
+///   ],
+///   trailingHelpSections: const [
+///     FormHelpSection(title: 'Support', lines: ['See the setup guide.']),
+///   ],
+///   fieldHelpHints: const {
+///     'username': ['Lowercase letters and digits only'],
+///   },
+///   onSuccess: (values) => null,
+///   fieldSets: const [
+///     FieldSet(name: 'Account', children: [TextInput(label: 'username')]),
+///   ],
+/// );
+/// ```
+///
+/// ### Compatibility pages list (`pages`)
+///
+/// Deprecated [pages] remains source-compatible with the original `FormPage`
+/// API. New code should use [fieldSets]:
+///
+/// ```dart
+/// PaginatedForm(
+///   pages: const [
+///     FormPage(title: 'Account', children: [TextInput(label: 'username')]),
+///   ],
+///   onSuccess: (values) => null,
+/// );
+/// ```
+///
 /// ### External coordination (`controller`)
 ///
 /// Pass an externally owned [FormController] via [controller] to inspect the
@@ -176,6 +255,7 @@ class PaginatedForm extends StatefulComponent {
     this.leadingHelpSections = const [],
     this.trailingHelpSections = const [],
     this.fieldHelpHints = const {},
+    this.review,
   }) : fieldSets = fieldSets ?? pages ?? const [],
        assert(
          fieldSets == null || pages == null,
@@ -259,6 +339,10 @@ class PaginatedForm extends StatefulComponent {
   /// Additional host-provided hint lines keyed by field label.
   final Map<String, List<String>> fieldHelpHints;
 
+  /// The form-registered live review appended as the final field set.
+  /// Reviews are never valid user-supplied field-set children.
+  final FormReview? review;
+
   @override
   State<PaginatedForm> createState() => _PaginatedFormState();
 }
@@ -280,7 +364,17 @@ class _PaginatedFormState extends State<PaginatedForm> {
   var _elementActive = true;
   late final List<String> _names;
 
-  FieldSet get _activeSet => component.fieldSets[_fieldSetIndex];
+  List<FieldSet> get _fieldSets => [
+    ...component.fieldSets,
+    if (component.review != null)
+      FieldSet(
+        name: 'Review',
+        ownsSubmitAction: component.review!.submitLabel != null,
+        children: [component.review!],
+      ),
+  ];
+
+  FieldSet get _activeSet => _fieldSets[_fieldSetIndex];
 
   @override
   void activate() {
@@ -297,7 +391,10 @@ class _PaginatedFormState extends State<PaginatedForm> {
   @override
   void initState() {
     super.initState();
-    final fieldSets = component.fieldSets;
+    for (final fieldSet in component.fieldSets) {
+      validateNoChildFormReview(fieldSet.children, 'PaginatedForm');
+    }
+    final fieldSets = _fieldSets;
     if (fieldSets.isEmpty) {
       throw ArgumentError.value(
         fieldSets,
@@ -330,6 +427,9 @@ class _PaginatedFormState extends State<PaginatedForm> {
   @override
   void didUpdateComponent(covariant PaginatedForm oldComponent) {
     super.didUpdateComponent(oldComponent);
+    for (final fieldSet in component.fieldSets) {
+      validateNoChildFormReview(fieldSet.children, 'PaginatedForm');
+    }
     _configurePipeline(_pipeline);
   }
 
@@ -354,7 +454,7 @@ class _PaginatedFormState extends State<PaginatedForm> {
   void _handleControllerChange() {
     final nextSet = _controller.activeFieldSetIndex.clamp(
       0,
-      component.fieldSets.length - 1,
+      _fieldSets.length - 1,
     );
     if (nextSet != _fieldSetIndex && mounted && _elementActive) {
       _overflowCoordinator.resetScroll();
@@ -363,10 +463,10 @@ class _PaginatedFormState extends State<PaginatedForm> {
   }
 
   bool get _isFirstPage => _fieldSetIndex == 0;
-  bool get _isLastPage => _fieldSetIndex == component.fieldSets.length - 1;
+  bool get _isLastPage => _fieldSetIndex == _fieldSets.length - 1;
 
   String get _pageHeader =>
-      'Step ${_fieldSetIndex + 1}/${component.fieldSets.length}: '
+      'Step ${_fieldSetIndex + 1}/${_fieldSets.length}: '
       '${_names[_fieldSetIndex]}';
 
   /// The active shell treatment, or null in compatibility mode or when the
@@ -462,22 +562,21 @@ class _PaginatedFormState extends State<PaginatedForm> {
   String _progressText(AsciiChrome? chrome) {
     if (chrome == null) {
       final filled = '█' * (_fieldSetIndex + 1);
-      final empty = '░' * (component.fieldSets.length - _fieldSetIndex - 1);
-      return '$filled$empty ${_fieldSetIndex + 1}/${component.fieldSets.length}';
+      final empty = '░' * (_fieldSets.length - _fieldSetIndex - 1);
+      return '$filled$empty ${_fieldSetIndex + 1}/${_fieldSets.length}';
     }
     switch (_treatment(chrome)) {
       case AsciiShellTreatment.milestoneLine:
         return _milestoneLine(chrome);
       case AsciiShellTreatment.missionControl:
-        return 'T-${_fieldSetIndex + 1}/${component.fieldSets.length}';
+        return 'T-${_fieldSetIndex + 1}/${_fieldSets.length}';
       default:
         final skin = chrome.skin;
         final filled = skin.progressFilled * (_fieldSetIndex + 1);
         final empty =
-            skin.progressEmpty *
-            (component.fieldSets.length - _fieldSetIndex - 1);
+            skin.progressEmpty * (_fieldSets.length - _fieldSetIndex - 1);
         return '$filled$empty '
-            '${_fieldSetIndex + 1}/${component.fieldSets.length}';
+            '${_fieldSetIndex + 1}/${_fieldSets.length}';
     }
   }
 
@@ -495,16 +594,14 @@ class _PaginatedFormState extends State<PaginatedForm> {
   void _goToPage(int index) {
     _overflowCoordinator.resetScroll();
     setState(() {
-      _fieldSetIndex = index.clamp(0, component.fieldSets.length - 1);
+      _fieldSetIndex = index.clamp(0, _fieldSets.length - 1);
     });
     _controller.setActiveFieldSet(_fieldSetIndex);
   }
 
   bool _navigateStructural(int delta) {
     final target = _fieldSetIndex + delta;
-    if (target >= 0 &&
-        target < component.fieldSets.length &&
-        target != _fieldSetIndex) {
+    if (target >= 0 && target < _fieldSets.length && target != _fieldSetIndex) {
       _goToPage(target);
     }
     return true;
@@ -930,8 +1027,7 @@ class _PaginatedFormState extends State<PaginatedForm> {
         const SizedBox(height: 1),
       ],
     );
-    final stepTitle =
-        'STEP ${_fieldSetIndex + 1}/${component.fieldSets.length}';
+    final stepTitle = 'STEP ${_fieldSetIndex + 1}/${_fieldSets.length}';
     return Padding(
       padding: const EdgeInsets.all(1),
       child: chrome == null
@@ -1194,7 +1290,7 @@ class _PaginatedFormState extends State<PaginatedForm> {
   }
 
   Component _pagesColumn(bool boundedHeight) {
-    final fieldSets = component.fieldSets;
+    final fieldSets = _fieldSets;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

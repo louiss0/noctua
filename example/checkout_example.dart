@@ -34,6 +34,11 @@ class _ExampleState extends State<_Example> {
       titleFor: (_) => 'Order placed',
       valuesFor: (values) => values,
       builder: (submit) => PaginatedForm(
+        review: FormReview(
+          controller: _controller,
+          fieldSetEditing: true,
+          submitLabel: 'Place order',
+        ),
         controller: _controller,
         structureTheme: PaginatedFormStructureTheme.stepperHeader,
         onSuccess: submit,
@@ -72,17 +77,6 @@ class _ExampleState extends State<_Example> {
                 ],
               ),
               const IntegerInput(label: 'card last four', width: 8),
-            ],
-          ),
-          FieldSet(
-            name: 'Review',
-            ownsSubmitAction: true,
-            children: [
-              FormReview(
-                controller: _controller,
-                fieldSetEditing: true,
-                submitLabel: 'Place order',
-              ),
             ],
           ),
         ],

@@ -7,6 +7,13 @@ import 'form_controller.dart';
 /// Fields and actions look up the nearest [FormScope] to register their
 /// value readers and participate in controller-managed focus traversal.
 /// Components work standalone when no scope is present.
+///
+/// ```dart
+/// FormScope(
+///   controller: FormController(),
+///   child: const TextInput(label: 'host'),
+/// )
+/// ```
 class FormScope extends InheritedComponent {
   const FormScope({super.key, required this.controller, required super.child});
 
@@ -45,6 +52,13 @@ class FormScope extends InheritedComponent {
 /// [FormSubmitScope] to emit the form's submission without knowing which
 /// container surrounds them. Every form container provides one alongside
 /// its [FormScope].
+///
+/// ```dart
+/// FormSubmitScope(
+///   submit: () => print('submit the form'),
+///   child: const FormSubmitAction(label: 'Save'),
+/// )
+/// ```
 class FormSubmitScope extends InheritedComponent {
   const FormSubmitScope({
     super.key,
@@ -88,6 +102,13 @@ class FormSubmitScope extends InheritedComponent {
 /// the scope tells participants which set they belong to so the
 /// controller can skip them during traversal while their state is
 /// retained.
+///
+/// ```dart
+/// FieldSetScope(
+///   index: 1,
+///   child: const TextInput(label: 'email'),
+/// )
+/// ```
 class FieldSetScope extends InheritedComponent {
   const FieldSetScope({super.key, required this.index, required super.child});
 

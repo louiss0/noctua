@@ -28,6 +28,47 @@ enum ColorInputMode {
 /// Hexadecimal modes use fixed-width masks. RGB and HSL modes edit constrained
 /// numeric channels. Complete input emits [RgbColor]; blank or incomplete input
 /// emits null. Accepted hexadecimal digits are ASCII `0-9`, `a-f`, and `A-F`.
+///
+/// ### Basic usage (`label`)
+///
+/// ```dart
+/// const ColorInput(label: 'brand color');
+/// ```
+///
+/// ### Notation (`mode`)
+///
+/// ```dart
+/// const ColorInput(
+///   label: 'brand color',
+///   mode: ColorInputMode.rgb,
+/// );
+/// ```
+///
+/// ### Seed a color (`initialValue`)
+///
+/// ```dart
+/// const ColorInput(
+///   label: 'brand color',
+///   initialValue: RgbColor(102, 51, 153),
+/// );
+/// ```
+///
+/// ### Change notification (`onChanged`)
+///
+/// The callback receives null for blank or incomplete input:
+///
+/// ```dart
+/// ColorInput(
+///   label: 'brand color',
+///   onChanged: (color) => print('color changed: $color'),
+/// );
+/// ```
+///
+/// ### Standalone focus (`standaloneFocused`)
+///
+/// ```dart
+/// const ColorInput(label: 'brand color', standaloneFocused: false);
+/// ```
 class ColorInput extends StatefulFormField {
   const ColorInput({
     super.key,

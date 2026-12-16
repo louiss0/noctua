@@ -26,6 +26,10 @@ class _Example extends StatelessComponent {
       titleFor: (_) => 'Backup plan saved',
       valuesFor: (values) => values,
       builder: (submit) => PaginatedForm(
+        review: FormReview(
+          fieldSetEditing: true,
+          submitLabel: 'Save backup plan',
+        ),
         structureTheme: PaginatedFormStructureTheme.summaryAside,
         width: PaginatedFormWidth.full,
         backLabel: '< Back',
@@ -100,16 +104,6 @@ class _Example extends StatelessComponent {
               ),
               SwitchField(label: 'weekly summary', initialValue: true),
               ConfirmField(label: 'alert on failure'),
-            ],
-          ),
-          FieldSet(
-            name: 'Review',
-            ownsSubmitAction: true,
-            children: const [
-              FormReview(
-                fieldSetEditing: true,
-                submitLabel: 'Save backup plan',
-              ),
             ],
           ),
         ],

@@ -11,6 +11,22 @@ import 'form_scope.dart';
 /// mounted and used on its own without a form. Subclasses expose their
 /// current value through [FormFieldState.readValue]; the form reads it live
 /// at submission time and never takes ownership of it.
+///
+/// Custom fields pass the base [label] and [standaloneFocused] parameters to
+/// the superclass:
+///
+/// ```dart
+/// final class MoodField extends StatefulFormField {
+///   const MoodField({
+///     super.key,
+///     required super.label,
+///     super.standaloneFocused,
+///   });
+///
+///   @override
+///   State<MoodField> createState() => MoodFieldState();
+/// }
+/// ```
 abstract class StatefulFormField extends StatefulComponent {
   const StatefulFormField({
     super.key,

@@ -5,6 +5,35 @@ import 'dart:async';
 ///
 /// An issue may target a field by [label], by a [path] of segments, or
 /// neither (a cross-field or whole-submission issue).
+///
+/// ### Field-targeted issue (`message`, `label`)
+///
+/// ```dart
+/// const ValidationIssue(
+///   label: 'host',
+///   message: 'Host is required',
+/// );
+/// ```
+///
+/// ### Path-targeted issue (`path`)
+///
+/// ```dart
+/// const ValidationIssue(
+///   path: ['database', 'port'],
+///   message: 'Port must be between 1 and 65535',
+/// );
+/// ```
+///
+/// ### Machine-readable details (`code`, `metadata`)
+///
+/// ```dart
+/// const ValidationIssue(
+///   label: 'host',
+///   message: 'Host is already in use',
+///   code: 'duplicate-host',
+///   metadata: {'severity': 'error'},
+/// );
+/// ```
 final class ValidationIssue {
   const ValidationIssue({
     required this.message,
@@ -40,6 +69,17 @@ final class ValidationIssue {
 ///
 /// Validation does not transform the submission: on success the same fixed
 /// submission object is passed to the form's success handler.
+///
+/// ```dart
+/// ValidationResult validate(Map<String, Object?> values) {
+///   if ((values['host'] as String?)?.isNotEmpty != true) {
+///     return const ValidationFailure([
+///       ValidationIssue(label: 'host', message: 'Required'),
+///     ]);
+///   }
+///   return const ValidationSuccess();
+/// }
+/// ```
 sealed class ValidationResult {
   const ValidationResult();
 }

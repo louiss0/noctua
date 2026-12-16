@@ -1,6 +1,13 @@
 import 'package:nocterm/nocterm.dart' show Listenable;
 
 /// Control-specific keyboard help supplied by a field component.
+///
+/// ```dart
+/// const FormKeyHelp(
+///   key: 'Ctrl+U',
+///   description: 'Clear the current answer',
+/// )
+/// ```
 final class FormKeyHelp {
   const FormKeyHelp({required this.key, required this.description});
 
@@ -16,6 +23,12 @@ final class FormKeyHelp {
 /// Focus, cursor, selection, expansion, and visibility transitions do not
 /// produce this event. The event deliberately does not carry the answer:
 /// consumers read a fresh live value or snapshot from the controller.
+///
+/// ```dart
+/// controller.addAnswerChangeListener((change) {
+///   print('${change.label} changed on field set ${change.fieldSetIndex}');
+/// });
+/// ```
 final class FormAnswerChange {
   const FormAnswerChange({required this.label, this.fieldSetIndex});
 
@@ -30,6 +43,15 @@ final class FormAnswerChange {
 ///
 /// The view never owns or copies the answer. [value] and [readValue] read
 /// through the live field-owned reader at call time.
+///
+/// Views are created by form registration rather than constructed by host
+/// code. Inspect their public coordinates and live answer like this:
+///
+/// ```dart
+/// for (final field in controller.fieldViews) {
+///   print('${field.label} (${field.fieldSetIndex}): ${field.value}');
+/// }
+/// ```
 final class FormFieldView {
   const FormFieldView({
     required this.label,
@@ -119,6 +141,22 @@ class FormController implements Listenable {
   ///
   /// Returns the registration token used for focus queries and
   /// [unregister].
+  ///
+  /// ```dart
+  /// final token = controller.registerField(
+  ///   'host',
+  ///   () => 'example.com',
+  ///   fieldSetIndex: 0,
+  ///   controlKind: () => 'text input',
+  ///   sensitive: () => false,
+  ///   description: () => 'Server host name',
+  ///   keyHelp: () => const [
+  ///     FormKeyHelp(key: 'Ctrl+U', description: 'Clear the input'),
+  ///   ],
+  ///   valueFormatter: (value) => value?.toString(),
+  ///   capturesInput: () => false,
+  /// );
+  /// ```
   int registerField(
     String label,
     Object? Function() readValue, {
@@ -153,6 +191,14 @@ class FormController implements Listenable {
   }
 
   /// Registers a focusable action that contributes no answer entry.
+  ///
+  /// ```dart
+  /// final token = controller.registerAction(
+  ///   fieldSetIndex: 0,
+  ///   focusableWhen: () => true,
+  ///   activate: () => print('action activated'),
+  /// );
+  /// ```
   int registerAction({
     int? fieldSetIndex,
     bool Function()? focusableWhen,

@@ -9,11 +9,11 @@ void main() {
     await testNocterm('live form review', (tester) async {
       await tester.pumpComponent(
         SingleForm(
+          review: FormReview(),
           onSuccess: (_) => null,
           children: const [
             TestTextField(label: 'name'),
             TestCounterField(label: 'age', initialValue: 18),
-            FormReview(),
           ],
         ),
       );
@@ -34,6 +34,7 @@ void main() {
     await testNocterm('confirm review formatting', (tester) async {
       await tester.pumpComponent(
         SingleForm(
+          review: const FormReview(),
           onSuccess: (_) => null,
           children: [
             ConfirmField(
@@ -42,7 +43,6 @@ void main() {
               negativeWord: 'private',
               initialValue: 'public',
             ),
-            const FormReview(),
           ],
         ),
       );
@@ -59,6 +59,7 @@ void main() {
         final controller = FormController();
         await tester.pumpComponent(
           PaginatedForm(
+            review: FormReview(),
             controller: controller,
             onSuccess: (_) => null,
             fieldSets: const [
@@ -67,20 +68,17 @@ void main() {
                 children: [TestTextField(label: 'name')],
               ),
               FieldSet(
-                name: 'Review',
-                children: [
-                  TestTextField(label: 'email'),
-                  FormReview(),
-                ],
+                name: 'Contact',
+                children: [TestTextField(label: 'email')],
               ),
             ],
           ),
         );
 
         await tester.enterText('Ada');
-        await tester.sendTab();
-        await tester.sendEnter();
-        expect(tester.terminalState.containsText('Step 2/2: Review'), isTrue);
+        controller.setActiveFieldSet(2);
+        await tester.pump();
+        expect(tester.terminalState.containsText('Step 3/3: Review'), isTrue);
         expect(tester.terminalState.containsText('name: Ada'), isTrue);
         expect(
           tester.terminalState.containsText('email: (empty string)'),
@@ -95,14 +93,12 @@ void main() {
       Map<String, Object?>? submitted;
       await tester.pumpComponent(
         SingleForm(
+          review: FormReview(),
           onSuccess: (values) {
             submitted = values;
             return null;
           },
-          children: const [
-            PasswordInput(label: 'password'),
-            FormReview(),
-          ],
+          children: const [PasswordInput(label: 'password')],
         ),
       );
 
@@ -121,25 +117,19 @@ void main() {
     () async {
       await testNocterm('typed review display', (tester) async {
         await tester.pumpComponent(
-          SingleForm(
-            onSuccess: (_) => null,
-            children: [
-              const TestTextField(label: 'host'),
-              FormReview.fixed(
-                values: {
-                  'missing': null,
-                  'empty text': '',
-                  'flag': false,
-                  'count': 0,
-                  'empty list': const <String>[],
-                  'multiline': 'first\nsecond',
-                  'path': const FilePathValue('build/out.txt'),
-                  'color': const RgbColor(102, 51, 153),
-                  'timestamp': DateTime.utc(2026, 3, 4, 5, 6, 7),
-                  'object': const _ReviewObject(),
-                },
-              ),
-            ],
+          FormReview.fixed(
+            values: {
+              'missing': null,
+              'empty text': '',
+              'flag': false,
+              'count': 0,
+              'empty list': const <String>[],
+              'multiline': 'first\nsecond',
+              'path': const FilePathValue('build/out.txt'),
+              'color': const RgbColor(102, 51, 153),
+              'timestamp': DateTime.utc(2026, 3, 4, 5, 6, 7),
+              'object': const _ReviewObject(),
+            },
           ),
         );
 
@@ -166,18 +156,12 @@ void main() {
     () async {
       await testNocterm('sensitive collection review', (tester) async {
         await tester.pumpComponent(
-          SingleForm(
-            onSuccess: (_) => null,
-            children: [
-              const TestTextField(label: 'host'),
-              FormReview.fixed(
-                sensitiveLabels: const {'empty secret', 'secret'},
-                values: const {
-                  'empty secret': <String>[],
-                  'secret': ['token'],
-                },
-              ),
-            ],
+          FormReview.fixed(
+            sensitiveLabels: const {'empty secret', 'secret'},
+            values: const {
+              'empty secret': <String>[],
+              'secret': ['token'],
+            },
           ),
         );
 
@@ -195,10 +179,12 @@ void main() {
     () async {
       await testNocterm('fixed form review', (tester) async {
         await tester.pumpComponent(
-          SingleForm(
-            onSuccess: (_) => null,
+          Column(
             children: [
-              const TestTextField(label: 'name'),
+              SingleForm(
+                onSuccess: (_) => null,
+                children: const [TestTextField(label: 'name')],
+              ),
               FormReview.fixed(values: {'name': 'Captured'}),
             ],
           ),
@@ -216,14 +202,12 @@ void main() {
     await testNocterm('custom review formatting', (tester) async {
       await tester.pumpComponent(
         SingleForm(
+          review: FormReview(
+            valueFormatter: (field, value) =>
+                field.label == 'age' ? '$value years' : null,
+          ),
           onSuccess: (_) => null,
-          children: [
-            const TestCounterField(label: 'age', initialValue: 18),
-            FormReview(
-              valueFormatter: (field, value) =>
-                  field.label == 'age' ? '$value years' : null,
-            ),
-          ],
+          children: [const TestCounterField(label: 'age', initialValue: 18)],
         ),
       );
 
@@ -235,13 +219,13 @@ void main() {
     await testNocterm('host formatter precedence', (tester) async {
       await tester.pumpComponent(
         SingleForm(
+          review: FormReview(
+            valueFormatter: (field, value) =>
+                field.label == 'name' ? 'host:$value' : null,
+          ),
           onSuccess: (_) => null,
           children: [
             const _FieldFormattedTextField(label: 'name', initialValue: 'Ada'),
-            FormReview(
-              valueFormatter: (field, value) =>
-                  field.label == 'name' ? 'host:$value' : null,
-            ),
           ],
         ),
       );
@@ -257,20 +241,18 @@ void main() {
       await testNocterm('review grouping seams', (tester) async {
         await tester.pumpComponent(
           SingleForm(
-            onSuccess: (_) => null,
-            children: [
-              const TestTextField(label: 'name', initialValue: 'Ada'),
-              FormReview(
-                rowBuilder: (context, row) => Text('custom ${row.label}'),
-                groupRows: (rows) => {'custom group': rows},
-                groupBuilder: (context, group, rows) => Column(
-                  children: [
-                    Text('replaced $group'),
-                    for (final row in rows) Text('row ${row.label}'),
-                  ],
-                ),
+            review: FormReview(
+              rowBuilder: (context, row) => Text('custom ${row.label}'),
+              groupRows: (rows) => {'custom group': rows},
+              groupBuilder: (context, group, rows) => Column(
+                children: [
+                  Text('replaced $group'),
+                  for (final row in rows) Text('row ${row.label}'),
+                ],
               ),
-            ],
+            ),
+            onSuccess: (_) => null,
+            children: [const TestTextField(label: 'name', initialValue: 'Ada')],
           ),
         );
 
@@ -290,21 +272,16 @@ void main() {
       await testNocterm('rotating form review', (tester) async {
         await tester.pumpComponent(
           RotatingForm(
+            review: FormReview(),
             onSuccess: (_) => null,
             fieldSets: const [
               FieldSet(
                 name: 'First',
-                children: [
-                  TestTextField(label: 'first name'),
-                  FormReview(),
-                ],
+                children: [TestTextField(label: 'first name')],
               ),
               FieldSet(
                 name: 'Second',
-                children: [
-                  TestTextField(label: 'second name'),
-                  FormReview(),
-                ],
+                children: [TestTextField(label: 'second name')],
               ),
             ],
           ),
@@ -327,6 +304,7 @@ void main() {
       final controller = FormController();
       await tester.pumpComponent(
         PaginatedForm(
+          review: FormReview(fieldSetEditing: true),
           controller: controller,
           onSuccess: (_) => null,
           fieldSets: const [
@@ -337,10 +315,6 @@ void main() {
             FieldSet(
               name: 'Contact',
               children: [TestTextField(label: 'email')],
-            ),
-            FieldSet(
-              name: 'Review',
-              children: [FormReview(fieldSetEditing: true)],
             ),
           ],
         ),
@@ -382,6 +356,7 @@ void main() {
       Map<String, Object?>? submitted;
       await tester.pumpComponent(
         PaginatedForm(
+          review: FormReview(fieldSetEditing: true, submitLabel: 'Finish'),
           onSuccess: (values) {
             submitted = values;
             return null;
@@ -390,13 +365,6 @@ void main() {
             FieldSet(
               name: 'Identity',
               children: [TestTextField(label: 'name')],
-            ),
-            FieldSet(
-              name: 'Review',
-              ownsSubmitAction: true,
-              children: [
-                FormReview(fieldSetEditing: true, submitLabel: 'Finish'),
-              ],
             ),
           ],
         ),

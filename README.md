@@ -1,8 +1,12 @@
 # Noctua
 
+<p align="center">
+  <img src="assets/logos/png/noctua-logo-25-minimal-terminal.png" alt="Noctua adaptive terminal forms logo" width="900">
+</p>
+
 Reusable terminal field components and form composition for [Nocterm](https://pub.dev/packages/nocterm).
 
-Field components own their own editing and answer state. Forms arrange those fields, aggregate their current values by label, and emit one fixed submission map when Submit is activated. The package intentionally does not validate answers; validation and side effects belong to the consuming application.
+Field components own their own editing and answer state. Forms arrange those fields, aggregate their current values by label, and capture one fixed submission when Submit is activated. The package intentionally does not decide whether answers are acceptable; validation rules and side effects belong to the consuming application.
 
 ## Features
 
@@ -83,7 +87,7 @@ PaginatedForm(
 )
 ```
 
-A live `FormReview(showsSubmissionStatus: true)` hosts the submission feedback after its answers and before a review-hosted Submit action; at most one live review per form may opt in. Otherwise feedback appears next to the shell's Submit action.
+Register a live review with the form's `review` property rather than placing it in children. `PaginatedForm` appends it as the generated final `Review` step; `SingleForm` and `RotatingForm` place it after the active body. A live `FormReview(showsSubmissionStatus: true)` hosts the submission feedback after its answers and before a review-hosted Submit action; at most one live review per form may opt in. When the review supplies `submitLabel`, the form suppresses its duplicate shell Submit action. Otherwise feedback appears next to the shell's Submit action.
 
 Labels must be unique within a form. Later edits do not mutate an already captured submission.
 

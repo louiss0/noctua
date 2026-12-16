@@ -27,6 +27,20 @@ enum FormActionSurface {
 /// button can live inside the body while the container keeps ownership
 /// of the submission payload. Outside any form the action renders but
 /// activating it does nothing.
+///
+/// ```dart
+/// const FormSubmitAction(label: 'Publish release')
+/// ```
+///
+/// Use [surface] to pair the unfocused foreground with the background it
+/// is rendered on:
+///
+/// ```dart
+/// const FormSubmitAction(
+///   label: 'Publish release',
+///   surface: FormActionSurface.canvas,
+/// )
+/// ```
 class FormSubmitAction extends StatelessComponent {
   const FormSubmitAction({
     super.key,

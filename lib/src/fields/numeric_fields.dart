@@ -23,6 +23,41 @@ import '../core/structural_text_input_field.dart';
 /// the transient `-` prefix remain editable, while complete input emits a typed
 /// `int`. The field does not validate whether that integer is acceptable to
 /// the consuming application's domain.
+///
+/// ### Basic usage (`label`)
+///
+/// ```dart
+/// const IntegerInput(label: 'port');
+/// ```
+///
+/// ### Seed text and placeholder (`initialValue`, `placeholder`)
+///
+/// ```dart
+/// const IntegerInput(
+///   label: 'port',
+///   initialValue: '8080',
+///   placeholder: '1-65535',
+/// );
+/// ```
+///
+/// ### Width and change notification (`width`, `onChanged`)
+///
+/// [onChanged] receives a typed integer for complete input and null for blank
+/// or transient input:
+///
+/// ```dart
+/// IntegerInput(
+///   label: 'port',
+///   width: 12,
+///   onChanged: (port) => print('port changed: $port'),
+/// );
+/// ```
+///
+/// ### Standalone focus (`standaloneFocused`)
+///
+/// ```dart
+/// const IntegerInput(label: 'port', standaloneFocused: false);
+/// ```
 class IntegerInput extends StructuralTextInputField<int> {
   const IntegerInput({
     super.key,
@@ -66,6 +101,41 @@ class IntegerInputState
 /// The grammar permits digits, one leading minus, and at most one decimal
 /// point. Transient prefixes remain editable; only text with digits on both
 /// sides of any decimal point emits a typed `double`.
+///
+/// ### Basic usage (`label`)
+///
+/// ```dart
+/// const DecimalInput(label: 'unit price');
+/// ```
+///
+/// ### Seed text and placeholder (`initialValue`, `placeholder`)
+///
+/// ```dart
+/// const DecimalInput(
+///   label: 'unit price',
+///   initialValue: '19.99',
+///   placeholder: '0.00',
+/// );
+/// ```
+///
+/// ### Width and change notification (`width`, `onChanged`)
+///
+/// [onChanged] receives a typed finite double for complete input and null for
+/// blank or transient input:
+///
+/// ```dart
+/// DecimalInput(
+///   label: 'unit price',
+///   width: 14,
+///   onChanged: (price) => print('price changed: $price'),
+/// );
+/// ```
+///
+/// ### Standalone focus (`standaloneFocused`)
+///
+/// ```dart
+/// const DecimalInput(label: 'unit price', standaloneFocused: false);
+/// ```
 class DecimalInput extends StructuralTextInputField<double> {
   const DecimalInput({
     super.key,
@@ -152,6 +222,20 @@ class DecimalInputState
 ///   label: 'batch size',
 ///   step: 5,
 ///   pageStep: 25,
+/// );
+/// ```
+///
+/// ### Visual track (`trackWidth`)
+///
+/// Supplying [trackWidth] renders a bounded 0–100 track by default; explicit
+/// [minimum] and [maximum] replace those fallback bounds:
+///
+/// ```dart
+/// const IntegerField(
+///   label: 'completion',
+///   minimum: 0,
+///   maximum: 100,
+///   trackWidth: 20,
 /// );
 /// ```
 ///
@@ -359,6 +443,18 @@ class IntegerFieldState extends FormFieldState<IntegerField> {
 ///   label: 'opacity',
 ///   step: 0.1,
 ///   pageStep: 0.5,
+/// );
+/// ```
+///
+/// ### Visual track (`trackWidth`)
+///
+/// ```dart
+/// const DecimalField(
+///   label: 'opacity',
+///   minimum: 0,
+///   maximum: 1,
+///   step: 0.1,
+///   trackWidth: 16,
 /// );
 /// ```
 ///

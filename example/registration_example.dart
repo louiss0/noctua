@@ -244,6 +244,7 @@ class _RegistrationFormExampleState extends State<RegistrationFormExample> {
           ),
           Expanded(
             child: PaginatedForm(
+              review: FormReview(controller: _controller),
               controller: _controller,
               structureTheme: component.structureTheme,
               validate: (values) {
@@ -355,10 +356,6 @@ class _RegistrationFormExampleState extends State<RegistrationFormExample> {
                       width: 42,
                     ),
                   ],
-                ),
-                FieldSet(
-                  name: 'Review & Confirmation',
-                  children: [FormReview(controller: _controller)],
                 ),
               ],
             ),

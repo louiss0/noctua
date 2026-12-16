@@ -13,6 +13,7 @@ import '../core/form_scope.dart';
 import '../pipeline/submission_feedback.dart';
 import '../pipeline/submission_pipeline.dart';
 import '../pipeline/validation.dart';
+import '../presentation/form_review.dart';
 
 /// The horizontal extent of a [SingleForm] within the available width.
 typedef SingleFormWidth = FormWidth;
@@ -97,6 +98,87 @@ enum SingleFormStructureTheme {
 /// );
 /// ```
 ///
+/// ### Submission validation (`validate`, `feedbackValidator`)
+///
+/// [validate] decides whether the fixed submission may reach [onSuccess].
+/// [feedbackValidator] optionally provides cheaper reactive correction
+/// feedback after a validation failure; it never invokes [onSuccess].
+///
+/// ```dart
+/// SingleForm(
+///   validate: (values) => values['name'] == ''
+///       ? const ValidationFailure([
+///           ValidationIssue(label: 'name', message: 'Required'),
+///         ])
+///       : const ValidationSuccess(),
+///   feedbackValidator: (values) => values['name'] == ''
+///       ? const ValidationFailure([
+///           ValidationIssue(label: 'name', message: 'Required'),
+///         ])
+///       : const ValidationSuccess(),
+///   onSuccess: (values) => 'Saved',
+///   children: const [TextInput(label: 'name')],
+/// );
+/// ```
+///
+/// ### Cancellation and busy messages
+///
+/// ```dart
+/// SingleForm(
+///   validatingMessage: 'Checking project...',
+///   processingMessage: 'Creating project...',
+///   onCancel: () => print('submission cancelled'),
+///   onSuccess: (values) async => 'Created',
+///   children: const [TextInput(label: 'project name')],
+/// );
+/// ```
+///
+/// ### Body layout (`layout`)
+///
+/// ```dart
+/// SingleForm(
+///   layout: const FormLayout(
+///     padding: EdgeInsets.symmetric(horizontal: 1),
+///     spacing: 0,
+///   ),
+///   onSuccess: (values) => null,
+///   children: const [TextInput(label: 'name')],
+/// );
+/// ```
+///
+/// ### Modal navigation (`navigationChord`, `vimNavigation`)
+///
+/// Set [navigationChord] to null to disable the modal-navigation chord, or
+/// choose another exact chord. [vimNavigation] adds Vim aliases while modal
+/// navigation is active:
+///
+/// ```dart
+/// SingleForm(
+///   navigationChord: const FormKeyChord(LogicalKey.keyN, ctrl: true),
+///   vimNavigation: true,
+///   onSuccess: (values) => null,
+///   children: const [TextInput(label: 'name')],
+/// );
+/// ```
+///
+/// ### Generated help
+///
+/// ```dart
+/// SingleForm(
+///   leadingHelpSections: const [
+///     FormHelpSection(title: 'Project', lines: ['Use a lowercase name.']),
+///   ],
+///   trailingHelpSections: const [
+///     FormHelpSection(title: 'Support', lines: ['See the project README.']),
+///   ],
+///   fieldHelpHints: const {
+///     'name': ['Lowercase letters, digits, and hyphens only'],
+///   },
+///   onSuccess: (values) => null,
+///   children: const [TextInput(label: 'name')],
+/// );
+/// ```
+///
 /// ### External coordination (`controller`)
 ///
 /// Supply a [FormController] via [controller] when the parent needs to read
@@ -135,6 +217,7 @@ class SingleForm extends StatefulComponent {
     this.leadingHelpSections = const [],
     this.trailingHelpSections = const [],
     this.fieldHelpHints = const {},
+    this.review,
   });
 
   /// The form body, typically field components in display order.
@@ -207,6 +290,10 @@ class SingleForm extends StatefulComponent {
   /// Additional host-provided hint lines keyed by field label.
   final Map<String, List<String>> fieldHelpHints;
 
+  /// The form-registered live review placed after the user-supplied body.
+  /// Reviews are never valid direct children of the form.
+  final FormReview? review;
+
   @override
   State<SingleForm> createState() => _SingleFormState();
 }
@@ -235,6 +322,7 @@ class _SingleFormState extends State<SingleForm> {
   @override
   void initState() {
     super.initState();
+    validateNoChildFormReview(component.children, 'SingleForm');
     validateUniqueFormFieldLabels(component.children);
     _configurePipeline(_pipeline);
   }
@@ -242,6 +330,7 @@ class _SingleFormState extends State<SingleForm> {
   @override
   void didUpdateComponent(covariant SingleForm oldComponent) {
     super.didUpdateComponent(oldComponent);
+    validateNoChildFormReview(component.children, 'SingleForm');
     _configurePipeline(_pipeline);
   }
 
@@ -261,6 +350,8 @@ class _SingleFormState extends State<SingleForm> {
       ..validatingMessage = component.validatingMessage
       ..processingMessage = component.processingMessage;
   }
+
+  bool get _reviewOwnsSubmit => component.review?.submitLabel != null;
 
   void _submit() => _pipeline.submit();
 
@@ -347,7 +438,7 @@ class _SingleFormState extends State<SingleForm> {
       ),
       child: FormBodyLayout(
         layout: component.layout,
-        children: component.children,
+        children: [...component.children, ?component.review],
         feedback: const SubmissionPipelineFeedback(),
         trailing: trailing,
       ),
@@ -382,7 +473,9 @@ class _SingleFormState extends State<SingleForm> {
         topRule,
         _bodyArea(
           boundedHeight,
-          trailing: _submitRegion(FormActionSurface.canvas),
+          trailing: _reviewOwnsSubmit
+              ? null
+              : _submitRegion(FormActionSurface.canvas),
         ),
         bottomRule,
       ],
@@ -409,7 +502,9 @@ class _SingleFormState extends State<SingleForm> {
         topRule,
         _bodyArea(
           boundedHeight,
-          trailing: _submitRegion(FormActionSurface.surface),
+          trailing: _reviewOwnsSubmit
+              ? null
+              : _submitRegion(FormActionSurface.surface),
         ),
         bottomRule,
         const SizedBox(height: 1),
@@ -465,10 +560,12 @@ class _SingleFormState extends State<SingleForm> {
         topRule,
         _bodyArea(
           boundedHeight,
-          trailing: _submitRegion(
-            FormActionSurface.surface,
-            defaultAlignment: MainAxisAlignment.center,
-          ),
+          trailing: _reviewOwnsSubmit
+              ? null
+              : _submitRegion(
+                  FormActionSurface.surface,
+                  defaultAlignment: MainAxisAlignment.center,
+                ),
         ),
         bottomRule,
         const SizedBox(height: 1),
@@ -544,12 +641,13 @@ class _SingleFormState extends State<SingleForm> {
           ),
         ),
         _bodyArea(boundedHeight),
-        Container(
-          width: double.infinity,
-          color: theme.surface,
-          padding: const EdgeInsets.symmetric(horizontal: 2),
-          child: _submitRegion(FormActionSurface.surface),
-        ),
+        if (!_reviewOwnsSubmit)
+          Container(
+            width: double.infinity,
+            color: theme.surface,
+            padding: const EdgeInsets.symmetric(horizontal: 2),
+            child: _submitRegion(FormActionSurface.surface),
+          ),
       ],
     );
   }

@@ -228,14 +228,12 @@ void main() {
         AsciiThemeScope(
           profile: AsciiThemePresets.reviewSpine,
           child: SingleForm(
+            review: FormReview(
+              valueFormatter: (field, value) =>
+                  field.label == 'age' ? '$value years' : null,
+            ),
             onSuccess: (_) => null,
-            children: [
-              const TestCounterField(label: 'age', initialValue: 18),
-              FormReview(
-                valueFormatter: (field, value) =>
-                    field.label == 'age' ? '$value years' : null,
-              ),
-            ],
+            children: [const TestCounterField(label: 'age', initialValue: 18)],
           ),
         ),
       );
@@ -264,6 +262,7 @@ void main() {
               shellTreatment: AsciiShellTreatment.reviewSpine,
             ),
             child: PaginatedForm(
+              review: FormReview(fieldSetEditing: true, submitLabel: 'Finish'),
               controller: controller,
               onSuccess: (values) {
                 submissions.add(values);
@@ -273,13 +272,6 @@ void main() {
                 FieldSet(
                   name: 'Identity',
                   children: [TestTextField(label: 'name')],
-                ),
-                FieldSet(
-                  name: 'Review',
-                  ownsSubmitAction: true,
-                  children: [
-                    FormReview(fieldSetEditing: true, submitLabel: 'Finish'),
-                  ],
                 ),
               ],
             ),

@@ -41,7 +41,7 @@ In navigation mode (`navigationChord`, `vimNavigation`), structural movement ste
 
 ## Submission: one aggregate snapshot
 
-On the final field set, the primary action becomes Submit (`submitLabel`, default `'Submit'`, or the active set's `FieldSet.submitLabel`). If that final `FieldSet` sets `ownsSubmitAction` to `true`—for instance when hosting a `FormReview` with its own submit button—the shell hides its Submit button while keeping Back available.
+On the final field set, the primary action becomes Submit (`submitLabel`, default `'Submit'`, or the active set's `FieldSet.submitLabel`). A live review is registered separately with the form's `review` property; `PaginatedForm` appends it as a generated final `Review` step rather than accepting it in field-set children. If that review supplies `submitLabel`, or if a final `FieldSet` sets `ownsSubmitAction` to `true` for custom body-owned chrome, the shell hides its Submit button while keeping Back available.
 
 Activating Submit reads every registered field across every field set, including steps the user never visited, and captures one fixed `Map<String, Object?>`. Initial values and unanswered fields are included because all field sets stayed mounted for the form's lifetime.
 

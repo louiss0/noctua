@@ -8,7 +8,7 @@ import '../core/form_layout.dart';
 /// interface — [PaginatedFormStructureTheme] for paginated forms and
 /// [RotatingFormStructureTheme] for rotating forms — because the available
 /// shell arrangements differ between containers. A [FieldSet] carrying a
-/// [structureTheme] can only be used with a container that understands
+/// `structureTheme` can only be used with a container that understands
 /// that theme family; forms validate the family at mount and reject
 /// mismatched values.
 abstract interface class FormStructureTheme {}
@@ -39,6 +39,88 @@ abstract interface class FormStructureTheme {}
 /// in a paginated form it is one retained-state step reached by
 /// Back/Next; in a rotating form it is one independent body whose state
 /// is discarded on every committed switch.
+///
+/// ### Required identity and body (`name`, `children`)
+///
+/// ```dart
+/// const FieldSet(
+///   name: 'Account',
+///   children: [
+///     TextInput(label: 'account name'),
+///   ],
+/// )
+/// ```
+///
+/// ### Per-set ambient color theme (`theme`)
+///
+/// ```dart
+/// FieldSet(
+///   name: 'Danger zone',
+///   theme: rosePine,
+///   children: [
+///     ConfirmField(label: 'delete production data'),
+///   ],
+/// )
+/// ```
+///
+/// ### Per-set submit label (`submitLabel`)
+///
+/// ```dart
+/// const FieldSet(
+///   name: 'Confirmation',
+///   submitLabel: 'Publish release',
+///   children: [
+///     ConfirmField(label: 'ready to publish'),
+///   ],
+/// )
+/// ```
+///
+/// ### Per-set structure and width (`structureTheme`, `width`)
+///
+/// Use the structure family understood by the containing form:
+///
+/// ```dart
+/// const FieldSet(
+///   name: 'Details',
+///   width: FormWidth.wide,
+///   structureTheme: PaginatedFormStructureTheme.cardShell,
+///   children: [
+///     TextInput(label: 'project name'),
+///   ],
+/// )
+/// ```
+///
+/// ### Per-set layout (`layout`)
+///
+/// ```dart
+/// const FieldSet(
+///   name: 'Compact details',
+///   layout: FormLayout(
+///     spacing: 0,
+///     padding: EdgeInsets.symmetric(horizontal: 1),
+///   ),
+///   children: [
+///     TextInput(label: 'project name'),
+///   ],
+/// )
+/// ```
+///
+/// ### Body-owned submit (`ownsSubmitAction`)
+///
+/// Use this when content inside the body — commonly a `FormSubmitAction` —
+/// supplies the submit control for the set. A form-registered `FormReview`
+/// with a `submitLabel` is handled by the form automatically and does not
+/// need this flag:
+///
+/// ```dart
+/// const FieldSet(
+///   name: 'Confirmation',
+///   ownsSubmitAction: true,
+///   children: [
+///     FormSubmitAction(label: 'Publish release'),
+///   ],
+/// )
+/// ```
 class FieldSet {
   const FieldSet({
     required this.name,

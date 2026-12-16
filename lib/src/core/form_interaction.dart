@@ -5,6 +5,30 @@ import 'form_controller.dart';
 import 'form_overflow.dart';
 
 /// A keyboard chord used to activate a form interaction mode.
+///
+/// ```dart
+/// const FormKeyChord(LogicalKey.keyN, ctrl: true)
+/// ```
+///
+/// The named modifier parameters default to false; combine them exactly:
+///
+/// ```dart
+/// const FormKeyChord(
+///   LogicalKey.keyP,
+///   ctrl: true,
+///   shift: true,
+/// )
+/// ```
+///
+/// Alt and Meta participate in exact chord matching too:
+///
+/// ```dart
+/// const FormKeyChord(
+///   LogicalKey.enter,
+///   alt: true,
+///   meta: true,
+/// )
+/// ```
 final class FormKeyChord {
   const FormKeyChord(
     this.logicalKey, {
@@ -63,6 +87,13 @@ final class FormKeyChord {
 }
 
 /// One host-supplied section in generated form help.
+///
+/// ```dart
+/// const FormHelpSection(
+///   title: 'Project shortcuts',
+///   lines: ['Ctrl+N — new project'],
+/// )
+/// ```
 final class FormHelpSection {
   const FormHelpSection({required this.title, this.lines = const []});
 
@@ -77,6 +108,14 @@ final class FormHelpSection {
 enum FormStructureKind { single, paginated, rotating }
 
 /// Structural facts exposed to generated help and modal navigation.
+///
+/// ```dart
+/// const FormStructureDescription(
+///   kind: FormStructureKind.paginated,
+///   fieldSetNames: ['Account', 'Review'],
+///   activeFieldSetIndex: 1,
+/// )
+/// ```
 final class FormStructureDescription {
   const FormStructureDescription({
     required this.kind,
@@ -103,6 +142,17 @@ final class FormStructureDescription {
 
 /// Supplies structure-specific facts and navigation behavior to the shared
 /// form interaction shell.
+///
+/// ```dart
+/// FormStructureScope(
+///   describe: () => const FormStructureDescription(
+///     kind: FormStructureKind.paginated,
+///     fieldSetNames: ['Account', 'Review'],
+///   ),
+///   navigateStructural: (delta) => true,
+///   child: const Text('form body'),
+/// )
+/// ```
 class FormStructureScope extends InheritedComponent {
   const FormStructureScope({
     super.key,
@@ -115,7 +165,7 @@ class FormStructureScope extends InheritedComponent {
   /// content reflects the live form rather than a stale cached description.
   final FormStructureDescription Function() describe;
 
-  /// Attempts structural movement by [delta]. Returns true when the form has
+  /// Attempts structural movement by the supplied delta. Returns true when the form has
   /// a structural target, even when movement is unavailable at a boundary or
   /// disabled by the form's own rules.
   final bool Function(int delta) navigateStructural;
@@ -141,6 +191,27 @@ const FormKeyChord _helpChord = FormKeyChord(LogicalKey.f1);
 /// Once navigation mode or help is active that capture consumes keys before
 /// they can reach controls, which is what makes modal behavior safe for
 /// controls that already own arrows or printable keys.
+///
+/// Form containers normally create this shell for you. Advanced custom
+/// containers compose it explicitly:
+///
+/// ```dart
+/// FormInteractionShell(
+///   controller: FormController(),
+///   navigationChord: const FormKeyChord(LogicalKey.keyN, ctrl: true),
+///   vimNavigation: true,
+///   leadingHelpSections: const [
+///     FormHelpSection(title: 'Workflow', lines: ['Complete every field.']),
+///   ],
+///   trailingHelpSections: const [
+///     FormHelpSection(title: 'Support', lines: ['See the runbook.']),
+///   ],
+///   fieldHelpHints: const {
+///     'host': ['Use a fully qualified domain name'],
+///   },
+///   child: const Text('custom form body'),
+/// )
+/// ```
 class FormInteractionShell extends StatefulComponent {
   const FormInteractionShell({
     super.key,

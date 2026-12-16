@@ -14,6 +14,45 @@ import 'structural_input.dart';
 /// [isPossibleText] and the typed-or-null answer through [parseCompleteText].
 /// The base state supplies masked insertion, atomic rejection, visible
 /// non-modal rejection feedback, exact visible text, and form integration.
+///
+/// A subclass receives the ordinary editing configuration through the base
+/// constructor. This example uses [label], [initialValue], [width],
+/// [placeholder], [onChanged], and [standaloneFocused]:
+///
+/// ```dart
+/// final class SlugInput extends StructuralTextInputField<String> {
+///   const SlugInput({
+///     super.key,
+///     required super.label,
+///     super.initialValue,
+///     super.width,
+///     super.placeholder,
+///     super.onChanged,
+///     super.standaloneFocused,
+///   });
+///
+///   @override
+///   String get formatHint => 'lowercase slug';
+///
+///   @override
+///   String get rejectionReason => 'use lowercase letters, digits, and hyphens';
+///
+///   @override
+///   bool isPossibleText(String text) =>
+///       RegExp(r'^[a-z0-9-]*$').hasMatch(text);
+///
+///   @override
+///   String? parseCompleteText(String text) => text.isEmpty ? null : text;
+/// }
+///
+/// const SlugInput(
+///   label: 'project slug',
+///   initialValue: 'api',
+///   width: 20,
+///   placeholder: 'my-project',
+///   standaloneFocused: false,
+/// )
+/// ```
 abstract class StructuralTextInputField<T> extends StatefulFormField {
   const StructuralTextInputField({
     super.key,

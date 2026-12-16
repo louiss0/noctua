@@ -17,6 +17,7 @@ import '../core/form_scope.dart';
 import '../pipeline/submission_feedback.dart';
 import '../pipeline/submission_pipeline.dart';
 import '../pipeline/validation.dart';
+import '../presentation/form_review.dart';
 import 'field_set.dart';
 
 /// The horizontal extent of a [RotatingForm] within the available width.
@@ -46,6 +47,20 @@ enum RotatingFormStructureTheme implements FormStructureTheme {
 /// Retained for source compatibility; use [FieldSet] directly. Rotating
 /// forms additionally require at least one direct [StatefulFormField]
 /// per set.
+///
+/// ```dart
+/// RotatingFormEntry(
+///   name: 'Triage',
+///   theme: everforestLightMed,
+///   submitLabel: 'Save triage',
+///   structureTheme: RotatingFormStructureTheme.cardShell,
+///   width: RotatingFormWidth.wide,
+///   layout: const FormLayout(spacing: 1),
+///   children: const [
+///     TextInput(label: 'summary'),
+///   ],
+/// );
+/// ```
 @Deprecated('Use FieldSet instead')
 class RotatingFormEntry extends FieldSet {
   const RotatingFormEntry({
@@ -64,6 +79,14 @@ class RotatingFormEntry extends FieldSet {
 ///
 /// [values] is the label-keyed submission map of the active form only,
 /// materialized at activation; later edits cannot mutate it.
+///
+/// ```dart
+/// const RotatingFormSubmission(
+///   formName: 'Incident intake',
+///   formIndex: 0,
+///   values: {'summary': 'Database unavailable'},
+/// );
+/// ```
 class RotatingFormSubmission {
   const RotatingFormSubmission({
     required this.formName,
@@ -83,6 +106,14 @@ class RotatingFormSubmission {
 
 /// Notification that a [RotatingForm] committed a switch to a different
 /// form.
+///
+/// ```dart
+/// const RotatingFormChange(
+///   previousIndex: 0,
+///   activeIndex: 1,
+///   activeName: 'Escalation',
+/// );
+/// ```
 class RotatingFormChange {
   const RotatingFormChange({
     required this.previousIndex,
@@ -132,8 +163,7 @@ class RotatingFormChange {
 /// );
 /// ```
 ///
-/// ### Per-set overrides (`theme`, `submitLabel`, `structureTheme`,
-/// ### `width`)
+/// ### Per-set overrides
 ///
 /// Each field set may override the rotating-level defaults. Switching
 /// field sets can then rearrange and resize the whole navigation shell,
@@ -156,6 +186,92 @@ class RotatingFormChange {
 ///       children: [FormNote('Ready to submit.')],
 ///     ),
 ///   ],
+/// );
+/// ```
+///
+/// ### Submission pipeline
+///
+/// Validation receives the active set's [RotatingFormSubmission], not a map
+/// of every rotating set:
+///
+/// ```dart
+/// RotatingForm(
+///   validate: (submission) => submission.values['email'] == ''
+///       ? const ValidationFailure([
+///           ValidationIssue(label: 'email', message: 'Required'),
+///         ])
+///       : const ValidationSuccess(),
+///   feedbackValidator: (submission) => const ValidationSuccess(),
+///   validatingMessage: 'Checking workflow...',
+///   processingMessage: 'Saving workflow...',
+///   onCancel: () => print('cancelled'),
+///   onSuccess: (submission) async => 'Saved ${submission.formName}',
+///   fieldSets: const [
+///     FieldSet(name: 'Signup', children: [TextInput(label: 'email')]),
+///   ],
+/// );
+/// ```
+///
+/// ### Rotation availability (`rotationEnabled`)
+///
+/// ```dart
+/// RotatingForm(
+///   rotationEnabled: false,
+///   onSuccess: (submission) => null,
+///   fieldSets: const [
+///     FieldSet(name: 'Locked', children: [TextInput(label: 'email')]),
+///   ],
+/// );
+/// ```
+///
+/// ### Layout and modal navigation
+///
+/// ```dart
+/// RotatingForm(
+///   layout: const FormLayout(spacing: 0),
+///   navigationChord: const FormKeyChord(LogicalKey.keyN, ctrl: true),
+///   vimNavigation: true,
+///   onSuccess: (submission) => null,
+///   fieldSets: const [
+///     FieldSet(name: 'Signup', children: [TextInput(label: 'email')]),
+///   ],
+/// );
+/// ```
+///
+/// ### Generated help
+///
+/// ```dart
+/// RotatingForm(
+///   leadingHelpSections: const [
+///     FormHelpSection(title: 'Workflows', lines: ['Choose one workflow.']),
+///   ],
+///   trailingHelpSections: const [
+///     FormHelpSection(title: 'Support', lines: ['See the runbook.']),
+///   ],
+///   fieldHelpHints: const {
+///     'email': ['Use the incident contact address'],
+///   },
+///   onSuccess: (submission) => null,
+///   fieldSets: const [
+///     FieldSet(name: 'Signup', children: [TextInput(label: 'email')]),
+///   ],
+/// );
+/// ```
+///
+/// ### Compatibility entries list (`entries`)
+///
+/// Deprecated [entries] remains source-compatible with the original
+/// `RotatingFormEntry` API. New code should use [fieldSets]:
+///
+/// ```dart
+/// RotatingForm(
+///   entries: const [
+///     RotatingFormEntry(
+///       name: 'Signup',
+///       children: [TextInput(label: 'email')],
+///     ),
+///   ],
+///   onSuccess: (submission) => null,
 /// );
 /// ```
 ///
@@ -192,6 +308,7 @@ class RotatingForm extends StatefulComponent {
     this.leadingHelpSections = const [],
     this.trailingHelpSections = const [],
     this.fieldHelpHints = const {},
+    this.review,
   }) : fieldSets = fieldSets ?? entries ?? const [],
        assert(
          fieldSets == null || entries == null,
@@ -289,6 +406,10 @@ class RotatingForm extends StatefulComponent {
   /// Additional host-provided hint lines keyed by field label.
   final Map<String, List<String>> fieldHelpHints;
 
+  /// The form-registered live review placed after the active field set's
+  /// user-supplied body. Reviews are never valid field-set children.
+  final FormReview? review;
+
   @override
   State<RotatingForm> createState() => _RotatingFormState();
 }
@@ -320,6 +441,7 @@ class _RotatingFormState extends State<RotatingForm> {
     super.initState();
     _validateFieldSets();
     for (final fieldSet in component.fieldSets) {
+      validateNoChildFormReview(fieldSet.children, 'RotatingForm');
       validateUniqueFormFieldLabels(fieldSet.children);
     }
     _names = validateFieldSetNames(component.fieldSets, 'RotatingForm');
@@ -416,6 +538,10 @@ class _RotatingFormState extends State<RotatingForm> {
   }
 
   bool get _rotationEnabled => component.rotationEnabled && !_pipelineBusy;
+
+  bool _ownsSubmitAction(FieldSet fieldSet) {
+    return fieldSet.ownsSubmitAction || component.review?.submitLabel != null;
+  }
 
   void _handlePipelineChange() {
     final busy = _pipeline.isBusy;
@@ -652,9 +778,9 @@ class _RotatingFormState extends State<RotatingForm> {
     final layout = fieldSet.layout ?? component.layout;
     Component body = FormBodyLayout(
       layout: layout,
-      children: fieldSet.children,
+      children: [...fieldSet.children, ?component.review],
       feedback: const SubmissionPipelineFeedback(),
-      trailing: fieldSet.ownsSubmitAction
+      trailing: _ownsSubmitAction(fieldSet)
           ? null
           : _submitAction(fieldSet, layout),
     );
@@ -672,7 +798,7 @@ class _RotatingFormState extends State<RotatingForm> {
     final layout = fieldSet.layout ?? component.layout;
     final content = FormOverflowBody(
       coordinator: _overflowCoordinator,
-      pinnedTrailingExtent: fieldSet.ownsSubmitAction
+      pinnedTrailingExtent: _ownsSubmitAction(fieldSet)
           ? 0
           : shellSubmitActionRowHeight + layout.padding.bottom,
       hasDirectVerticalFlex: formChildrenHaveDirectVerticalFlex(
