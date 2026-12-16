@@ -29,6 +29,10 @@ export default defineConfig({
 						{ label: 'SingleForm', slug: 'explanation/forms/single-form' },
 						{ label: 'PaginatedForm', slug: 'explanation/forms/paginated-form' },
 						{ label: 'RotatingForm', slug: 'explanation/forms/rotating-form' },
+						{
+							label: 'Live reviews and fixed receipts',
+							slug: 'explanation/forms/live-reviews-and-fixed-receipts',
+						},
 					],
 				},
 				{

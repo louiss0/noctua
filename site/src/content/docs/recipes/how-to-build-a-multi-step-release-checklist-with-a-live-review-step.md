@@ -76,6 +76,7 @@ PaginatedForm(
 
 ## See also
 
+- [Live reviews and fixed receipts](/explanation/forms/live-reviews-and-fixed-receipts/)
 - [About PaginatedForm](/explanation/forms/paginated-form/)
 - [About PasswordInput](/explanation/fields/text/password-input/)
 - Verified interaction test in the repository: `test/recipes/release_checklist_live_review_test.dart`

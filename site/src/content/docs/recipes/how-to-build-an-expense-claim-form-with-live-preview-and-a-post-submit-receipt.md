@@ -97,6 +97,7 @@ Pass `controller: _controller` to `SingleForm`. Inside `onSuccess`, store the fi
 
 ## See also
 
+- [Live reviews and fixed receipts](/explanation/forms/live-reviews-and-fixed-receipts/)
 - [About SingleForm](/explanation/forms/single-form/)
 - [About DecimalInput](/explanation/fields/numeric/decimal-input/)
 - Verified interaction test in the repository: `test/recipes/expense_claim_controller_receipt_test.dart`
