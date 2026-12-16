@@ -6,7 +6,7 @@ import 'test_fields.dart';
 
 void main() {
   test(
-    'single form renders a prop-registered review after its fields',
+    'single form renders a form-registered review after its fields',
     () async {
       await testNocterm('single review prop', (tester) async {
         await tester.pumpComponent(
@@ -26,7 +26,7 @@ void main() {
   );
 
   test(
-    'paginated form appends a prop-registered review as the final step',
+    'paginated form appends a form-registered review as the final step',
     () async {
       await testNocterm('paginated review prop', (tester) async {
         await tester.pumpComponent(
@@ -53,7 +53,7 @@ void main() {
   );
 
   test(
-    'rotating form renders a prop-registered review in the active body',
+    'rotating form renders a form-registered review in the active body',
     () async {
       await testNocterm('rotating review prop', (tester) async {
         await tester.pumpComponent(
@@ -78,7 +78,7 @@ void main() {
   );
 
   test(
-    'single and rotating forms let a prop-registered review own submit',
+    'single and rotating forms let a form-registered review own submit',
     () async {
       await testNocterm('review owned submit', (tester) async {
         await tester.pumpComponent(
@@ -171,4 +171,134 @@ void main() {
       isA<ArgumentError>(),
     );
   });
+
+  test('forms reject reviews hidden inside wrapper components', () async {
+    Future<List<Object>> frameErrors(Component component) async {
+      final reported = <Object>[];
+      final previousHandler = NoctermError.onError;
+      NoctermError.onError = (details) => reported.add(details.exception);
+      try {
+        await testNocterm('wrapped review error', (tester) async {
+          await tester.pumpComponent(component);
+          await tester.pump();
+        });
+      } finally {
+        NoctermError.onError = previousHandler;
+      }
+      return reported;
+    }
+
+    void expectReviewPlacementError(List<Object> errors) {
+      expect(
+        errors.whereType<StateError>().any(
+          (error) => error.message.contains('cannot be a child of a form'),
+        ),
+        isTrue,
+        reason: 'frame errors: $errors',
+      );
+    }
+
+    expectReviewPlacementError(
+      await frameErrors(
+        SingleForm(
+          onSuccess: (_) => null,
+          children: const [
+            TestTextField(label: 'name'),
+            Column(children: [FormReview()]),
+          ],
+        ),
+      ),
+    );
+    expectReviewPlacementError(
+      await frameErrors(
+        PaginatedForm(
+          onSuccess: (_) => null,
+          fieldSets: const [
+            FieldSet(
+              name: 'Identity',
+              children: [
+                TestTextField(label: 'name'),
+                Column(children: [FormReview()]),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+    expectReviewPlacementError(
+      await frameErrors(
+        RotatingForm(
+          onSuccess: (_) => null,
+          fieldSets: const [
+            FieldSet(
+              name: 'Signup',
+              children: [
+                TestTextField(label: 'email'),
+                Column(children: [FormReview()]),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  });
+
+  test(
+    'forms reject fixed reviews registered as the live review prop',
+    () async {
+      Future<Object?> mountError(Component component) async {
+        Object? error;
+        await testNocterm('fixed review prop error', (tester) async {
+          try {
+            await tester.pumpComponent(component);
+          } catch (e) {
+            error = e;
+          }
+        });
+        return error;
+      }
+
+      final fixed = FormReview.fixed(values: const {'name': 'Ada'});
+      expect(
+        await mountError(
+          SingleForm(
+            review: fixed,
+            onSuccess: (_) => null,
+            children: const [TestTextField(label: 'name')],
+          ),
+        ),
+        isA<ArgumentError>(),
+      );
+      expect(
+        await mountError(
+          PaginatedForm(
+            review: fixed,
+            onSuccess: (_) => null,
+            fieldSets: const [
+              FieldSet(
+                name: 'Identity',
+                children: [TestTextField(label: 'name')],
+              ),
+            ],
+          ),
+        ),
+        isA<ArgumentError>(),
+      );
+      expect(
+        await mountError(
+          RotatingForm(
+            review: fixed,
+            onSuccess: (_) => null,
+            fieldSets: const [
+              FieldSet(
+                name: 'Signup',
+                children: [TestTextField(label: 'email')],
+              ),
+            ],
+          ),
+        ),
+        isA<ArgumentError>(),
+      );
+    },
+  );
 }

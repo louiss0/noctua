@@ -4,7 +4,7 @@ import 'package:noctua/noctua.dart';
 import 'submission_session.dart';
 
 /// A four-step PaginatedForm event booking: Guests → Dates → Extras →
-/// Review. The review field set groups answers per field set with Edit
+/// Review. The form-registered review step groups answers per field set with Edit
 /// jump-backs and hosts the submit action inside its body.
 Future<void> main() async {
   await runApp(

@@ -51,6 +51,39 @@ void validateNoChildFormReview(List<Component> children, String owner) {
   }
 }
 
+/// Rejects fixed snapshots registered through a form's live `review` property.
+void validateLiveFormReview(FormReview? review, String owner) {
+  if (review?.fixedValues != null) {
+    throw ArgumentError.value(
+      review,
+      'review',
+      '$owner review must be a live FormReview; render FormReview.fixed outside the form',
+    );
+  }
+}
+
+/// Marks the one form-owned placement where a live review may appear.
+///
+/// This is internal infrastructure hidden from the public export. Because
+/// forms wrap their entire subtree in [FormStructureScope], a review mounted
+/// anywhere else inside a form can detect that it bypassed the `review` property even
+/// when host layout components or custom wrappers hide it from shallow child
+/// validation.
+class FormReviewRegistrationScope extends InheritedComponent {
+  const FormReviewRegistrationScope({required super.child});
+
+  static bool isRegistered(BuildContext context) {
+    return context
+            .dependOnInheritedComponentOfExactType<
+              FormReviewRegistrationScope
+            >() !=
+        null;
+  }
+
+  @override
+  bool updateShouldNotify(FormReviewRegistrationScope oldComponent) => false;
+}
+
 const _compatibilityMaskedValue = '••••••••';
 const _asciiMaskedValueLength = 8;
 const _signatureBlank = '______________________';
@@ -111,9 +144,9 @@ final class FormReviewRow {
 /// forms reject reviews supplied as body children so the container owns
 /// review placement. `PaginatedForm` appends it as a generated final
 /// `Review` step, while `SingleForm` and `RotatingForm` render it after the
-/// user-supplied active body. [FormReview.fixed] reuses the same row
-/// presentation for a submission map captured earlier and may also be
-/// rendered outside a form.
+/// user-supplied active body. The `review` property accepts only live
+/// reviews. [FormReview.fixed] reuses the same row presentation for a
+/// submission map captured earlier and may be rendered outside a form.
 ///
 /// ### Live review registered with a form
 ///
@@ -303,7 +336,7 @@ class FormReview extends StatefulComponent {
   /// belongs to and gives every group an [editLabel] action that jumps
   /// straight back to that field set via the enclosing controller.
   ///
-  /// Inside a paginated form this turns a review field set into a
+  /// Inside a paginated form this turns the generated review step into a
   /// navigable summary: each earlier set shows its answers under its
   /// name plus an Edit action that returns the user to that set to fill
   /// in or correct values. Has no effect on fixed reviews.
@@ -315,9 +348,12 @@ class FormReview extends StatefulComponent {
 
   /// When non-null, the review renders a [FormSubmitAction] with this
   /// label after its groups, so the submit button lives inside the
-  /// review body. Pair with `FieldSet.ownsSubmitAction` to suppress the
-  /// shell's own submit on the review set.
+  /// review body. The form automatically suppresses its shell-provided
+  /// submit when this label is present.
   final String? submitLabel;
+
+  /// Whether the review renders and therefore owns the submit action.
+  bool get ownsSubmitAction => submitLabel != null;
 
   /// Whether this live review hosts the enclosing form's submission
   /// pipeline feedback: busy status, cancellation, validation summary and
@@ -759,6 +795,12 @@ class _FormReviewState extends State<FormReview> {
 
   @override
   Component build(BuildContext context) {
+    if (FormStructureScope.maybeOf(context) != null &&
+        !FormReviewRegistrationScope.isRegistered(context)) {
+      throw StateError(
+        'FormReview cannot be a child of a form; pass it as the form review property',
+      );
+    }
     final rows = <FormReviewRow>[];
     final fixed = component.fixedValues;
     if (fixed != null) {

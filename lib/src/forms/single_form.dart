@@ -322,6 +322,7 @@ class _SingleFormState extends State<SingleForm> {
   @override
   void initState() {
     super.initState();
+    validateLiveFormReview(component.review, 'SingleForm');
     validateNoChildFormReview(component.children, 'SingleForm');
     validateUniqueFormFieldLabels(component.children);
     _configurePipeline(_pipeline);
@@ -330,6 +331,7 @@ class _SingleFormState extends State<SingleForm> {
   @override
   void didUpdateComponent(covariant SingleForm oldComponent) {
     super.didUpdateComponent(oldComponent);
+    validateLiveFormReview(component.review, 'SingleForm');
     validateNoChildFormReview(component.children, 'SingleForm');
     _configurePipeline(_pipeline);
   }
@@ -351,7 +353,7 @@ class _SingleFormState extends State<SingleForm> {
       ..processingMessage = component.processingMessage;
   }
 
-  bool get _reviewOwnsSubmit => component.review?.submitLabel != null;
+  bool get _reviewOwnsSubmit => component.review?.ownsSubmitAction == true;
 
   void _submit() => _pipeline.submit();
 
@@ -438,7 +440,11 @@ class _SingleFormState extends State<SingleForm> {
       ),
       child: FormBodyLayout(
         layout: component.layout,
-        children: [...component.children, ?component.review],
+        children: [
+          ...component.children,
+          if (component.review case final review?)
+            FormReviewRegistrationScope(child: review),
+        ],
         feedback: const SubmissionPipelineFeedback(),
         trailing: trailing,
       ),

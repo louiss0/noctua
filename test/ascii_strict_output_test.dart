@@ -149,37 +149,41 @@ void main() {
           await tester.pumpComponent(
             AsciiThemeScope(
               profile: AsciiThemePresets.classicPlus,
-              child: SingleForm(
-                review: FormReview.fixed(
-                  values: const {unicodeReviewLabel: unicodeReviewValue},
-                ),
-                title: unicodeTitle,
-                structureTheme: SingleFormStructureTheme.modalFrame,
-                onSuccess: (values) {
-                  submitted = values;
-                  return null;
-                },
+              child: Column(
                 children: [
-                  const TextInput(
-                    label: unicodeInputLabel,
-                    initialValue: unicodeInputValue,
-                    width: 24,
-                  ),
-                  const PasswordInput(
-                    label: unicodePasswordLabel,
-                    initialValue: unicodeSecret,
-                    width: 24,
-                  ),
-                  Select<String>(
-                    label: unicodeChoiceLabel,
-                    initialValue: 'cafe',
-                    options: const [
-                      ChoiceOption<String>(
-                        value: 'cafe',
-                        label: unicodeOption,
-                        description: unicodeDescription,
+                  SingleForm(
+                    title: unicodeTitle,
+                    structureTheme: SingleFormStructureTheme.modalFrame,
+                    onSuccess: (values) {
+                      submitted = values;
+                      return null;
+                    },
+                    children: [
+                      const TextInput(
+                        label: unicodeInputLabel,
+                        initialValue: unicodeInputValue,
+                        width: 24,
+                      ),
+                      const PasswordInput(
+                        label: unicodePasswordLabel,
+                        initialValue: unicodeSecret,
+                        width: 24,
+                      ),
+                      Select<String>(
+                        label: unicodeChoiceLabel,
+                        initialValue: 'cafe',
+                        options: const [
+                          ChoiceOption<String>(
+                            value: 'cafe',
+                            label: unicodeOption,
+                            description: unicodeDescription,
+                          ),
+                        ],
                       ),
                     ],
+                  ),
+                  FormReview.fixed(
+                    values: const {unicodeReviewLabel: unicodeReviewValue},
                   ),
                 ],
               ),
@@ -236,27 +240,38 @@ void main() {
         (tester) async {
           Map<String, Object?>? submitted;
           await tester.pumpComponent(
-            SingleForm(
-              review: FormReview.fixed(
-                sensitiveLabels: const {'fixed secret'},
-                values: const {'fixed secret': 'token'},
-              ),
-              title: 'Compatibility',
-              structureTheme: SingleFormStructureTheme.modalFrame,
-              onSuccess: (values) {
-                submitted = values;
-                return null;
-              },
+            Column(
               children: [
-                const TextInput(label: 'name', initialValue: 'Ada', width: 18),
-                Select<String>(
-                  label: 'contact',
-                  horizontal: true,
-                  options: _strictContactOptions,
-                  initialValue: 'email',
+                SingleForm(
+                  title: 'Compatibility',
+                  structureTheme: SingleFormStructureTheme.modalFrame,
+                  onSuccess: (values) {
+                    submitted = values;
+                    return null;
+                  },
+                  children: [
+                    const TextInput(
+                      label: 'name',
+                      initialValue: 'Ada',
+                      width: 18,
+                    ),
+                    Select<String>(
+                      label: 'contact',
+                      horizontal: true,
+                      options: _strictContactOptions,
+                      initialValue: 'email',
+                    ),
+                    ConfirmField(label: 'confirm', initialValue: 'yes'),
+                    const PasswordInput(
+                      label: 'password',
+                      initialValue: 'secret',
+                    ),
+                  ],
                 ),
-                ConfirmField(label: 'confirm', initialValue: 'yes'),
-                const PasswordInput(label: 'password', initialValue: 'secret'),
+                FormReview.fixed(
+                  sensitiveLabels: const {'fixed secret'},
+                  values: const {'fixed secret': 'token'},
+                ),
               ],
             ),
           );

@@ -440,6 +440,7 @@ class _RotatingFormState extends State<RotatingForm> {
   void initState() {
     super.initState();
     _validateFieldSets();
+    validateLiveFormReview(component.review, 'RotatingForm');
     for (final fieldSet in component.fieldSets) {
       validateNoChildFormReview(fieldSet.children, 'RotatingForm');
       validateUniqueFormFieldLabels(fieldSet.children);
@@ -459,6 +460,7 @@ class _RotatingFormState extends State<RotatingForm> {
     if (!_sameFieldSets(oldComponent.fieldSets, component.fieldSets)) {
       throw StateError('RotatingForm field sets are fixed after mount');
     }
+    validateLiveFormReview(component.review, 'RotatingForm');
     _configurePipeline(_pipeline);
   }
 
@@ -540,7 +542,8 @@ class _RotatingFormState extends State<RotatingForm> {
   bool get _rotationEnabled => component.rotationEnabled && !_pipelineBusy;
 
   bool _ownsSubmitAction(FieldSet fieldSet) {
-    return fieldSet.ownsSubmitAction || component.review?.submitLabel != null;
+    return fieldSet.ownsSubmitAction ||
+        component.review?.ownsSubmitAction == true;
   }
 
   void _handlePipelineChange() {
@@ -778,7 +781,11 @@ class _RotatingFormState extends State<RotatingForm> {
     final layout = fieldSet.layout ?? component.layout;
     Component body = FormBodyLayout(
       layout: layout,
-      children: [...fieldSet.children, ?component.review],
+      children: [
+        ...fieldSet.children,
+        if (component.review case final review?)
+          FormReviewRegistrationScope(child: review),
+      ],
       feedback: const SubmissionPipelineFeedback(),
       trailing: _ownsSubmitAction(fieldSet)
           ? null

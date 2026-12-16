@@ -4,7 +4,7 @@ import 'package:noctua/noctua.dart';
 import 'submission_session.dart';
 
 /// A four-step PaginatedForm onboarding wizard:
-/// Welcome → Workspace → Consent → Review. The review field set groups
+/// Welcome → Workspace → Consent → Review. The form-registered review step groups
 /// answers per field set with Edit jump-backs and hosts the submit
 /// action inside its body.
 Future<void> main() async {

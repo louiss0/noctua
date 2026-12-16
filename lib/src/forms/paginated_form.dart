@@ -370,7 +370,7 @@ class _PaginatedFormState extends State<PaginatedForm> {
       FieldSet(
         name: 'Review',
         ownsSubmitAction: component.review!.submitLabel != null,
-        children: [component.review!],
+        children: [FormReviewRegistrationScope(child: component.review!)],
       ),
   ];
 
@@ -391,6 +391,7 @@ class _PaginatedFormState extends State<PaginatedForm> {
   @override
   void initState() {
     super.initState();
+    validateLiveFormReview(component.review, 'PaginatedForm');
     for (final fieldSet in component.fieldSets) {
       validateNoChildFormReview(fieldSet.children, 'PaginatedForm');
     }
@@ -427,6 +428,7 @@ class _PaginatedFormState extends State<PaginatedForm> {
   @override
   void didUpdateComponent(covariant PaginatedForm oldComponent) {
     super.didUpdateComponent(oldComponent);
+    validateLiveFormReview(component.review, 'PaginatedForm');
     for (final fieldSet in component.fieldSets) {
       validateNoChildFormReview(fieldSet.children, 'PaginatedForm');
     }

@@ -87,7 +87,7 @@ PaginatedForm(
 )
 ```
 
-Register a live review with the form's `review` property rather than placing it in children. `PaginatedForm` appends it as the generated final `Review` step; `SingleForm` and `RotatingForm` place it after the active body. A live `FormReview(showsSubmissionStatus: true)` hosts the submission feedback after its answers and before a review-hosted Submit action; at most one live review per form may opt in. When the review supplies `submitLabel`, the form suppresses its duplicate shell Submit action. Otherwise feedback appears next to the shell's Submit action.
+Register a live review with the form's `review` property rather than placing it in children. Fixed snapshot reviews belong outside the form; the property accepts only live reviews. `PaginatedForm` appends it as the generated final `Review` step; `SingleForm` and `RotatingForm` place it after the active body. A live `FormReview(showsSubmissionStatus: true)` hosts the submission feedback after its answers and before a review-hosted Submit action; at most one live review per form may opt in. When the review supplies `submitLabel`, the form suppresses its duplicate shell Submit action. Otherwise feedback appears next to the shell's Submit action.
 
 Labels must be unique within a form. Later edits do not mutate an already captured submission.
 

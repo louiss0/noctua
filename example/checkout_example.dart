@@ -4,10 +4,9 @@ import 'package:noctua/noctua.dart';
 import 'submission_session.dart';
 
 /// A four-step PaginatedForm checkout: Cart → Shipping → Payment → Review.
-/// The review field set renders a live FormReview fed by a shared controller:
+/// The form-registered live FormReview becomes the final generated step:
 /// its answers are grouped per field set with Edit actions that jump back,
-/// and the submit button lives inside the review body
-/// (`ownsSubmitAction` suppresses the shell's own submit).
+/// and the submit button lives inside the review body.
 Future<void> main() async {
   await runApp(
     const NoctermApp(
@@ -26,20 +25,13 @@ class _Example extends StatefulComponent {
 }
 
 class _ExampleState extends State<_Example> {
-  final _controller = FormController();
-
   @override
   Component build(BuildContext context) {
     return SubmissionSession<Map<String, Object?>>(
       titleFor: (_) => 'Order placed',
       valuesFor: (values) => values,
       builder: (submit) => PaginatedForm(
-        review: FormReview(
-          controller: _controller,
-          fieldSetEditing: true,
-          submitLabel: 'Place order',
-        ),
-        controller: _controller,
+        review: FormReview(fieldSetEditing: true, submitLabel: 'Place order'),
         structureTheme: PaginatedFormStructureTheme.stepperHeader,
         onSuccess: submit,
         fieldSets: [

@@ -224,8 +224,6 @@ class RegistrationFormExample extends StatefulComponent {
 }
 
 class _RegistrationFormExampleState extends State<RegistrationFormExample> {
-  final _controller = FormController();
-
   @override
   Component build(BuildContext context) {
     final theme = TuiTheme.of(context);
@@ -244,8 +242,7 @@ class _RegistrationFormExampleState extends State<RegistrationFormExample> {
           ),
           Expanded(
             child: PaginatedForm(
-              review: FormReview(controller: _controller),
-              controller: _controller,
+              review: FormReview(),
               structureTheme: component.structureTheme,
               validate: (values) {
                 final result = validateRegistrationSubmission(values);
