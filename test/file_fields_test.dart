@@ -44,6 +44,48 @@ void main() {
   );
 
   test(
+    'picker preserves forward slash path style when navigating entries',
+    () async {
+      final root = Directory.systemTemp.createTempSync(
+        'file-picker-path-style-test-',
+      );
+      try {
+        final child = Directory('${root.path}${Platform.pathSeparator}child')
+          ..createSync();
+        File('${child.path}${Platform.pathSeparator}asset.txt')
+            .writeAsStringSync('contents');
+        final startDirectory = root.path.replaceAll('\\', '/');
+
+        await testNocterm('file picker path style', (tester) async {
+          await tester.pumpComponent(
+            SingleFilePickerField(
+              label: 'asset',
+              startDirectory: startDirectory,
+            ),
+          );
+
+          final state = tester.findState<SingleFilePickerFieldState>();
+          expect(state.currentDirectoryPath, startDirectory);
+
+          await tester.sendEnter();
+          expect(state.currentDirectoryPath, '$startDirectory/child');
+
+          await tester.sendEnter();
+          expect(
+            state.readValue(),
+            FilePathValue('$startDirectory/child/asset.txt'),
+          );
+
+          await tester.sendBackspace();
+          expect(state.currentDirectoryPath, startDirectory);
+        });
+      } finally {
+        root.deleteSync(recursive: true);
+      }
+    },
+  );
+
+  test(
     'multiple picker selection is ordered and deduplicates equivalent paths',
     () async {
       final root = Directory.systemTemp.createTempSync('multi-picker-test-');

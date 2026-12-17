@@ -13,9 +13,10 @@ enum FileSelectionKind { file, directory, any }
 
 /// An immutable file path answer.
 ///
-/// The path is preserved exactly as typed or selected. The field never loads
-/// file contents and never silently rewrites the answer; [expectedKind] only
-/// records the selection kind configured by the consuming application.
+/// The path is preserved exactly as typed or selected. Browser-generated
+/// selections follow the separator style of the picker's starting directory.
+/// The field never loads file contents and never silently rewrites the answer;
+/// [expectedKind] records the selection kind configured by the consuming application.
 ///
 /// ```dart
 /// const FilePathValue(
@@ -55,6 +56,31 @@ List<String> _deduplicated(Iterable<String> paths) {
   return result;
 }
 
+final _windowsDriveRoot = RegExp(r'^[A-Za-z]:[\\/]$');
+
+String _canonicalDirectoryPath(String path) {
+  var result = path;
+  while (result.length > 1 &&
+      (result.endsWith('/') || (Platform.isWindows && result.endsWith('\\'))) &&
+      !_windowsDriveRoot.hasMatch(result)) {
+    result = result.substring(0, result.length - 1);
+  }
+  return result;
+}
+
+String _pathSeparatorFor(String path) {
+  if (!Platform.isWindows) return '/';
+  return path.contains('/') ? '/' : '\\';
+}
+
+String _entryName(String path) {
+  final separator = Platform.isWindows ? r'[\\/]' : '/';
+  final segments = path
+      .split(RegExp(separator))
+      .where((part) => part.isNotEmpty);
+  return segments.isEmpty ? path : segments.last;
+}
+
 String _pathEquivalenceKey(String path) {
   final normalized = path.replaceAll('\\', '/');
   final driveMatch = RegExp(r'^[A-Za-z]:').firstMatch(normalized);
@@ -83,7 +109,7 @@ final class _FileBrowser {
     required String startDirectory,
     required this.selectionKind,
     required this.maxEntries,
-  }) : directory = Directory(startDirectory) {
+  }) : directory = Directory(_canonicalDirectoryPath(startDirectory)) {
     loadEntries();
   }
 
@@ -117,7 +143,7 @@ final class _FileBrowser {
         if (aDirectory != bDirectory) return aDirectory ? -1 : 1;
         return a.path.toLowerCase().compareTo(b.path.toLowerCase());
       });
-      entries = loaded;
+      entries = loaded.map(_normalizedEntry).toList();
       highlightedIndex = 0;
       _windowStart = 0;
       listingError = null;
@@ -147,13 +173,32 @@ final class _FileBrowser {
   }
 
   void openDirectory(Directory directory) {
-    this.directory = directory;
+    this.directory = Directory(_canonicalDirectoryPath(directory.path));
     loadEntries();
   }
 
   void openParent() {
-    directory = directory.parent;
+    final separator = _pathSeparatorFor(directory.path);
+    var parent = _canonicalDirectoryPath(directory.parent.path);
+    if (Platform.isWindows) {
+      parent = separator == '/'
+          ? parent.replaceAll('\\', '/')
+          : parent.replaceAll('/', '\\');
+    }
+    directory = Directory(parent);
     loadEntries();
+  }
+
+  FileSystemEntity _normalizedEntry(FileSystemEntity entity) {
+    final parent = directory.path;
+    final separator = _pathSeparatorFor(parent);
+    final name = _entryName(entity.path);
+    final parentIsRoot = parent == '/' || _windowsDriveRoot.hasMatch(parent);
+    final path = parentIsRoot ? '$parent$name' : '$parent$separator$name';
+    if (entity is Directory) return Directory(path);
+    if (entity is File) return File(path);
+    if (entity is Link) return Link(path);
+    return entity;
   }
 
   void _ensureHighlightVisible() {

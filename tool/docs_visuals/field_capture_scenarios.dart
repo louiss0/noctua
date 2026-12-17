@@ -58,7 +58,7 @@ const _enter = KeyStep(LogicalKey.enter);
 const _space = KeyStep(LogicalKey.space);
 
 /// The deterministic filesystem fixture root used by picker images.
-const pickerFixtureDirectory = 'tool/docs_visuals/picker_fixture/';
+const pickerFixtureDirectory = 'tool/docs_visuals/picker_fixture';
 
 /// Every field introduction image, keyed to the documentation slug.
 final fieldScenarios = <FieldScenario>[
