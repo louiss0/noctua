@@ -63,7 +63,10 @@ marked as a prerelease.
    extracted from the version's CHANGELOG section after publication succeeds
    or is skipped because the version already exists.
 
-If verification fails, nothing is published; fix the problem, delete or move
-the tag, and push it again. If publication succeeded but release creation
-failed, re-running the tag is safe because the already-published version is
-not uploaded again.
+If verification fails before publication, nothing is immutable yet: fix the
+problem, delete or move the tag, and push it again. Once `dart pub publish`
+has succeeded, that version is immutable on pub.dev — do not move its tag to
+smuggle in code changes. If the published archive is acceptable but release
+creation failed, create or repair the GitHub release; if the archive itself
+needs code changes, cut a new patch version instead. Re-running an already
+published tag is safe because the version is not uploaded again.
