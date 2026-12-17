@@ -447,6 +447,8 @@ class SingleFilePickerField extends StatefulFormField {
   }) : assert(maxEntries > 0);
 
   /// Directory in which browsing starts.
+  ///
+  /// Browser-generated selection paths preserve this path's separator style.
   final String startDirectory;
 
   /// Initial exact selected path. This seeds state rather than controlling it.
@@ -706,6 +708,8 @@ class MultiFilePickerField extends StatefulFormField {
   }) : assert(maxEntries > 0);
 
   /// Directory in which browsing starts.
+  ///
+  /// Browser-generated selection paths preserve this path's separator style.
   final String startDirectory;
 
   /// Initial exact selected paths. These seed state rather than controlling it.
