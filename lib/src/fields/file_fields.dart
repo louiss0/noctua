@@ -58,7 +58,7 @@ List<String> _deduplicated(Iterable<String> paths) {
 
 final _windowsDriveRoot = RegExp(r'^[A-Za-z]:[\\/]$');
 
-String _canonicalDirectoryPath(String path) {
+String _trimTrailingDirectorySeparators(String path) {
   var result = path;
   while (result.length > 1 &&
       (result.endsWith('/') || (Platform.isWindows && result.endsWith('\\'))) &&
@@ -109,7 +109,7 @@ final class _FileBrowser {
     required String startDirectory,
     required this.selectionKind,
     required this.maxEntries,
-  }) : directory = Directory(_canonicalDirectoryPath(startDirectory)) {
+  }) : directory = Directory(_trimTrailingDirectorySeparators(startDirectory)) {
     loadEntries();
   }
 
@@ -143,7 +143,7 @@ final class _FileBrowser {
         if (aDirectory != bDirectory) return aDirectory ? -1 : 1;
         return a.path.toLowerCase().compareTo(b.path.toLowerCase());
       });
-      entries = loaded.map(_normalizedEntry).toList();
+      entries = loaded.map(_entryInDirectoryPathStyle).toList();
       highlightedIndex = 0;
       _windowStart = 0;
       listingError = null;
@@ -173,13 +173,15 @@ final class _FileBrowser {
   }
 
   void openDirectory(Directory directory) {
-    this.directory = Directory(_canonicalDirectoryPath(directory.path));
+    this.directory = Directory(
+      _trimTrailingDirectorySeparators(directory.path),
+    );
     loadEntries();
   }
 
   void openParent() {
     final separator = _pathSeparatorFor(directory.path);
-    var parent = _canonicalDirectoryPath(directory.parent.path);
+    var parent = _trimTrailingDirectorySeparators(directory.parent.path);
     if (Platform.isWindows) {
       parent = separator == '/'
           ? parent.replaceAll('\\', '/')
@@ -189,7 +191,7 @@ final class _FileBrowser {
     loadEntries();
   }
 
-  FileSystemEntity _normalizedEntry(FileSystemEntity entity) {
+  FileSystemEntity _entryInDirectoryPathStyle(FileSystemEntity entity) {
     final parent = directory.path;
     final separator = _pathSeparatorFor(parent);
     final name = _entryName(entity.path);
