@@ -1,5 +1,7 @@
 ## Unreleased
 
+- Keep file-picker-generated paths in the separator style of their starting directory so picker behavior and generated documentation are consistent across platforms.
+
 ## 1.0.0
 
 - Initial version.
@@ -20,4 +22,3 @@
 - Add 44 certified ambient color themes as immutable color-only constants in `package:noctua/themes.dart`, with machine-readable provenance audit data and generated documentation.
 - Add ten themed `SingleForm` examples covering five dark and five light certified ambient color themes, each with at most five field components.
 - Add a documentation-site Themes page with the certified ambient color theme catalog and form-specific usage guidance; update installation and form guides to link to it.
-- Keep file-picker-generated paths in the separator style of their starting directory so picker behavior and generated documentation are consistent across platforms.

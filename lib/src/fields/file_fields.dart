@@ -620,11 +620,7 @@ class _PickerEntryLine extends StatelessComponent {
   }
 }
 
-String _displayName(String path) {
-  final normalized = path.replaceAll('\\', '/');
-  final segments = normalized.split('/').where((part) => part.isNotEmpty);
-  return segments.isEmpty ? normalized : segments.last;
-}
+String _displayName(String path) => _entryName(path);
 
 /// A standalone keyboard-browsable picker for an ordered list of paths.
 ///
