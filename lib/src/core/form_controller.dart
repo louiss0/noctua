@@ -1,6 +1,6 @@
 import 'package:nocterm/nocterm.dart' show Listenable;
 
-/// Control-specific keyboard help supplied by a field component.
+/// One control-specific key row inside a field's generated-help entry.
 ///
 /// ```dart
 /// const FormKeyHelp(
@@ -16,6 +16,35 @@ final class FormKeyHelp {
 
   /// What the key does while the control is focused.
   final String description;
+}
+
+/// The single canonical component-owned generated-help contract.
+///
+/// A field state returns one of these from `FormFieldState.fieldHelp`. It
+/// carries exactly one explanatory prose value and an ordered list of key
+/// rows. The form renders the explanation and keys as fixed slots; a field
+/// cannot define sections, menus, styling, or layout.
+///
+/// ```dart
+/// const FormFieldHelp(
+///   explanation: 'Typing edits the answer; Ctrl+U clears it.',
+///   keys: [FormKeyHelp(key: 'Ctrl+U', description: 'Clear the answer')],
+/// )
+/// ```
+final class FormFieldHelp {
+  const FormFieldHelp({
+    this.explanation = '',
+    this.keys = const <FormKeyHelp>[],
+  });
+
+  /// Built-in control behavior and restrictions, in presentation order.
+  ///
+  /// Blank explanations are omitted by the help surface rather than shown as
+  /// an empty heading.
+  final String explanation;
+
+  /// Ordered key rows, current-state keys first.
+  final List<FormKeyHelp> keys;
 }
 
 /// A semantic notification that a field's answer value changed.
@@ -59,8 +88,7 @@ final class FormFieldView {
     this.fieldSetIndex,
     this._controlKind,
     this._sensitive,
-    this._description,
-    this._keyHelp,
+    this._fieldHelp,
     this._valueFormatter,
   });
 
@@ -73,8 +101,7 @@ final class FormFieldView {
   final Object? Function() _readValue;
   final String Function()? _controlKind;
   final bool Function()? _sensitive;
-  final String? Function()? _description;
-  final List<FormKeyHelp> Function()? _keyHelp;
+  final FormFieldHelp Function()? _fieldHelp;
   final String? Function(Object? value)? _valueFormatter;
 
   /// The current live answer value.
@@ -89,12 +116,11 @@ final class FormFieldView {
   /// Whether display surfaces should mask this answer by default.
   bool get isSensitive => _sensitive?.call() ?? false;
 
-  /// Host- or field-supplied explanatory text for help/review surfaces.
-  String? get description => _description?.call();
-
-  /// Control-specific key help rows supplied by the field.
-  List<FormKeyHelp> get keyHelp =>
-      List.unmodifiable(_keyHelp?.call() ?? const <FormKeyHelp>[]);
+  /// The component-owned generated-help content for this field.
+  ///
+  /// Each call reads the field's live `fieldHelp`; generated help captures
+  /// one snapshot when it opens.
+  FormFieldHelp get fieldHelp => _fieldHelp?.call() ?? const FormFieldHelp();
 
   /// Formats [value] using field-specific display metadata, if supplied.
   String? formatValue(Object? value) => _valueFormatter?.call(value);
@@ -149,10 +175,10 @@ class FormController implements Listenable {
   ///   fieldSetIndex: 0,
   ///   controlKind: () => 'text input',
   ///   sensitive: () => false,
-  ///   description: () => 'Server host name',
-  ///   keyHelp: () => const [
-  ///     FormKeyHelp(key: 'Ctrl+U', description: 'Clear the input'),
-  ///   ],
+  ///   fieldHelp: () => const FormFieldHelp(
+  ///     explanation: 'Typing edits the host name; Ctrl+U clears it.',
+  ///     keys: [FormKeyHelp(key: 'Ctrl+U', description: 'Clear the input')],
+  ///   ),
   ///   valueFormatter: (value) => value?.toString(),
   ///   capturesInput: () => false,
   /// );
@@ -163,8 +189,7 @@ class FormController implements Listenable {
     int? fieldSetIndex,
     String Function()? controlKind,
     bool Function()? sensitive,
-    String? Function()? description,
-    List<FormKeyHelp> Function()? keyHelp,
+    FormFieldHelp Function()? fieldHelp,
     String? Function(Object? value)? valueFormatter,
     bool Function()? capturesInput,
   }) {
@@ -182,8 +207,7 @@ class FormController implements Listenable {
         fieldSetIndex: fieldSetIndex,
         controlKind: controlKind,
         sensitive: sensitive,
-        description: description,
-        keyHelp: keyHelp,
+        fieldHelp: fieldHelp,
         valueFormatter: valueFormatter,
         capturesInput: capturesInput,
       ),
@@ -239,6 +263,13 @@ class FormController implements Listenable {
 
   /// Whether [token] currently holds form focus.
   bool isFocused(int token) => _focusedToken == token;
+
+  /// The label of the focused participant when it is a field, or null when
+  /// focus rests on an action, a non-field participant, or nothing.
+  ///
+  /// Generated help uses this to anchor the focused field's entry near the
+  /// top of its viewport.
+  String? get focusedFieldLabel => _participants[_focusedToken]?.label;
 
   /// Changes the active field set and moves focus to the first
   /// participant reachable on it.
@@ -376,8 +407,7 @@ class FormController implements Listenable {
             fieldSetIndex: participant.fieldSetIndex,
             controlKind: participant.controlKind,
             sensitive: participant.sensitive,
-            description: participant.description,
-            keyHelp: participant.keyHelp,
+            fieldHelp: participant.fieldHelp,
             valueFormatter: participant.valueFormatter,
           ),
     ];
@@ -470,8 +500,7 @@ class _Participant {
     this.focusableWhen,
     this.controlKind,
     this.sensitive,
-    this.description,
-    this.keyHelp,
+    this.fieldHelp,
     this.valueFormatter,
     this.capturesInput,
     this.activate,
@@ -483,8 +512,7 @@ class _Participant {
   final bool Function()? focusableWhen;
   final String Function()? controlKind;
   final bool Function()? sensitive;
-  final String? Function()? description;
-  final List<FormKeyHelp> Function()? keyHelp;
+  final FormFieldHelp Function()? fieldHelp;
   final String? Function(Object? value)? valueFormatter;
   final bool Function()? capturesInput;
   final void Function()? activate;

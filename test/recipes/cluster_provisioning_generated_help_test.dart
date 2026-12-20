@@ -16,28 +16,15 @@ void main() {
         PaginatedForm(
           navigationChord: const FormKeyChord.ctrl(LogicalKey.keyN),
           vimNavigation: true,
-          leadingHelpSections: const [
-            FormHelpSection(
-              title: 'Provisioning rules',
-              lines: ['Cluster names must be unique per region.'],
-            ),
-          ],
-          trailingHelpSections: const [
-            FormHelpSection(
-              title: 'Support',
-              lines: ['Contact #platform-infra for quota increases.'],
-            ),
-          ],
-          fieldHelpHints: const {
-            'cluster name': ['Lowercase letters, digits, and hyphens only.'],
-            'cidr block': ['Use a /16 RFC 1918 block such as 10.20.0.0/16.'],
-          },
           onSuccess: (values) => 'Queued ${values['cluster name']}',
           fieldSets: const [
             FieldSet(
               name: 'Topology',
               children: [
-                TextInput(label: 'cluster name'),
+                TextInput(
+                  label: 'cluster name',
+                  explanation: 'Lowercase letters, digits, and hyphens only.',
+                ),
                 IntegerField(
                   label: 'node count',
                   initialValue: 3,
@@ -49,7 +36,11 @@ void main() {
             FieldSet(
               name: 'Networking',
               children: [
-                TextInput(label: 'cidr block', initialValue: '10.0.0.0/16'),
+                TextInput(
+                  label: 'cidr block',
+                  initialValue: '10.0.0.0/16',
+                  explanation: 'Use a /16 RFC 1918 block such as 10.0.0.0/16.',
+                ),
                 SwitchField(label: 'private endpoint'),
               ],
             ),
@@ -60,26 +51,32 @@ void main() {
       await tester.enterText('prod-eu-1');
       await tester.pump();
 
-      // Open generated help with F1 and verify custom sections + chord label.
+      // Open generated help with F1 and verify component-owned content.
       await tester.sendKeyEvent(_f1Key);
       await tester.pump();
 
       expect(tester.terminalState.containsText('Form help'), isTrue);
-      expect(tester.terminalState.containsText('Provisioning rules'), isTrue);
-      expect(
-        tester.terminalState.containsText(
-          'Cluster names must be unique per region.',
-        ),
-        isTrue,
-      );
-      expect(tester.terminalState.containsText('Ctrl+N'), isTrue);
-      expect(tester.terminalState.containsText('Support'), isTrue);
       expect(
         tester.terminalState.containsText(
           'Lowercase letters, digits, and hyphens only.',
         ),
         isTrue,
       );
+      // The first field's entry is anchored at the top; scrolling to the
+      // start reveals its field set heading.
+      await tester.sendKeyEvent(
+        const KeyboardEvent(logicalKey: LogicalKey.home),
+      );
+      await tester.pump();
+      expect(tester.terminalState.containsText('Topology'), isTrue);
+
+      // The fixed shell reference, including the custom navigation chord,
+      // follows the field entries and is reached by scrolling.
+      await tester.sendKeyEvent(
+        const KeyboardEvent(logicalKey: LogicalKey.end),
+      );
+      await tester.pump();
+      expect(tester.terminalState.containsText('Ctrl+N'), isTrue);
 
       // Close help with Esc and verify the typed answer is intact.
       await tester.sendKeyEvent(_escKey);

@@ -136,7 +136,11 @@ The default form interaction mode in which the focused field or action keeps its
 An explicit modal interaction state in which structural-movement and focus-traversal keys are captured by the form instead of being interpreted as field editing input.
 
 **Generated help**:
-A modal, form-specific help surface produced from the active form structure, field metadata, and host-supplied explanatory text while the underlying form remains mounted.
+A modal, form-specific help surface produced from fixed form-shell behavior and component-owned field help while the underlying form remains mounted. Forms arrange and present it; applications may supply field-specific explanatory facts only through the field component, never custom menus.
+
+**Field explanation**:
+The single explanatory prose slot in a field-help entry. It is composed by the field component from built-in control behavior or restrictions and any concise application-specific fact supplied for that field instance, and it never controls generated-help structure.
+_Avoid_: field hint, custom help section
 
 **Review**:
 A composable presentation of the answers a form would submit, or of answers fixed by an earlier submission. Review presentation never takes ownership of field state. A live review may group answers by field set with per-set Edit actions that jump back to that set, and may host the form's submit action inside its body. At most one live review per form may opt in to hosting submission feedback.

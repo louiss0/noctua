@@ -53,7 +53,7 @@ The focused field owns its editing keys: a text field edits text, a choice contr
 
 `Tab` moves focus forward through focusable fields and actions in registration order, and `Shift+Tab` moves backward, wrapping at both ends. Because a single form has no structural target, there is no Back or Next action and no hidden field set.
 
-Modal navigation (`navigationChord`, `vimNavigation`) and `F1` generated help (`leadingHelpSections`, `trailingHelpSections`, `fieldHelpHints`) work the same way as in every form: arrows still move focus in navigation mode, while `PageUp`, `PageDown`, `Home`, and `End` scroll an overflowing body.
+Modal navigation (`navigationChord`, `vimNavigation`) and `F1` generated help work the same way as in every form. Generated help is component-owned: each field explains its own behavior, restrictions, and keys, and a field constructor's `explanation` adds application-specific prose after the built-in explanation. The surface wraps to the available width, scrolls vertically, and opens at the focused field's entry. Arrows still move focus in navigation mode, while `PageUp`, `PageDown`, `Home`, and `End` scroll an overflowing body.
 
 ## Submission: one fixed aggregate snapshot
 

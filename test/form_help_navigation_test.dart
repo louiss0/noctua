@@ -60,53 +60,78 @@ void main() {
       await tester.sendKeyEvent(f1Key);
       await tester.pump();
 
-      expect(tester.terminalState.containsText('Identity'), isTrue);
-      expect(tester.terminalState.containsText('Contact'), isTrue);
+      // The focused field's entry is anchored near the top; its field set
+      // heading sits just above it at the start of the surface.
       expect(tester.terminalState.containsText('name'), isTrue);
+      await tester.sendKeyEvent(
+        const KeyboardEvent(logicalKey: LogicalKey.home),
+      );
+      await tester.pump();
+      expect(tester.terminalState.containsText('Identity'), isTrue);
+      expect(tester.terminalState.containsText('name'), isTrue);
+
+      // Later field sets follow in configured order.
+      for (var i = 0; i < 200; i++) {
+        if (tester.terminalState.containsText('Contact')) break;
+        await tester.sendKeyEvent(
+          const KeyboardEvent(logicalKey: LogicalKey.arrowDown),
+        );
+        await tester.pump();
+      }
+      expect(tester.terminalState.containsText('Contact'), isTrue);
       expect(tester.terminalState.containsText('email'), isTrue);
     });
   });
 
-  test(
-    'rotating help lists field sets and warns that switching is destructive',
-    () async {
-      await testNocterm('rotating form help', (tester) async {
-        await tester.pumpComponent(
-          RotatingForm(
-            onSuccess: (_) => null,
-            fieldSets: const [
-              FieldSet(
-                name: 'Signup',
-                children: [TestTextField(label: 'email')],
-              ),
-              FieldSet(
-                name: 'Profile',
-                children: [TestTextField(label: 'display')],
-              ),
-            ],
-          ),
-        );
+  test('rotating help shows the active field set only and warns that switching is destructive', () async {
+    await testNocterm('rotating form help', (tester) async {
+      await tester.pumpComponent(
+        RotatingForm(
+          onSuccess: (_) => null,
+          fieldSets: const [
+            FieldSet(
+              name: 'Signup',
+              children: [TestTextField(label: 'email')],
+            ),
+            FieldSet(
+              name: 'Profile',
+              children: [TestTextField(label: 'display')],
+            ),
+          ],
+        ),
+      );
 
-        await tester.sendKeyEvent(f1Key);
-        await tester.pump();
+      await tester.sendKeyEvent(f1Key);
+      await tester.pump();
 
-        expect(tester.terminalState.containsText('Signup'), isTrue);
-        expect(tester.terminalState.containsText('Profile'), isTrue);
-        expect(tester.terminalState.containsText('discards'), isTrue);
-        expect(
-          tester.terminalState.containsText('Name actions switch directly'),
-          isTrue,
-        );
-        expect(
-          tester.terminalState.containsText(
-            'Submit emits only the active field set',
-          ),
-          isTrue,
-        );
-        expect(tester.terminalState.containsText('email'), isTrue);
-      });
-    },
-  );
+      // Inactive rotating field sets are not mounted or described.
+      expect(tester.terminalState.containsText('Profile'), isFalse);
+      expect(tester.terminalState.containsText('display'), isFalse);
+      expect(tester.terminalState.containsText('email'), isTrue);
+      await tester.sendKeyEvent(
+        const KeyboardEvent(logicalKey: LogicalKey.home),
+      );
+      await tester.pump();
+      expect(tester.terminalState.containsText('Signup'), isTrue);
+
+      for (final expected in [
+        'discards',
+        'Name actions switch directly',
+        'Submit emits only the active field set',
+      ]) {
+        var found = false;
+        for (var i = 0; i < 200 && !found; i++) {
+          found = tester.terminalState.containsText(expected);
+          if (found) break;
+          await tester.sendKeyEvent(
+            const KeyboardEvent(logicalKey: LogicalKey.arrowDown),
+          );
+          await tester.pump();
+        }
+        expect(found, isTrue, reason: expected);
+      }
+    });
+  });
 
   test('navigation mode moves field sets without wrapping and preserves editing mode', () async {
     await testNocterm('paginated navigation mode', (tester) async {
@@ -393,29 +418,53 @@ void main() {
         final view = views[label];
         expect(view, isNotNull, reason: label);
         expect(view!.controlKind.isNotEmpty, isTrue, reason: label);
-        expect(view.keyHelp.isNotEmpty, isTrue, reason: label);
+        expect(view.fieldHelp.keys.isNotEmpty, isTrue, reason: label);
+        expect(view.fieldHelp.explanation.isNotEmpty, isTrue, reason: label);
       }
       expect(views['choice']!.controlKind, contains('select'));
       expect(
-        views['date']!.keyHelp.map((help) => help.key).join(' '),
+        views['date']!.fieldHelp.keys.map((help) => help.key).join(' '),
         contains('Left/Right'),
       );
       expect(
-        views['file']!.keyHelp.map((help) => help.description).join(' '),
+        views['file']!.fieldHelp.keys.map((help) => help.description).join(' '),
         contains('parent directory'),
       );
 
       await tester.sendKeyEvent(f1Key);
       await tester.pump();
-      final state = tester.terminalState;
-      expect(state.containsText('text — text'), isTrue);
-      expect(state.containsText('boolean — checkbox'), isTrue);
-      expect(state.containsText('choice — single select'), isTrue);
-      expect(state.containsText('number — integer control'), isTrue);
-      expect(state.containsText('date — date'), isTrue);
-      expect(state.containsText('file — file picker'), isTrue);
-      expect(state.containsText('color — color palette'), isTrue);
-    }, size: const Size(100, 60));
+      expect(tester.terminalState.containsText('text — text'), isTrue);
+      // Entries appear in field order and later ones are reached by scrolling.
+      for (final heading in [
+        'boolean — checkbox',
+        'choice — single select',
+        'number — integer control',
+        'date — date',
+        'file — file picker',
+        'color — color palette',
+      ]) {
+        await tester.sendKeyEvent(
+          const KeyboardEvent(logicalKey: LogicalKey.end),
+        );
+        await tester.pump();
+        await tester.sendKeyEvent(
+          const KeyboardEvent(logicalKey: LogicalKey.home),
+        );
+        await tester.pump();
+        var found = tester.terminalState.containsText(heading);
+        if (!found) {
+          // Scroll down until the entry comes into view.
+          for (var i = 0; i < 200 && !found; i++) {
+            await tester.sendKeyEvent(
+              const KeyboardEvent(logicalKey: LogicalKey.arrowDown),
+            );
+            await tester.pump();
+            found = tester.terminalState.containsText(heading);
+          }
+        }
+        expect(found, isTrue, reason: heading);
+      }
+    }, size: const Size(100, 30));
   });
 
   test('the fixed help key is F1 rather than a configurable chord', () async {
@@ -557,45 +606,35 @@ void main() {
     });
   });
 
-  test(
-    'host help sections and per-field hints appear in generated help',
-    () async {
-      await testNocterm('host help metadata', (tester) async {
-        await tester.pumpComponent(
-          SingleForm(
-            onSuccess: (_) => null,
-            leadingHelpSections: const [
-              FormHelpSection(
-                title: 'Application rules',
-                lines: ['Use a unique public name.'],
-              ),
-            ],
-            trailingHelpSections: const [
-              FormHelpSection(
-                title: 'Support',
-                lines: ['Press the obvious close action.'],
-              ),
-            ],
-            fieldHelpHints: const {
-              'name': ['Must be unique in this workspace.'],
-            },
-            children: const [TestTextField(label: 'name')],
-          ),
-        );
+  test('field explanations compose after the built-in explanation in generated help', () async {
+    await testNocterm('field explanation composition', (tester) async {
+      await tester.pumpComponent(
+        SingleForm(
+          onSuccess: (_) => null,
+          children: const [
+            TextInput(
+              label: 'name',
+              explanation: 'Must be unique in this workspace.',
+            ),
+          ],
+        ),
+      );
 
-        await tester.sendKeyEvent(f1Key);
-        await tester.pump();
-        expect(tester.terminalState.containsText('Application rules'), isTrue);
-        expect(tester.terminalState.containsText('Must be unique'), isTrue);
-
-        await tester.sendKeyEvent(
-          const KeyboardEvent(logicalKey: LogicalKey.end),
-        );
-        await tester.pump();
-        expect(tester.terminalState.containsText('Support'), isTrue);
-      });
-    },
-  );
+      await tester.sendKeyEvent(f1Key);
+      await tester.pump();
+      expect(tester.terminalState.containsText('name — text'), isTrue);
+      expect(
+        tester.terminalState.containsText('Must be unique in this workspace.'),
+        isTrue,
+      );
+      // The built-in explanation appears before the application explanation.
+      final text = tester.terminalState.getText();
+      final builtIn = text.indexOf('Typing edits the exact text answer');
+      final application = text.indexOf('Must be unique in this workspace.');
+      expect(builtIn, isNonNegative);
+      expect(application, greaterThan(builtIn));
+    });
+  });
 
   test(
     'long help scrolls in a small terminal while Close remains reachable',
@@ -607,29 +646,47 @@ void main() {
           await tester.pumpComponent(
             SingleForm(
               onSuccess: (_) => null,
-              trailingHelpSections: [
-                for (var index = 0; index < 30; index++)
-                  FormHelpSection(
-                    title: 'Section $index',
-                    lines: ['Line $index'],
-                  ),
+              children: [
+                const TextInput(label: 'first'),
+                const TextInput(label: 'second'),
+                const IntegerField(label: 'third', minimum: 0, maximum: 10),
+                const CheckboxField(label: 'fourth'),
+                Select<String>(
+                  label: 'fifth',
+                  options: const [
+                    ChoiceOption(value: 'a', label: 'Alpha'),
+                    ChoiceOption(value: 'b', label: 'Beta'),
+                  ],
+                ),
+                ConfirmField(label: 'sixth'),
+                const DateField(label: 'seventh'),
+                const ColorInput(label: 'eighth'),
               ],
-              children: const [TestTextField(label: 'name')],
             ),
           );
 
           await tester.sendKeyEvent(f1Key);
           await tester.pump();
           expect(tester.terminalState.containsText('Form help'), isTrue);
-          expect(tester.terminalState.containsText('Section 29'), isFalse);
+          // The focused first field is anchored near the top; later content is
+          // below the fold in a 12-row terminal.
+          expect(tester.terminalState.containsText('first — text'), isTrue);
+          expect(tester.terminalState.containsText('eighth'), isFalse);
           expect(tester.terminalState.containsText('[ Close ]'), isTrue);
 
           await tester.sendKeyEvent(
             const KeyboardEvent(logicalKey: LogicalKey.end),
           );
           await tester.pump();
-          expect(tester.terminalState.containsText('Section 29'), isTrue);
+          expect(tester.terminalState.containsText('Form structure'), isTrue);
           expect(tester.terminalState.containsText('[ Close ]'), isTrue);
+
+          // Scrolling back up reaches the anchored first entry again.
+          await tester.sendKeyEvent(
+            const KeyboardEvent(logicalKey: LogicalKey.home),
+          );
+          await tester.pump();
+          expect(tester.terminalState.containsText('first — text'), isTrue);
 
           final close = tester.terminalState.findText('[ Close ]').first;
           await tester.tap(close.x + 1, close.y);

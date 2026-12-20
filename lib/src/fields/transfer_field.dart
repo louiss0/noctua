@@ -506,6 +506,7 @@ class TransferField<T> extends StatefulFormField {
     required super.label,
     required Map<String, List<TransferOption<T>>> lists,
     int? maxSelections,
+    super.explanation,
     super.standaloneFocused,
   }) : lists = _checkedLists(lists),
        maxSelections = _checkedMaxSelections(maxSelections),
@@ -520,6 +521,7 @@ class TransferField<T> extends StatefulFormField {
     required Map<String, List<TransferOption<T>>> lists,
     int? maxSelections,
     bool standaloneFocused = true,
+    String? explanation,
   }) {
     return TransferField<T>._modal(
       key: key,
@@ -527,6 +529,7 @@ class TransferField<T> extends StatefulFormField {
       lists: lists,
       maxSelections: maxSelections,
       standaloneFocused: standaloneFocused,
+      explanation: explanation,
     );
   }
 
@@ -535,6 +538,7 @@ class TransferField<T> extends StatefulFormField {
     required super.label,
     required Map<String, List<TransferOption<T>>> lists,
     int? maxSelections,
+    super.explanation,
     super.standaloneFocused,
   }) : lists = _checkedLists(lists),
        maxSelections = _checkedMaxSelections(maxSelections),
@@ -588,33 +592,90 @@ class TransferFieldState<T> extends FormFieldState<TransferField<T>> {
   bool get capturesInput => _surfaceOpen;
 
   @override
-  List<FormKeyHelp> get keyHelp => component._modal
-      ? const [
-          FormKeyHelp(key: 'Enter', description: 'Open the modal editor'),
-          FormKeyHelp(key: 'D', description: 'Done: commit the modal draft'),
-          FormKeyHelp(key: 'Escape', description: 'Cancel the modal draft'),
-          FormKeyHelp(key: 'Ctrl+U', description: 'Reset the answer or draft'),
-        ]
-      : const [
-          FormKeyHelp(
-            key: 'Arrow keys',
-            description: 'Move the highlight or switch lists',
-          ),
-          FormKeyHelp(
-            key: 'Space',
-            description: 'Mark or unmark the highlighted option',
-          ),
-          FormKeyHelp(
-            key: 'Enter',
-            description: 'Choose a destination for the batch or row',
-          ),
-          FormKeyHelp(
-            key: 'A',
-            description: 'Mark transferable options in the active list',
-          ),
-          FormKeyHelp(key: 'C', description: 'Clear the global batch'),
-          FormKeyHelp(key: 'Ctrl+U', description: 'Reset the partition answer'),
-        ];
+  FormFieldHelp get fieldHelp {
+    final lists = component.lists.keys.join(', ');
+    final capacity = component.maxSelections == null
+        ? ''
+        : ' Each list holds at most ${component.maxSelections} options.';
+    final answerState = _model.answered
+        ? ' The answer is the current partition of every option across the '
+              'lists, in configured option order.'
+        : ' The answer is null (unanswered) until meaningful interaction, '
+              'even when an initial membership is configured.';
+    final base =
+        'Partitions every configured option across named lists ($lists); '
+        'transferring changes list membership only, not order, and '
+        'untransferable options cannot move.$capacity$answerState Ctrl+U '
+        'resets membership to the configured partition and returns the '
+        'answer to unanswered.';
+    return composeFieldHelp(
+      explanation: component._modal
+          ? '$base Editing happens in a modal draft: changes commit only '
+                'through Done, and Cancel or Escape discards them.'
+          : base,
+      applicationExplanation: component.explanation,
+      keys: _transferKeyHelp(),
+    );
+  }
+
+  List<FormKeyHelp> _transferKeyHelp() {
+    if (!component._modal) {
+      return _inlineTransferKeyHelp(_model);
+    }
+    if (_surfaceOpen) {
+      return _inlineTransferKeyHelp(_draftModel);
+    }
+    return const [
+      FormKeyHelp(key: 'Enter', description: 'Open the modal editor'),
+      FormKeyHelp(key: 'Ctrl+U', description: 'Reset the answer'),
+    ];
+  }
+
+  List<FormKeyHelp> _inlineTransferKeyHelp(_TransferEditorModel<T> model) {
+    if (model.targeting) {
+      return const [
+        FormKeyHelp(key: 'Up/Down', description: 'Move the target highlight'),
+        FormKeyHelp(key: 'Enter', description: 'Confirm the destination list'),
+        FormKeyHelp(key: 'Escape', description: 'Cancel the target picker'),
+      ];
+    }
+    final prefix = component._modal
+        ? 'Done (commits the modal draft)'
+        : 'Choose a destination for the batch or row';
+    return [
+      if (model.marks.isNotEmpty) ...[
+        const FormKeyHelp(
+          key: 'Enter',
+          description: 'Transfer the marked options to a destination',
+        ),
+        const FormKeyHelp(key: 'C', description: 'Clear the global batch'),
+      ],
+      const FormKeyHelp(
+        key: 'Space',
+        description: 'Mark or unmark the highlighted option',
+      ),
+      FormKeyHelp(key: 'Enter', description: prefix),
+      const FormKeyHelp(
+        key: 'Arrow keys',
+        description: 'Move the highlight or switch lists',
+      ),
+      const FormKeyHelp(
+        key: 'A',
+        description: 'Mark transferable options in the active list',
+      ),
+      const FormKeyHelp(
+        key: 'Home/End',
+        description: 'Jump to the first or last option',
+      ),
+      const FormKeyHelp(
+        key: 'PageUp/PageDown',
+        description: 'Move through a longer list',
+      ),
+      const FormKeyHelp(key: 'Ctrl+U', description: 'Reset the answer'),
+      if (component._modal)
+        const FormKeyHelp(key: 'Escape', description: 'Cancel the modal draft'),
+    ];
+  }
 
   @override
   String? formatValue(Object? value) {

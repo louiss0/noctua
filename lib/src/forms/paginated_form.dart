@@ -181,19 +181,23 @@ class FormPage extends FieldSet {
 /// ### Generated help
 ///
 /// ```dart
+/// Press F1 to open generated help while the form stays mounted. Field
+/// entries are grouped by field set in configured order; pass a concise
+/// `explanation` to a field constructor for application-specific meaning:
+///
+/// ```dart
 /// PaginatedForm(
-///   leadingHelpSections: const [
-///     FormHelpSection(title: 'Wizard', lines: ['Next never validates.']),
-///   ],
-///   trailingHelpSections: const [
-///     FormHelpSection(title: 'Support', lines: ['See the setup guide.']),
-///   ],
-///   fieldHelpHints: const {
-///     'username': ['Lowercase letters and digits only'],
-///   },
 ///   onSuccess: (values) => null,
 ///   fieldSets: const [
-///     FieldSet(name: 'Account', children: [TextInput(label: 'username')]),
+///     FieldSet(
+///       name: 'Account',
+///       children: [
+///         TextInput(
+///           label: 'username',
+///           explanation: 'Lowercase letters and digits only.',
+///         ),
+///       ],
+///     ),
 ///   ],
 /// );
 /// ```
@@ -252,9 +256,6 @@ class PaginatedForm extends StatefulComponent {
     this.layout = const FormLayout(),
     this.navigationChord = const FormKeyChord.ctrl(LogicalKey.keyX),
     this.vimNavigation = false,
-    this.leadingHelpSections = const [],
-    this.trailingHelpSections = const [],
-    this.fieldHelpHints = const {},
     this.review,
   }) : fieldSets = fieldSets ?? pages ?? const [],
        assert(
@@ -329,15 +330,6 @@ class PaginatedForm extends StatefulComponent {
 
   /// Whether Vim aliases are active in navigation mode.
   final bool vimNavigation;
-
-  /// Host-provided help sections inserted before generated help.
-  final List<FormHelpSection> leadingHelpSections;
-
-  /// Host-provided help sections appended after generated help.
-  final List<FormHelpSection> trailingHelpSections;
-
-  /// Additional host-provided hint lines keyed by field label.
-  final Map<String, List<String>> fieldHelpHints;
 
   /// The form-registered live review appended as the final field set.
   /// Reviews are never valid user-supplied field-set children.
@@ -645,9 +637,6 @@ class _PaginatedFormState extends State<PaginatedForm> {
               controller: _controller,
               navigationChord: component.navigationChord,
               vimNavigation: component.vimNavigation,
-              leadingHelpSections: component.leadingHelpSections,
-              trailingHelpSections: component.trailingHelpSections,
-              fieldHelpHints: component.fieldHelpHints,
               child: Focusable(
                 focused: true,
                 onKeyEvent: _handleRootKey,

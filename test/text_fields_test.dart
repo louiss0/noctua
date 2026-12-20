@@ -198,7 +198,8 @@ void main() {
 
         final enterHelp = tester
             .findState<TextInputState>()
-            .keyHelp
+            .fieldHelp
+            .keys
             .where((help) => help.key == 'Enter')
             .toList();
         expect(enterHelp, hasLength(1));

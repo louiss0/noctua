@@ -15,6 +15,7 @@ abstract class _FilterChoiceField<T> extends StatefulFormField {
     super.key,
     required super.label,
     required this.options,
+    super.explanation,
     super.standaloneFocused,
   });
 
@@ -313,14 +314,35 @@ abstract class _FilterChoiceState<T, C extends _FilterChoiceField<T>>
   }
 
   @override
-  List<FormKeyHelp> get keyHelp {
-    if (!_open) {
-      return const [
-        FormKeyHelp(key: 'Enter', description: 'Open the filter picker'),
-        FormKeyHelp(key: 'Ctrl+U', description: 'Clear the answer'),
-      ];
-    }
-    return _openKeyHelp();
+  FormFieldHelp get fieldHelp {
+    final multiple = _isMultiple;
+    final base = multiple
+        ? 'Filters ${component.options.length} configured options by typing '
+              'a query; the answer lists the selected option values in the '
+              'order they were selected, or null until one is confirmed. '
+              'An explicitly confirmed empty selection stays distinct from '
+              'unanswered.'
+        : 'Filters ${component.options.length} configured options by typing '
+              'a query; the answer is the selected option value or null '
+              'while unanswered. Disabled options cannot be chosen.';
+    final pickerState = _open
+        ? multiple
+              ? ' The picker is open: the draft selection is committed only '
+                    'by Enter; Escape discards it.'
+              : ' The picker is open: the highlighted result is committed '
+                    'only by Enter; Escape discards it.'
+        : ' The picker is closed: Enter opens it and Ctrl+U clears the '
+              'committed answer.';
+    return composeFieldHelp(
+      explanation: '$base$pickerState',
+      applicationExplanation: component.explanation,
+      keys: _open
+          ? _openKeyHelp()
+          : const [
+              FormKeyHelp(key: 'Enter', description: 'Open the filter picker'),
+              FormKeyHelp(key: 'Ctrl+U', description: 'Clear the answer'),
+            ],
+    );
   }
 
   Component _picker(
@@ -660,6 +682,7 @@ class FilterSelect<T> extends _FilterChoiceField<T> {
     required super.label,
     required List<ChoiceOption<T>> options,
     this.initialValue,
+    super.explanation,
     super.standaloneFocused,
   }) : super(options: _checkedFilterOptions(options));
 
@@ -816,6 +839,7 @@ class FilterMultiSelect<T> extends _FilterChoiceField<T> {
     required List<ChoiceOption<T>> options,
     this.initialValues,
     int? maxSelections,
+    super.explanation,
     super.standaloneFocused,
   }) : maxSelections = _checkedFilterMaxSelections(maxSelections),
        super(options: _checkedFilterOptions(options));

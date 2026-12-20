@@ -272,10 +272,10 @@ void main() {
         fieldSetIndex: 1,
         controlKind: () => 'password',
         sensitive: () => true,
-        description: () => 'A secret used by the test',
-        keyHelp: () => const [
-          FormKeyHelp(key: 'Ctrl+R', description: 'Reveal'),
-        ],
+        fieldHelp: () => const FormFieldHelp(
+          explanation: 'A secret used by the test',
+          keys: [FormKeyHelp(key: 'Ctrl+R', description: 'Reveal')],
+        ),
         valueFormatter: (value) => 'formatted:$value',
       );
 
@@ -284,8 +284,8 @@ void main() {
       expect(view.fieldSetIndex, 1);
       expect(view.controlKind, 'password');
       expect(view.isSensitive, isTrue);
-      expect(view.description, 'A secret used by the test');
-      expect(view.keyHelp.single.key, 'Ctrl+R');
+      expect(view.fieldHelp.explanation, 'A secret used by the test');
+      expect(view.fieldHelp.keys.single.key, 'Ctrl+R');
       expect(view.value, 'first');
       expect(view.readValue(), 'first');
       expect(view.formatValue(view.value), 'formatted:first');

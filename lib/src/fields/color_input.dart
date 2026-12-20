@@ -73,6 +73,7 @@ class ColorInput extends StatefulFormField {
   const ColorInput({
     super.key,
     required super.label,
+    super.explanation,
     super.standaloneFocused,
     this.mode = ColorInputMode.hex6,
     this.initialValue,
@@ -162,12 +163,37 @@ class ColorInputState extends FormFieldState<ColorInput> {
   String get controlKind => 'color input';
 
   @override
-  List<FormKeyHelp> get keyHelp => const [
-    FormKeyHelp(key: '0-9 a-f', description: 'Type hexadecimal digits'),
-    FormKeyHelp(key: 'Left/Right', description: 'Move between color channels'),
-    FormKeyHelp(key: 'Up/Down', description: 'Adjust the focused channel'),
-    FormKeyHelp(key: 'Ctrl+U', description: 'Clear the color'),
-  ];
+  FormFieldHelp get fieldHelp {
+    final shape = switch (component.mode) {
+      ColorInputMode.hex6 =>
+        'Edits a 6-digit hexadecimal color (#RRGGBB); the answer is a color '
+            'or null until all digits are entered.',
+      ColorInputMode.hex8 =>
+        'Edits an 8-digit hexadecimal color with alpha (#RRGGBBAA); the '
+            'answer is a color or null until all digits are entered.',
+      ColorInputMode.rgb =>
+        'Edits separate red, green, and blue channels (0-255); the answer '
+            'is a color or null until every channel is complete.',
+      ColorInputMode.hsl =>
+        'Edits separate hue, saturation, and lightness channels; the answer '
+            'is a color or null until every channel is complete.',
+    };
+    return composeFieldHelp(
+      explanation:
+          '$shape Invalid digits and out-of-range channel values are '
+          'rejected; Ctrl+U clears the color.',
+      applicationExplanation: component.explanation,
+      keys: const [
+        FormKeyHelp(key: '0-9 a-f', description: 'Type hexadecimal digits'),
+        FormKeyHelp(
+          key: 'Left/Right',
+          description: 'Move between color channels',
+        ),
+        FormKeyHelp(key: 'Up/Down', description: 'Adjust the focused channel'),
+        FormKeyHelp(key: 'Ctrl+U', description: 'Clear the color'),
+      ],
+    );
+  }
 
   @override
   void initState() {

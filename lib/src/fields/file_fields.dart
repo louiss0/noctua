@@ -244,18 +244,44 @@ abstract class _FilePickerFieldState<C extends StatefulFormField>
       : 'file picker';
 
   @override
-  List<FormKeyHelp> get keyHelp => const [
-    FormKeyHelp(key: 'Up/Down', description: 'Move through directory entries'),
-    FormKeyHelp(key: 'Enter', description: 'Open a directory or select a file'),
-    FormKeyHelp(
-      key: 'Space',
-      description: 'Select or toggle the highlighted entry',
-    ),
-    FormKeyHelp(
-      key: 'Backspace/Left',
-      description: 'Open the parent directory',
-    ),
-  ];
+  FormFieldHelp get fieldHelp {
+    final scope = switch (pickerSelectionKind) {
+      FileSelectionKind.file => 'Only files can be selected.',
+      FileSelectionKind.directory => 'Only directories can be selected.',
+      FileSelectionKind.any => 'Files and directories can be selected.',
+    };
+    final answer = _isMultipleSelection
+        ? ' The answer is the ordered list of selected paths, which is empty '
+              'until something is selected.'
+        : ' The answer is the selected path, or null until something is '
+              'selected.';
+    return composeFieldHelp(
+      explanation:
+          'Browses the filesystem from the starting directory and lists at '
+          'most $pickerMaxEntries entries at a time. $scope$answer',
+      applicationExplanation: component.explanation,
+      keys: const [
+        FormKeyHelp(
+          key: 'Up/Down',
+          description: 'Move through directory entries',
+        ),
+        FormKeyHelp(
+          key: 'Enter',
+          description: 'Open a directory or select a file',
+        ),
+        FormKeyHelp(
+          key: 'Space',
+          description: 'Select or toggle the highlighted entry',
+        ),
+        FormKeyHelp(
+          key: 'Backspace/Left',
+          description: 'Open the parent directory',
+        ),
+      ],
+    );
+  }
+
+  bool get _isMultipleSelection;
 
   bool handlePickerKey(KeyboardEvent event) {
     if (event.logicalKey == LogicalKey.arrowUp ||
@@ -439,6 +465,7 @@ class SingleFilePickerField extends StatefulFormField {
   const SingleFilePickerField({
     super.key,
     required super.label,
+    super.explanation,
     super.standaloneFocused,
     this.startDirectory = '.',
     this.initialValue,
@@ -493,6 +520,9 @@ class SingleFilePickerFieldState
 
   @override
   Object? readValue() => value;
+
+  @override
+  bool get _isMultipleSelection => false;
 
   @override
   void initState() {
@@ -700,6 +730,7 @@ class MultiFilePickerField extends StatefulFormField {
   const MultiFilePickerField({
     super.key,
     required super.label,
+    super.explanation,
     super.standaloneFocused,
     this.startDirectory = '.',
     this.initialValues = const [],
@@ -753,6 +784,9 @@ class MultiFilePickerFieldState
 
   @override
   Object? readValue() => value;
+
+  @override
+  bool get _isMultipleSelection => true;
 
   @override
   void initState() {

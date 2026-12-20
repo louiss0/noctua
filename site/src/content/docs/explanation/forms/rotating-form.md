@@ -65,7 +65,7 @@ When a switch commits, the outgoing field set unmounts and its editing state is 
 
 Each committed transition fires `onFormChanged` with a `RotatingFormChange` (never for the initial field set). There is no imperative rotation API; after mount, rotation stays user-controlled unless `rotationEnabled` is `false`, which keeps the names visible but prevents switching. Independently, the form's submission pipeline prevents committed rotation while validation or success processing is busy, because switching would destroy the answers being processed.
 
-In navigation mode (`navigationChord`, `vimNavigation`), structural movement rotates between field sets whenever rotation is enabled and the pipeline is not busy. Pressing `F1` opens generated help (`leadingHelpSections`, `trailingHelpSections`, `fieldHelpHints`) while the active body stays mounted.
+In navigation mode (`navigationChord`, `vimNavigation`), structural movement rotates between field sets whenever rotation is enabled and the pipeline is not busy. Pressing `F1` opens component-owned generated help while the active body stays mounted. Help shows the active mounted field set only and keeps the fixed warning that switching field sets discards the outgoing state; a field constructor's `explanation` adds application-specific prose after the built-in explanation.
 
 ## Submission: the active body is the unit
 

@@ -232,7 +232,7 @@ void main() {
 
           final state = tester.findState<ConfirmFieldState>();
           expect(
-            state.keyHelp.map((help) => help.key),
+            state.fieldHelp.keys.map((help) => help.key),
             contains('Distinct first letters'),
           );
 
@@ -258,7 +258,8 @@ void main() {
 
           final helpKeys = tester
               .findState<ConfirmFieldState>()
-              .keyHelp
+              .fieldHelp
+              .keys
               .map((help) => help.key)
               .toList();
           expect(helpKeys, isNot(contains('Distinct first letters')));

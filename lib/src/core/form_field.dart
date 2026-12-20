@@ -32,6 +32,7 @@ abstract class StatefulFormField extends StatefulComponent {
     super.key,
     required this.label,
     this.standaloneFocused = true,
+    this.explanation,
   });
 
   /// The unique label under which this field's value appears in emissions.
@@ -41,6 +42,37 @@ abstract class StatefulFormField extends StatefulComponent {
   ///
   /// Inside a form the controller decides focus and this is ignored.
   final bool standaloneFocused;
+
+  /// Concise application-specific meaning for this field instance.
+  ///
+  /// When generated help opens, the trimmed explanation is composed after
+  /// the component's built-in explanation as one prose block. Surrounding
+  /// whitespace is trimmed and a blank explanation is treated as absent.
+  /// The text never controls generated-help structure, styling, or layout.
+  final String? explanation;
+}
+
+/// Composes a field's generated-help content from its built-in explanation
+/// and the optional constructor-supplied [explanation].
+///
+/// Built-in component behavior and component-known restrictions come first;
+/// the trimmed application explanation follows when nonblank. Blank results
+/// are treated as absent so the help surface omits empty slots.
+FormFieldHelp composeFieldHelp({
+  required String explanation,
+  String? applicationExplanation,
+  List<FormKeyHelp> keys = const <FormKeyHelp>[],
+}) {
+  final builtIn = explanation.trim();
+  final application = applicationExplanation?.trim() ?? '';
+  final parts = [
+    if (builtIn.isNotEmpty) builtIn,
+    if (application.isNotEmpty) application,
+  ];
+  return FormFieldHelp(
+    explanation: parts.join(' '),
+    keys: List.unmodifiable(keys),
+  );
 }
 
 /// Validates that direct field children have unique submission labels.
@@ -95,11 +127,29 @@ abstract class FormFieldState<T extends StatefulFormField> extends State<T> {
   /// Masking is display-only and never changes the submitted answer.
   bool get sensitive => false;
 
-  /// Optional field-supplied explanatory text shown in generated help.
-  String? get description => null;
-
-  /// Control-specific key help shown in generated help.
-  List<FormKeyHelp> get keyHelp => const <FormKeyHelp>[];
+  /// Component-owned generated-help content for this field.
+  ///
+  /// Catalog components override this with built-in behavior, restrictions,
+  /// and keys, composing any constructor-supplied
+  /// [StatefulFormField.explanation] after the built-in explanation. Custom
+  /// fields that do not override it receive a safe fallback generated from
+  /// the registered label and [controlKind].
+  ///
+  /// The getter may read live editing state (for example to put
+  /// current-state keys first); generated help captures one snapshot when it
+  /// opens.
+  FormFieldHelp get fieldHelp {
+    final label = component.label;
+    final kind = controlKind;
+    final fallback = label == kind
+        ? 'A $kind form field. Its answer is read when the form is submitted.'
+        : 'A $kind form field labeled "$label". Its answer is read when '
+              'the form is submitted.';
+    return composeFieldHelp(
+      explanation: fallback,
+      applicationExplanation: component.explanation,
+    );
+  }
 
   /// Whether this field currently owns a temporary modal input surface.
   ///
@@ -215,8 +265,7 @@ abstract class FormFieldState<T extends StatefulFormField> extends State<T> {
         fieldSetIndex: fieldSetIndex,
         controlKind: () => controlKind,
         sensitive: () => sensitive,
-        description: () => description,
-        keyHelp: () => keyHelp,
+        fieldHelp: () => fieldHelp,
         valueFormatter: formatValue,
         capturesInput: () => capturesInput,
       );

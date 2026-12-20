@@ -434,6 +434,7 @@ abstract class SegmentedCivilField<T> extends StatefulFormField {
   const SegmentedCivilField({
     super.key,
     required super.label,
+    super.explanation,
     super.standaloneFocused,
     this.initialValue,
   });
@@ -521,15 +522,30 @@ class SegmentedCivilFieldState<T, C extends SegmentedCivilField<T>>
   }
 
   @override
-  List<FormKeyHelp> get keyHelp => const [
-    FormKeyHelp(
-      key: 'Left/Right',
-      description: 'Move between date or time segments',
-    ),
-    FormKeyHelp(key: 'Up/Down', description: 'Adjust the focused segment'),
-    FormKeyHelp(key: 'Digits', description: 'Type into the focused segment'),
-    FormKeyHelp(key: 'Backspace', description: 'Erase segment digits'),
-  ];
+  FormFieldHelp get fieldHelp {
+    final widths = component.segmentSpecs.map((spec) => spec.width).join('-');
+    final kind = controlKind;
+    return composeFieldHelp(
+      explanation:
+          'Edits a $kind value in fixed-width segments ($widths). Impossible '
+          'segment values and combinations are rejected instead of being '
+          'stored. The answer stays null until every segment is complete '
+          'and the value is calendar-valid.',
+      applicationExplanation: component.explanation,
+      keys: const [
+        FormKeyHelp(
+          key: 'Left/Right',
+          description: 'Move between date or time segments',
+        ),
+        FormKeyHelp(key: 'Up/Down', description: 'Adjust the focused segment'),
+        FormKeyHelp(
+          key: 'Digits',
+          description: 'Type into the focused segment',
+        ),
+        FormKeyHelp(key: 'Backspace', description: 'Erase segment digits'),
+      ],
+    );
+  }
 
   @override
   String? formatValue(Object? value) {
@@ -920,6 +936,7 @@ class DateField extends SegmentedCivilField<Date> {
   const DateField({
     super.key,
     required super.label,
+    super.explanation,
     super.standaloneFocused,
     super.initialValue,
   });
@@ -1050,6 +1067,7 @@ class TimeField extends SegmentedCivilField<Time> {
   const TimeField({
     super.key,
     required super.label,
+    super.explanation,
     super.standaloneFocused,
     super.initialValue,
     this.includeSeconds = false,

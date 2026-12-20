@@ -1,5 +1,9 @@
-## Unreleased
+## 2.0.0
 
+- **Breaking:** generated help is now component-owned and responsive. `FormFieldHelp` is the single canonical field-help contract (one explanation plus ordered `FormKeyHelp` rows), exposed through `FormFieldState.fieldHelp`; the separate `description` and `keyHelp` hooks are removed. `FormFieldView` and `FormController.registerField` expose `fieldHelp` instead.
+- **Breaking:** the host help customization model is removed. `leadingHelpSections`, `trailingHelpSections`, `fieldHelpHints`, and the public `FormHelpSection` type are gone from `SingleForm`, `PaginatedForm`, `RotatingForm`, and `FormInteractionShell`. Applications supply concise field-specific prose through the new `explanation` constructor parameter on every catalog field (and on custom fields that pass it through).
+- Generated help opens with the focused field's entry aligned near the top of the viewport (clamped at the end), or at the top when focus is on an action; resizing the form region reflows the text and re-reveals the focused entry; the Close action stays reachable while content scrolls. Content is captured as a stable snapshot when `F1` is pressed.
+- Every catalog field family explains its own behavior, restrictions, and keys: text, boolean and confirmation, choice, filter choice, numeric inputs and controls, date/time, file pickers, color input and palette, and transfer fields. State-dependent controls list current-state keys first. Custom fields receive a safe fallback entry and can override `fieldHelp`.
 - Keep file-picker-generated paths in the separator style of their starting directory so picker behavior and generated documentation are consistent across platforms.
 
 ## 1.0.0

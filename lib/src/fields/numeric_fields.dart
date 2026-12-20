@@ -62,6 +62,7 @@ class IntegerInput extends StructuralTextInputField<int> {
   const IntegerInput({
     super.key,
     required super.label,
+    super.explanation,
     super.standaloneFocused,
     super.initialValue,
     super.width,
@@ -140,6 +141,7 @@ class DecimalInput extends StructuralTextInputField<double> {
   const DecimalInput({
     super.key,
     required super.label,
+    super.explanation,
     super.standaloneFocused,
     super.initialValue,
     super.width,
@@ -248,6 +250,7 @@ class IntegerField extends StatefulFormField {
   const IntegerField({
     super.key,
     required super.label,
+    super.explanation,
     super.standaloneFocused,
     this.initialValue,
     this.minimum,
@@ -299,13 +302,27 @@ class IntegerFieldState extends FormFieldState<IntegerField> {
   String get controlKind => 'integer control';
 
   @override
-  List<FormKeyHelp> get keyHelp => const [
-    FormKeyHelp(key: 'Arrow keys', description: 'Step the value'),
-    FormKeyHelp(
-      key: 'PageUp/PageDown',
-      description: 'Step by a larger increment',
-    ),
-  ];
+  FormFieldHelp get fieldHelp => composeFieldHelp(
+    explanation: _builtInHelpExplanation(),
+    applicationExplanation: component.explanation,
+    keys: const [
+      FormKeyHelp(key: 'Arrow keys', description: 'Step the value'),
+      FormKeyHelp(
+        key: 'PageUp/PageDown',
+        description: 'Step by a larger increment',
+      ),
+    ],
+  );
+
+  String _builtInHelpExplanation() {
+    final range = _describeRange(_minimum, _maximum);
+    final track = component.trackWidth == null
+        ? ''
+        : ' Shown as a gauge ${component.trackWidth} cells wide.';
+    return 'Steps a whole-number answer by ${component.step} with Arrow '
+        'keys and by $_pageStep with PageUp/PageDown. The answer is always '
+        'an integer$range.$track';
+  }
 
   int? get _minimum =>
       component.minimum ?? (component.trackWidth == null ? null : 0);
@@ -467,6 +484,7 @@ class DecimalField extends StatefulFormField {
   const DecimalField({
     super.key,
     required super.label,
+    super.explanation,
     super.standaloneFocused,
     this.initialValue,
     this.minimum,
@@ -520,13 +538,27 @@ class DecimalFieldState extends FormFieldState<DecimalField> {
   String get controlKind => 'decimal control';
 
   @override
-  List<FormKeyHelp> get keyHelp => const [
-    FormKeyHelp(key: 'Arrow keys', description: 'Step the value'),
-    FormKeyHelp(
-      key: 'PageUp/PageDown',
-      description: 'Step by a larger increment',
-    ),
-  ];
+  FormFieldHelp get fieldHelp => composeFieldHelp(
+    explanation: _builtInHelpExplanation(),
+    applicationExplanation: component.explanation,
+    keys: const [
+      FormKeyHelp(key: 'Arrow keys', description: 'Step the value'),
+      FormKeyHelp(
+        key: 'PageUp/PageDown',
+        description: 'Step by a larger increment',
+      ),
+    ],
+  );
+
+  String _builtInHelpExplanation() {
+    final range = _describeRange(_minimum, _maximum);
+    final track = component.trackWidth == null
+        ? ''
+        : ' Shown as a gauge ${component.trackWidth} cells wide.';
+    return 'Steps a decimal answer by ${component.step} with Arrow keys and '
+        'by $_pageStep with PageUp/PageDown. The answer is always a number '
+        'on that step$range.$track';
+  }
 
   double? get _minimum =>
       component.minimum ?? (component.trackWidth == null ? null : 0);
@@ -794,4 +826,13 @@ String _track(double minimum, double maximum, double value, int cells) {
   final ratio = span == 0 ? 0.0 : (value - minimum) / span;
   final position = (ratio * (cells - 1)).round().clamp(0, cells - 1);
   return '[${List.generate(cells, (i) => i == position ? '#' : '-').join()}]';
+}
+
+String _describeRange(num? minimum, num? maximum) {
+  if (minimum != null && maximum != null) {
+    return '; the allowed range is $minimum to $maximum';
+  }
+  if (minimum != null) return '; the minimum is $minimum';
+  if (maximum != null) return '; the maximum is $maximum';
+  return '';
 }

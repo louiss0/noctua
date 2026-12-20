@@ -47,9 +47,17 @@ abstract class _StrictBooleanFieldState<C extends StatefulFormField>
   String get controlKind => component is SwitchField ? 'switch' : 'checkbox';
 
   @override
-  List<FormKeyHelp> get keyHelp => const [
-    FormKeyHelp(key: 'Enter/Space', description: 'toggle the answer'),
-  ];
+  FormFieldHelp get fieldHelp => composeFieldHelp(
+    explanation:
+        'A strict boolean answer that is always true or false. The answer '
+        'starts as ${_toggle.value ? 'true' : 'false'} and toggles between '
+        'true and false; false is a real answer, not a missing value, and '
+        'there is no unanswered or reset key.',
+    applicationExplanation: component.explanation,
+    keys: const [
+      FormKeyHelp(key: 'Enter/Space', description: 'toggle the answer'),
+    ],
+  );
 
   bool handleToggleKey(KeyboardEvent event) {
     if (event.logicalKey == LogicalKey.enter ||
@@ -153,6 +161,7 @@ class CheckboxField extends StatefulFormField {
     super.key,
     required super.label,
     this.initialValue = false,
+    super.explanation,
     super.standaloneFocused,
   });
 
@@ -208,6 +217,7 @@ class SwitchField extends StatefulFormField {
     super.key,
     required super.label,
     this.initialValue = false,
+    super.explanation,
     super.standaloneFocused,
   });
 
@@ -297,6 +307,7 @@ class ConfirmField extends StatefulFormField {
     this.initialValue,
     String? affirmativeWord,
     String? negativeWord,
+    super.explanation,
     super.standaloneFocused,
   }) : affirmativeWord = affirmativeWord ?? YesNo.yes.name,
        negativeWord = negativeWord ?? YesNo.no.name {
@@ -371,19 +382,28 @@ class ConfirmFieldState extends FormFieldState<ConfirmField> {
       _firstRuneText(component.negativeWord).toLowerCase();
 
   @override
-  List<FormKeyHelp> get keyHelp => [
-    const FormKeyHelp(key: 'Left/Right', description: 'move the highlight'),
-    const FormKeyHelp(
-      key: 'Enter/Space',
-      description: 'choose the highlighted word',
-    ),
-    if (_firstLettersDistinct)
+  FormFieldHelp get fieldHelp => composeFieldHelp(
+    explanation:
+        'A confirmation answer whose affirmative answer is the exact word '
+        '"${component.affirmativeWord}" and whose negative answer is the '
+        'exact word "${component.negativeWord}". Until one is chosen the '
+        'answer is unanswered (null), which is distinct from either explicit '
+        'answer; Ctrl+U returns it to unanswered.',
+    applicationExplanation: component.explanation,
+    keys: [
+      const FormKeyHelp(key: 'Left/Right', description: 'move the highlight'),
       const FormKeyHelp(
-        key: 'Distinct first letters',
-        description: 'answer with a word directly',
+        key: 'Enter/Space',
+        description: 'choose the highlighted word',
       ),
-    const FormKeyHelp(key: 'Ctrl+U', description: 'clear the answer'),
-  ];
+      if (_firstLettersDistinct)
+        const FormKeyHelp(
+          key: 'Distinct first letters',
+          description: 'answer with a word directly',
+        ),
+      const FormKeyHelp(key: 'Ctrl+U', description: 'clear the answer'),
+    ],
+  );
 
   bool _handleKey(KeyboardEvent event) {
     if (event.logicalKey == LogicalKey.arrowLeft ||

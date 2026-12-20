@@ -63,7 +63,7 @@ The form opens on its first field set. Only fields in that active set—plus the
 
 Until the final step, the primary action is Next (`nextLabel`, default `'Next >'`), which advances the active index by one without validating, clearing, or copying answers. Back (`backLabel`, default `'< Back'`) is unavailable on the first step and moves one step backward on later steps. Because earlier field sets stayed mounted, returning brings back the exact answers and editing state the user left behind.
 
-In navigation mode (`navigationChord`, `vimNavigation`), structural movement steps between field sets. `F1` opens generated help (`leadingHelpSections`, `trailingHelpSections`, `fieldHelpHints`) while the form stays mounted. When application code, a live `FormReview` with `fieldSetEditing`, or validation feedback targets a field on another step, the controller switches to that field set and focuses the field.
+In navigation mode (`navigationChord`, `vimNavigation`), structural movement steps between field sets. `F1` opens component-owned generated help while the form stays mounted; field entries are grouped by field set in configured order, and a field constructor's `explanation` adds application-specific prose after the built-in explanation. When application code, a live `FormReview` with `fieldSetEditing`, or validation feedback targets a field on another step, the controller switches to that field set and focuses the field.
 
 ## Submission: one aggregate snapshot
 

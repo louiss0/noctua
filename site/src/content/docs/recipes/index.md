@@ -18,7 +18,7 @@ Goal-oriented how-to guides for building terminal form applications with Noctua.
 
 ## Help, navigation, layout, and external state
 
-- [How to build a keyboard-first cluster provisioning form with generated help](/recipes/how-to-build-a-keyboard-first-cluster-provisioning-form-with-generated-help/) — customize `navigationChord`, Vim navigation aliases, host help sections, and per-field help hints.
+- [How to build a keyboard-first cluster provisioning form with generated help](/recipes/how-to-build-a-keyboard-first-cluster-provisioning-form-with-generated-help/) — customize `navigationChord`, Vim navigation aliases, and constructor-level field `explanation` values for generated help.
 - [How to build a long-form audit intake with automatic overflow scrolling](/recipes/how-to-build-a-long-form-audit-intake-with-automatic-overflow-scrolling/) — arrange a tall `SingleForm` with `FormLayout` and `FormNote` so the scrollable body region follows focus while Submit stays pinned.
 - [How to build an expense claim form with live preview and a post-submit receipt](/recipes/how-to-build-an-expense-claim-form-with-live-preview-and-a-post-submit-receipt/) — read live answers outside the form with `FormController` and render a post-submit receipt with `FormReview.fixed`.
 

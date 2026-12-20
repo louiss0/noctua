@@ -14,6 +14,7 @@ Field components own their own editing and answer state. Forms arrange those fie
 - [`RotatingForm`](https://noctua-docs.onrender.com/explanation/forms/rotating-form/) for switching among independent named single-form-like bodies through a keyboard- and mouse-navigable name strip; every switch resets the outgoing field set's state.
 - Automatic overflow scrolling for tall form bodies, with a persistent scrollbar, focus-following scroll, mouse-wheel input, and navigation-mode scrolling keys.
 - Deterministic label-keyed submission maps that include every registered field.
+- Component-owned `F1` generated help: every catalog field explains its own behavior, restrictions, and keys through a fixed help contract, and forms arrange, wrap, scroll, and anchor that content.
 - Presentation helpers such as sections, frames, notes, labels, and help text.
 
 ## Installation
@@ -128,6 +129,27 @@ PaginatedForm(
 Register a live review with the form's `review` property rather than placing it in children. Fixed snapshot reviews belong outside the form; the property accepts only live reviews. `PaginatedForm` appends it as the generated final `Review` step; `SingleForm` and `RotatingForm` place it after the active body. A live `FormReview(showsSubmissionStatus: true)` hosts the submission feedback after its answers and before a review-hosted Submit action; at most one live review per form may opt in. When the review supplies `submitLabel`, the form suppresses its duplicate shell Submit action. Otherwise feedback appears next to the shell's Submit action. See [live reviews and fixed receipts](https://noctua-docs.onrender.com/explanation/forms/live-reviews-and-fixed-receipts/).
 
 Labels must be unique within a form. Later edits do not mutate an already captured submission.
+
+### Generated help
+
+Press `F1` in any form to open the modal generated-help surface while the form stays mounted. Field entries come first — each with a stable heading, an Explanation slot, and a Keys slot — followed by fixed form-shell reference material (navigation mode, traversal, submission, pagination, rotating destructive switching, and help dismissal). Help opens with the focused field's entry near the top of the viewport, wraps to the terminal width, scrolls vertically, and keeps Close reachable.
+
+Field components own their help content. Applications contribute only a concise, field-specific `explanation` through the field constructor; it is trimmed, composed after the built-in explanation, and never controls help structure, styling, or layout:
+
+```dart
+SingleForm(
+  onSuccess: (values) => 'Saved ${values['name']}',
+  children: const [
+    TextInput(
+      label: 'name',
+      explanation: 'Lowercase letters, digits, and hyphens only.',
+    ),
+    IntegerField(label: 'retries', minimum: 0, maximum: 5),
+  ],
+)
+```
+
+Custom fields that do not override `fieldHelp` receive a fallback entry generated from their registered label and control kind; custom fields may override `fieldHelp` to describe an unusual editing model through the same fixed slots. Forms no longer accept host help sections or label-keyed hints, and standalone fields do not host their own `F1` surface. Inline `FieldHelpText` remains available for persistent visible guidance in the form body. See [`docs/adr/0010-component-owned-generated-help.md`](docs/adr/0010-component-owned-generated-help.md).
 
 ### Color theming
 

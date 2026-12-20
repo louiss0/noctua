@@ -241,19 +241,24 @@ class RotatingFormChange {
 /// ### Generated help
 ///
 /// ```dart
+/// Press F1 to open generated help while the form stays mounted. Help shows
+/// the active mounted field set only and keeps the fixed warning that
+/// switching field sets discards the outgoing state; pass a concise
+/// `explanation` to a field constructor for application-specific meaning:
+///
+/// ```dart
 /// RotatingForm(
-///   leadingHelpSections: const [
-///     FormHelpSection(title: 'Workflows', lines: ['Choose one workflow.']),
-///   ],
-///   trailingHelpSections: const [
-///     FormHelpSection(title: 'Support', lines: ['See the runbook.']),
-///   ],
-///   fieldHelpHints: const {
-///     'email': ['Use the incident contact address'],
-///   },
 ///   onSuccess: (submission) => null,
 ///   fieldSets: const [
-///     FieldSet(name: 'Signup', children: [TextInput(label: 'email')]),
+///     FieldSet(
+///       name: 'Signup',
+///       children: [
+///         TextInput(
+///           label: 'email',
+///           explanation: 'Use the incident contact address.',
+///         ),
+///       ],
+///     ),
 ///   ],
 /// );
 /// ```
@@ -305,9 +310,6 @@ class RotatingForm extends StatefulComponent {
     this.layout = const FormLayout(),
     this.navigationChord = const FormKeyChord.ctrl(LogicalKey.keyX),
     this.vimNavigation = false,
-    this.leadingHelpSections = const [],
-    this.trailingHelpSections = const [],
-    this.fieldHelpHints = const {},
     this.review,
   }) : fieldSets = fieldSets ?? entries ?? const [],
        assert(
@@ -396,15 +398,6 @@ class RotatingForm extends StatefulComponent {
 
   /// Whether Vim aliases are active in navigation mode.
   final bool vimNavigation;
-
-  /// Host-provided help sections inserted before generated help.
-  final List<FormHelpSection> leadingHelpSections;
-
-  /// Host-provided help sections appended after generated help.
-  final List<FormHelpSection> trailingHelpSections;
-
-  /// Additional host-provided hint lines keyed by field label.
-  final Map<String, List<String>> fieldHelpHints;
 
   /// The form-registered live review placed after the active field set's
   /// user-supplied body. Reviews are never valid field-set children.
@@ -674,9 +667,6 @@ class _RotatingFormState extends State<RotatingForm> {
               controller: _controller,
               navigationChord: component.navigationChord,
               vimNavigation: component.vimNavigation,
-              leadingHelpSections: component.leadingHelpSections,
-              trailingHelpSections: component.trailingHelpSections,
-              fieldHelpHints: component.fieldHelpHints,
               child: Focusable(
                 focused: true,
                 onKeyEvent: _handleRootKey,

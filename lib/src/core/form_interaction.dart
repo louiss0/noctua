@@ -1,4 +1,10 @@
+import 'dart:math' as math;
+
 import 'package:nocterm/nocterm.dart';
+// TerminalCanvas and RenderObjectElement are render-object infrastructure
+// used by the generated-help viewport rather than public API.
+// ignore: implementation_imports
+import 'package:nocterm/src/framework/terminal_canvas.dart';
 
 import '../ascii/ascii_chrome.dart';
 import 'form_controller.dart';
@@ -84,24 +90,6 @@ final class FormKeyChord {
     }
     return name;
   }
-}
-
-/// One host-supplied section in generated form help.
-///
-/// ```dart
-/// const FormHelpSection(
-///   title: 'Project shortcuts',
-///   lines: ['Ctrl+N — new project'],
-/// )
-/// ```
-final class FormHelpSection {
-  const FormHelpSection({required this.title, this.lines = const []});
-
-  /// Visible section title.
-  final String title;
-
-  /// Plain-text rows in presentation order.
-  final List<String> lines;
 }
 
 /// The structural kind of a form using the shared interaction layer.
@@ -292,18 +280,13 @@ const FormKeyChord _helpChord = FormKeyChord(LogicalKey.f1);
 ///   controller: FormController(),
 ///   navigationChord: const FormKeyChord(LogicalKey.keyN, ctrl: true),
 ///   vimNavigation: true,
-///   leadingHelpSections: const [
-///     FormHelpSection(title: 'Workflow', lines: ['Complete every field.']),
-///   ],
-///   trailingHelpSections: const [
-///     FormHelpSection(title: 'Support', lines: ['See the runbook.']),
-///   ],
-///   fieldHelpHints: const {
-///     'host': ['Use a fully qualified domain name'],
-///   },
 ///   child: const Text('custom form body'),
 /// )
 /// ```
+///
+/// Generated help content is owned by the fields and the fixed form-shell
+/// reference; applications contribute field-specific prose only through
+/// each field's `explanation` constructor parameter.
 class FormInteractionShell extends StatefulComponent {
   const FormInteractionShell({
     super.key,
@@ -311,9 +294,6 @@ class FormInteractionShell extends StatefulComponent {
     required this.controller,
     this.navigationChord = const FormKeyChord.ctrl(LogicalKey.keyX),
     this.vimNavigation = false,
-    this.leadingHelpSections = const [],
-    this.trailingHelpSections = const [],
-    this.fieldHelpHints = const {},
   });
 
   /// The form content. It remains mounted beneath help.
@@ -328,15 +308,6 @@ class FormInteractionShell extends StatefulComponent {
 
   /// Whether the optional Vim navigation keymap is enabled.
   final bool vimNavigation;
-
-  /// Host sections inserted before generated content.
-  final List<FormHelpSection> leadingHelpSections;
-
-  /// Host sections appended after generated content.
-  final List<FormHelpSection> trailingHelpSections;
-
-  /// Additional host-supplied hint lines keyed by field label.
-  final Map<String, List<String>> fieldHelpHints;
 
   @override
   State<FormInteractionShell> createState() => _FormInteractionShellState();
@@ -353,6 +324,7 @@ class _FormInteractionShellState extends State<FormInteractionShell> {
   );
   var _navigationMode = false;
   var _helpOpen = false;
+  _HelpSnapshot? _helpSnapshot;
 
   @override
   void dispose() {
@@ -369,6 +341,7 @@ class _FormInteractionShellState extends State<FormInteractionShell> {
       return;
     }
     setState(() {
+      _helpSnapshot = _captureHelpSnapshot();
       _helpOpen = true;
     });
     _helpScrollController.jumpTo(0);
@@ -380,7 +353,70 @@ class _FormInteractionShellState extends State<FormInteractionShell> {
     }
     setState(() {
       _helpOpen = false;
+      _helpSnapshot = null;
     });
+  }
+
+  /// Captures the focused field label and the generated-help content once,
+  /// when help opens. Resizing may reflow this snapshot but never re-reads
+  /// live control state while the surface remains open.
+  _HelpSnapshot _captureHelpSnapshot() {
+    final structureScope = FormStructureScope.maybeOf(context);
+    final structure =
+        structureScope?.describe() ??
+        const FormStructureDescription(kind: FormStructureKind.single);
+    final views = component.controller.fieldViews;
+    final focusedLabel = component.controller.focusedFieldLabel;
+    final groups = <_HelpFieldGroup>[];
+    if (structure.kind == FormStructureKind.paginated) {
+      for (var set = 0; set < structure.fieldSetNames.length; set++) {
+        groups.add(
+          _HelpFieldGroup(
+            title: structure.fieldSetNames[set],
+            showHeading: true,
+            entries: [
+              for (final view in views)
+                if (view.fieldSetIndex == set)
+                  _HelpFieldEntry(
+                    label: view.label,
+                    controlKind: view.controlKind,
+                    help: view.fieldHelp,
+                  ),
+            ],
+          ),
+        );
+      }
+    } else {
+      groups.add(
+        _HelpFieldGroup(
+          title: structure.kind == FormStructureKind.rotating
+              ? structure.activeFieldSetName
+              : null,
+          showHeading: structure.kind == FormStructureKind.rotating,
+          entries: [
+            for (final view in views)
+              _HelpFieldEntry(
+                label: view.label,
+                controlKind: view.controlKind,
+                help: view.fieldHelp,
+              ),
+          ],
+        ),
+      );
+    }
+    return _HelpSnapshot(
+      structure: structure,
+      navigationChord: component.navigationChord,
+      vimNavigation: component.vimNavigation,
+      groups: groups,
+      focusedLabel: focusedLabel,
+      dash: AsciiChrome.generatedText(
+        context,
+        compatibility: ' — ',
+        ascii: ' - ',
+      ),
+      focusMarker: AsciiChrome.focusMarker(context),
+    );
   }
 
   void _enterNavigationMode() {
@@ -547,158 +583,17 @@ class _FormInteractionShellState extends State<FormInteractionShell> {
     return false;
   }
 
-  Component _sectionText(
-    TuiThemeData theme,
-    String title,
-    Iterable<String> lines,
-  ) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          title,
-          style: TextStyle(color: theme.secondary, fontWeight: FontWeight.bold),
-        ),
-        for (final line in lines)
-          Text(
-            line,
-            style: TextStyle(color: theme.onBackground),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-          ),
-        const SizedBox(height: 1),
-      ],
-    );
-  }
-
-  Iterable<Component> _generatedHelpSections(TuiThemeData theme) sync* {
-    final structureScope = FormStructureScope.maybeOf(context);
-    final structure =
-        structureScope?.describe() ??
-        const FormStructureDescription(kind: FormStructureKind.single);
-    final navigationChord = component.navigationChord;
-
-    yield _sectionText(theme, 'Modes and traversal', [
-      'Editing mode is the default; focused controls keep their normal keys.',
-      if (navigationChord != null)
-        '${navigationChord.label} enters navigation mode; Escape exits it.',
-      if (component.vimNavigation)
-        'Vim navigation: h/l move structurally, j/k move focus, i edits.',
-      'Tab and Shift+Tab move focus forward and backward.',
-      'Enter or Space activates a focused action.',
-      '${_helpChord.label} opens or closes help.',
-      'Escape or the Close action dismisses help.',
-    ]);
-
-    switch (structure.kind) {
-      case FormStructureKind.single:
-        yield _sectionText(theme, 'Form structure', [
-          'This is a single form. Left and Right have no structural target.',
-          'Submit emits the current answers once as a label-keyed map.',
-        ]);
-      case FormStructureKind.paginated:
-        yield _sectionText(theme, 'Field sets and navigation', [
-          'Left/Right move to the previous/next field set without wrapping.',
-          'Back and Next move one set at a time; moves preserve answers.',
-          'Submit is available on the final set and includes every set.',
-        ]);
-      case FormStructureKind.rotating:
-        yield _sectionText(theme, 'Field sets and navigation', [
-          'Name actions switch directly; field sets are independent forms.',
-          'Navigation mode Left/Right rotate field sets with wrapping.',
-          'Switching field sets discards the outgoing field set state.',
-          'Submit emits only the active field set as a RotatingFormSubmission.',
-          for (var i = 0; i < structure.fieldSetNames.length; i++)
-            '${i == structure.activeFieldSetIndex ? AsciiChrome.focusMarker(context) : ' '} ${structure.fieldSetNames[i]}',
-        ]);
-    }
-
-    final views = component.controller.fieldViews;
-    if (structure.kind == FormStructureKind.paginated) {
-      for (var set = 0; set < structure.fieldSetNames.length; set++) {
-        final setViews = views.where((view) => view.fieldSetIndex == set);
-        yield _sectionText(
-          theme,
-          'Field set ${set + 1}: ${structure.fieldSetNames[set]}',
-          _fieldLines(setViews),
-        );
-      }
-    } else {
-      final title = structure.kind == FormStructureKind.rotating
-          ? 'Fields in active field set: ${structure.activeFieldSetName ?? 'unknown'}'
-          : 'Fields';
-      yield _sectionText(theme, title, _fieldLines(views));
-    }
-  }
-
-  Iterable<String> _fieldLines(Iterable<FormFieldView> views) sync* {
-    if (views.isEmpty) {
-      yield '  (no mounted fields)';
-      return;
-    }
-    final separator = AsciiChrome.generatedText(
-      context,
-      compatibility: ' — ',
-      ascii: ' - ',
-    );
-    for (final view in views) {
-      final description = view.description;
-      yield '  ${view.label}$separator${view.controlKind}${description == null ? '' : '$separator$description'}';
-      for (final help in view.keyHelp) {
-        yield '    ${help.key}: ${help.description}';
-      }
-      for (final hint
-          in component.fieldHelpHints[view.label] ?? const <String>[]) {
-        yield '    hint: $hint';
-      }
-    }
-  }
-
   Component _helpSurface(BuildContext context) {
+    final snapshot = _helpSnapshot;
+    if (snapshot == null) {
+      return const SizedBox.shrink();
+    }
     final theme = TuiTheme.of(context);
-    return Container(
-      color: theme.background,
-      padding: const EdgeInsets.all(1),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Form help',
-            style: TextStyle(color: theme.primary, fontWeight: FontWeight.bold),
-          ),
-          Text(
-            'Scroll with Up/Down, PageUp/PageDown, Home/End.',
-            style: TextStyle(color: theme.outline),
-          ),
-          const SizedBox(height: 1),
-          Expanded(
-            child: SingleChildScrollView(
-              controller: _helpScrollController,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  for (final section in component.leadingHelpSections)
-                    _sectionText(theme, section.title, section.lines),
-                  ..._generatedHelpSections(theme),
-                  for (final section in component.trailingHelpSections)
-                    _sectionText(theme, section.title, section.lines),
-                ],
-              ),
-            ),
-          ),
-          GestureDetector(
-            onTap: _closeHelp,
-            child: Text(
-              AsciiChrome.actionLabel(context, 'Close'),
-              style: TextStyle(
-                color: theme.onPrimary,
-                backgroundColor: theme.primary,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ),
-        ],
-      ),
+    return _HelpSurface(
+      snapshot: snapshot,
+      controller: _helpScrollController,
+      theme: theme,
+      onClose: _closeHelp,
     );
   }
 
@@ -756,6 +651,602 @@ class _FormInteractionShellState extends State<FormInteractionShell> {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// One captured field entry in generated help.
+final class _HelpFieldEntry {
+  const _HelpFieldEntry({
+    required this.label,
+    required this.controlKind,
+    required this.help,
+  });
+
+  final String label;
+  final String controlKind;
+  final FormFieldHelp help;
+}
+
+/// One captured group of field entries. Single forms use one untitled group;
+/// paginated forms use one titled group per field set; rotating forms use
+/// one titled group for the active mounted field set only.
+final class _HelpFieldGroup {
+  const _HelpFieldGroup({
+    required this.title,
+    required this.entries,
+    this.showHeading = false,
+  });
+
+  final String? title;
+  final List<_HelpFieldEntry> entries;
+  final bool showHeading;
+}
+
+/// The stable generated-help content captured when F1 opens the surface.
+final class _HelpSnapshot {
+  const _HelpSnapshot({
+    required this.structure,
+    required this.navigationChord,
+    required this.vimNavigation,
+    required this.groups,
+    required this.focusedLabel,
+    required this.dash,
+    required this.focusMarker,
+  });
+
+  final FormStructureDescription structure;
+  final FormKeyChord? navigationChord;
+  final bool vimNavigation;
+  final List<_HelpFieldGroup> groups;
+  final String? focusedLabel;
+  final String dash;
+  final String focusMarker;
+}
+
+const _helpHeading = 'Form help';
+
+/// The fixed, single-column generated-help surface.
+///
+/// The surface owns a fixed header, a vertically scrolling body of
+/// addressable entries, and a pinned Close action. Text wraps to the
+/// allocated width; after every layout the captured focused field entry is
+/// re-aligned near the top of the viewport, clamped naturally at the end.
+class _HelpSurface extends StatelessComponent {
+  _HelpSurface({
+    required this.snapshot,
+    required this.controller,
+    required this.theme,
+    required this.onClose,
+  });
+
+  final _HelpSnapshot snapshot;
+  final ScrollController controller;
+  final TuiThemeData theme;
+  final VoidCallback onClose;
+
+  final _entryKeys = <String, GlobalKey>{};
+
+  GlobalKey _keyFor(String label) =>
+      _entryKeys.putIfAbsent(label, () => GlobalKey(debugLabel: label));
+
+  @override
+  Component build(BuildContext context) {
+    return Container(
+      color: theme.background,
+      padding: const EdgeInsets.symmetric(horizontal: 1),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            _helpHeading,
+            style: TextStyle(color: theme.primary, fontWeight: FontWeight.bold),
+            maxLines: 1,
+            overflow: TextOverflow.clip,
+          ),
+          Text(
+            'Scroll: Up/Down, PageUp/PageDown, Home/End${snapshot.dash}'
+            'Esc, Enter, Space, or Close dismisses help.',
+            style: TextStyle(color: theme.outline),
+          ),
+          const SizedBox(height: 1),
+          Expanded(
+            child: _HelpViewport(
+              controller: controller,
+              theme: theme,
+              entries: _entries(),
+              entryKeys: _entryKeys,
+              targetLabel: _targetLabel(),
+            ),
+          ),
+          GestureDetector(
+            onTap: onClose,
+            child: Text(
+              AsciiChrome.actionLabel(context, 'Close'),
+              style: TextStyle(
+                color: theme.onPrimary,
+                backgroundColor: theme.primary,
+                fontWeight: FontWeight.bold,
+              ),
+              maxLines: 1,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// The label of the entry that must be revealed near the top of the
+  /// viewport, or null to start at the top.
+  String? _targetLabel() {
+    final focused = snapshot.focusedLabel;
+    if (focused == null) {
+      return null;
+    }
+    for (final group in snapshot.groups) {
+      for (final entry in group.entries) {
+        if (entry.label == focused) {
+          return entry.label;
+        }
+      }
+    }
+    return null;
+  }
+
+  List<Component> _entries() {
+    final dash = snapshot.dash;
+    final focusedLabel = snapshot.focusedLabel;
+    final components = <Component>[];
+    for (final group in snapshot.groups) {
+      if (group.showHeading && group.title != null) {
+        components.add(
+          Text(
+            'Field set: ${group.title}',
+            style: TextStyle(
+              color: theme.secondary,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        );
+        components.add(const SizedBox(height: 1));
+      }
+      if (group.entries.isEmpty) {
+        components.add(
+          Text(
+            'No fields are mounted here.',
+            style: TextStyle(color: theme.outline),
+          ),
+        );
+        components.add(const SizedBox(height: 1));
+      }
+      for (final entry in group.entries) {
+        components.add(
+          _HelpEntry(
+            key: _keyFor(entry.label),
+            marker: entry.label == focusedLabel ? snapshot.focusMarker : ' ',
+            entry: entry,
+            dash: dash,
+            theme: theme,
+          ),
+        );
+        components.add(const SizedBox(height: 1));
+      }
+    }
+    components.add(
+      _ShellReference(snapshot: snapshot, dash: dash, theme: theme),
+    );
+    return components;
+  }
+}
+
+/// One field entry: a stable heading followed by the Explanation and Keys
+/// slots. Empty slots are omitted rather than rendered as blank headings.
+class _HelpEntry extends StatelessComponent {
+  const _HelpEntry({
+    super.key,
+    required this.marker,
+    required this.entry,
+    required this.dash,
+    required this.theme,
+  });
+
+  final String marker;
+  final _HelpFieldEntry entry;
+  final String dash;
+  final TuiThemeData theme;
+
+  @override
+  Component build(BuildContext context) {
+    final explanation = entry.help.explanation.trim();
+    final keys = entry.help.keys;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          '$marker ${entry.label}$dash${entry.controlKind}',
+          style: TextStyle(
+            color: theme.onBackground,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        if (explanation.isNotEmpty) ...[
+          const SizedBox(height: 1),
+          Text(
+            'Explanation',
+            style: TextStyle(
+              color: theme.secondary,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          Text(explanation, style: TextStyle(color: theme.onBackground)),
+        ],
+        if (keys.isNotEmpty) ...[
+          const SizedBox(height: 1),
+          Text(
+            'Keys',
+            style: TextStyle(
+              color: theme.secondary,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          for (final key in keys)
+            Text(
+              '${key.key}$dash${key.description}',
+              style: TextStyle(color: theme.onBackground),
+            ),
+        ],
+      ],
+    );
+  }
+}
+
+/// The fixed form-shell reference shown after every field entry.
+class _ShellReference extends StatelessComponent {
+  const _ShellReference({
+    required this.snapshot,
+    required this.dash,
+    required this.theme,
+  });
+
+  final _HelpSnapshot snapshot;
+  final String dash;
+  final TuiThemeData theme;
+
+  @override
+  Component build(BuildContext context) {
+    final structure = snapshot.structure;
+    final navigationChord = snapshot.navigationChord;
+    final modeLines = <String>[
+      'Editing mode is the default; focused controls keep their normal keys.',
+      if (navigationChord != null)
+        '${navigationChord.label} enters navigation mode; Escape exits it.',
+      if (snapshot.vimNavigation)
+        'Vim navigation: h/l move structurally, j/k move focus, i edits.',
+      'Tab and Shift+Tab move focus forward and backward.',
+      'Enter or Space activates a focused action.',
+      'F1 opens or closes help.',
+      'Escape or the Close action dismisses help.',
+    ];
+    final structureLines = switch (structure.kind) {
+      FormStructureKind.single => <String>[
+        'This is a single form. Left and Right have no structural target.',
+        'Submit emits the current answers once as a label-keyed map.',
+      ],
+      FormStructureKind.paginated => <String>[
+        'Left/Right move to the previous/next field set without wrapping.',
+        'Back and Next move one set at a time; moves preserve answers.',
+        'Submit is available on the final set and includes every set.',
+      ],
+      FormStructureKind.rotating => <String>[
+        'Name actions switch directly; field sets are independent forms.',
+        'Navigation mode Left/Right rotate field sets with wrapping.',
+        'Switching field sets discards the outgoing field set state.',
+        'Submit emits only the active field set as a RotatingFormSubmission.',
+      ],
+    };
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _referenceSection('Modes and traversal', modeLines),
+        _referenceSection('Form structure', structureLines),
+      ],
+    );
+  }
+
+  Component _referenceSection(String title, List<String> lines) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          style: TextStyle(color: theme.secondary, fontWeight: FontWeight.bold),
+        ),
+        for (final line in lines)
+          Text(line, style: TextStyle(color: theme.onBackground)),
+        const SizedBox(height: 1),
+      ],
+    );
+  }
+}
+
+/// Scrollable, wrapping help body that anchors the captured focused field
+/// entry near the top of its viewport whenever layout changes.
+class _HelpViewport extends StatelessComponent {
+  const _HelpViewport({
+    required this.controller,
+    required this.theme,
+    required this.entries,
+    required this.entryKeys,
+    required this.targetLabel,
+  });
+
+  final ScrollController controller;
+  final TuiThemeData theme;
+  final List<Component> entries;
+  final Map<String, GlobalKey> entryKeys;
+  final String? targetLabel;
+
+  @override
+  Component build(BuildContext context) {
+    return MouseRegion(
+      onHover: (event) {
+        if (event.button == MouseButton.wheelUp) {
+          controller.scrollUp(3);
+        } else if (event.button == MouseButton.wheelDown) {
+          controller.scrollDown(3);
+        }
+      },
+      child: _HelpViewportRenderComponent(
+        controller: controller,
+        targetLabel: targetLabel,
+        entryKeys: entryKeys,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: entries,
+        ),
+      ),
+    );
+  }
+}
+
+class _HelpViewportRenderComponent extends SingleChildRenderObjectComponent {
+  const _HelpViewportRenderComponent({
+    required this.controller,
+    required this.targetLabel,
+    required this.entryKeys,
+    required super.child,
+  });
+
+  final ScrollController controller;
+  final String? targetLabel;
+  final Map<String, GlobalKey> entryKeys;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) {
+    return RenderHelpViewport(
+      controller: controller,
+      targetLabel: targetLabel,
+      entryKeys: entryKeys,
+    );
+  }
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    RenderHelpViewport renderObject,
+  ) {
+    renderObject
+      ..controller = controller
+      ..targetLabel = targetLabel
+      ..entryKeys = entryKeys;
+  }
+}
+
+/// Render object implementing the single-column scrolling help viewport.
+///
+/// It measures the wrapped content at the allocated width, clips it to the
+/// available height, paints it at the controller's scroll offset, and
+/// anchors the target entry's heading to the top of the viewport (clamped
+/// to the scrollable extent) after every layout.
+class RenderHelpViewport extends RenderObject
+    with RenderObjectWithChildMixin<RenderObject> {
+  RenderHelpViewport({
+    required ScrollController controller,
+    required this.targetLabel,
+    required this.entryKeys,
+  }) {
+    _controller = controller..addListener(_handleScrollUpdate);
+  }
+
+  late ScrollController _controller;
+  ScrollController get controller => _controller;
+  set controller(ScrollController value) {
+    if (identical(_controller, value)) {
+      return;
+    }
+    _controller.removeListener(_handleScrollUpdate);
+    _controller = value..addListener(_handleScrollUpdate);
+    markNeedsLayout();
+  }
+
+  /// Label of the entry to anchor near the top of the viewport, or null.
+  String? targetLabel;
+
+  /// Keys of the entries in the current build, by label.
+  Map<String, GlobalKey> entryKeys;
+
+  var _contentHeight = 0.0;
+  var _viewportHeight = 0.0;
+  String? _appliedTargetLabel;
+  var _hasAppliedTarget = false;
+  Size? _lastLayoutSize;
+  double? _lastContentHeight;
+
+  void _handleScrollUpdate() {
+    markNeedsPaint();
+  }
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _controller.addListener(_handleScrollUpdate);
+  }
+
+  @override
+  void detach() {
+    _controller.removeListener(_handleScrollUpdate);
+    super.detach();
+  }
+
+  @override
+  void dispose() {
+    _controller.removeListener(_handleScrollUpdate);
+    super.dispose();
+  }
+
+  @override
+  void setupParentData(RenderObject child) {
+    if (child.parentData is! BoxParentData) {
+      child.parentData = BoxParentData();
+    }
+  }
+
+  @override
+  void performLayout() {
+    final child = this.child;
+    final maxWidth = constraints.maxWidth;
+    final maxHeight = constraints.maxHeight;
+    if (child == null) {
+      size = constraints.constrain(Size.zero);
+      _viewportHeight = size.height;
+      _contentHeight = 0;
+      _updateMetrics();
+      return;
+    }
+
+    child.layout(
+      BoxConstraints(
+        minWidth: 0,
+        maxWidth: maxWidth,
+        minHeight: 0,
+        maxHeight: double.infinity,
+      ),
+      parentUsesSize: true,
+    );
+    _contentHeight = child.size.height;
+    _viewportHeight = maxHeight.isFinite ? maxHeight : _contentHeight;
+    size = constraints.constrain(Size(maxWidth, _viewportHeight));
+    _viewportHeight = size.height;
+    _updateMetrics();
+
+    // Reflow may change wrapped heights; re-anchor whenever the allocated
+    // region, the wrapped content, or the target changes.
+    final layoutSize = Size(_viewportHeight, size.width);
+    final geometryChanged =
+        layoutSize != _lastLayoutSize || _contentHeight != _lastContentHeight;
+    final reflowed = _lastLayoutSize != null && geometryChanged;
+    _lastLayoutSize = layoutSize;
+    _lastContentHeight = _contentHeight;
+    if (!_hasAppliedTarget || targetLabel != _appliedTargetLabel) {
+      _hasAppliedTarget = true;
+      _appliedTargetLabel = targetLabel;
+      _anchorTarget();
+    } else if (reflowed) {
+      // Recompute the anchor against the new wrapping and viewport, clamped
+      // to the current scrollable extent.
+      _anchorTarget();
+    }
+  }
+
+  void _updateMetrics() {
+    _controller.updateMetrics(
+      minScrollExtent: 0,
+      maxScrollExtent: math.max(0.0, _contentHeight - _viewportHeight),
+      viewportDimension: _viewportHeight,
+    );
+  }
+
+  void _anchorTarget() {
+    final label = targetLabel;
+    if (label == null) {
+      _controller.jumpTo(0);
+      return;
+    }
+    final offset = _measureEntryOffset(label);
+    _controller.jumpTo(offset ?? 0);
+  }
+
+  /// The vertical offset of the entry with [label] in the unscrolled
+  /// content coordinate space, or null when it is not mounted.
+  double? _measureEntryOffset(String label) {
+    final context = entryKeys[label]?.currentContext;
+    if (context is! Element) {
+      return null;
+    }
+    final renderObject = _firstRenderObject(context);
+    if (renderObject == null) {
+      return null;
+    }
+    var offset = 0.0;
+    RenderObject? current = renderObject;
+    while (current != null && !identical(current, this)) {
+      final parent = current.parent;
+      if (parent is RenderPadding) {
+        offset += parent.padding.top;
+      } else {
+        final parentData = current.parentData;
+        if (parentData is BoxParentData) {
+          offset += parentData.offset.dy;
+        }
+      }
+      current = parent;
+    }
+    if (!identical(current, this)) {
+      return null;
+    }
+    return offset;
+  }
+
+  /// The render object produced by [element] or, for composite elements, its
+  /// first descendant render object.
+  static RenderObject? _firstRenderObject(Element element) {
+    if (element is RenderObjectElement) {
+      return element.renderObject;
+    }
+    RenderObject? found;
+    void visit(Element child) {
+      if (found != null) {
+        return;
+      }
+      found = _firstRenderObject(child);
+    }
+
+    element.visitChildren(visit);
+    return found;
+  }
+
+  @override
+  void paint(TerminalCanvas canvas, Offset offset) {
+    super.paint(canvas, offset);
+    final child = this.child;
+    if (child == null) {
+      return;
+    }
+    final clip = canvas.clip(
+      Rect.fromLTWH(offset.dx, offset.dy, size.width, size.height),
+    );
+    child.paintWithContext(clip, Offset(0, -_controller.offset));
+  }
+
+  @override
+  bool hitTestChildren(HitTestResult result, {required Offset position}) {
+    final child = this.child;
+    if (child == null) {
+      return false;
+    }
+    return child.hitTest(
+      result,
+      position: Offset(position.dx, position.dy + _controller.offset),
     );
   }
 }

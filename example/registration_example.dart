@@ -368,6 +368,7 @@ class RevealablePasswordInput extends StatefulFormField {
     super.key,
     required super.label,
     super.standaloneFocused,
+    super.explanation,
     this.initialValue = '',
     this.placeholder,
     this.width = 42,
@@ -402,11 +403,17 @@ class RevealablePasswordInputState
   bool get sensitive => true;
 
   @override
-  List<FormKeyHelp> get keyHelp => const [
-    FormKeyHelp(key: 'Ctrl+R', description: 'show or hide the password'),
-    FormKeyHelp(key: 'printable keys', description: 'insert text'),
-    FormKeyHelp(key: 'Backspace', description: 'delete text'),
-  ];
+  FormFieldHelp get fieldHelp => composeFieldHelp(
+    explanation:
+        'A masked password input; the answer is the exact typed text, '
+        'including whitespace.',
+    applicationExplanation: component.explanation,
+    keys: const [
+      FormKeyHelp(key: 'Ctrl+R', description: 'show or hide the password'),
+      FormKeyHelp(key: 'printable keys', description: 'insert text'),
+      FormKeyHelp(key: 'Backspace', description: 'delete text'),
+    ],
+  );
 
   @override
   void dispose() {

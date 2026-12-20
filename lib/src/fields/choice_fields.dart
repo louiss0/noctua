@@ -217,6 +217,7 @@ class Select<T> extends StatefulFormField {
     this.initialValue,
     this.horizontal = false,
     this.markerStyle = ChoiceMarkerStyle.radio,
+    super.explanation,
     super.standaloneFocused,
   }) : options = _checkedOptions(options);
 
@@ -256,14 +257,22 @@ class SelectState<T> extends FormFieldState<Select<T>> {
   String get controlKind => 'single select';
 
   @override
-  List<FormKeyHelp> get keyHelp => const [
-    FormKeyHelp(key: 'Arrow keys', description: 'Move the option highlight'),
-    FormKeyHelp(
-      key: 'Enter/Space',
-      description: 'Select the highlighted option',
-    ),
-    FormKeyHelp(key: 'Ctrl+U', description: 'Clear the answer'),
-  ];
+  FormFieldHelp get fieldHelp => composeFieldHelp(
+    explanation:
+        'Selects at most one of ${component.options.length} configured '
+        'options; the answer is the selected option value or null while '
+        'unanswered. Disabled options are shown but cannot be selected, and '
+        'Ctrl+U returns the answer to unanswered.',
+    applicationExplanation: component.explanation,
+    keys: const [
+      FormKeyHelp(key: 'Arrow keys', description: 'Move the option highlight'),
+      FormKeyHelp(
+        key: 'Enter/Space',
+        description: 'Select the highlighted option',
+      ),
+      FormKeyHelp(key: 'Ctrl+U', description: 'Clear the answer'),
+    ],
+  );
 
   @override
   String? formatValue(Object? value) {
@@ -458,6 +467,7 @@ class MultiSelect<T> extends StatefulFormField {
     int? maxSelections,
     this.horizontal = false,
     this.markerStyle = ChoiceMarkerStyle.checkbox,
+    super.explanation,
     super.standaloneFocused,
   }) : options = _checkedOptions(options),
        maxSelections = _checkedMaxSelections(maxSelections);
@@ -502,14 +512,24 @@ class MultiSelectState<T> extends FormFieldState<MultiSelect<T>> {
   String get controlKind => 'multi select';
 
   @override
-  List<FormKeyHelp> get keyHelp => const [
-    FormKeyHelp(key: 'Arrow keys', description: 'Move the option highlight'),
-    FormKeyHelp(
-      key: 'Enter/Space',
-      description: 'Toggle the highlighted option',
-    ),
-    FormKeyHelp(key: 'Ctrl+U', description: 'Clear all selections'),
-  ];
+  FormFieldHelp get fieldHelp => composeFieldHelp(
+    explanation:
+        'Selects any number of ${component.options.length} configured '
+        'options; the answer lists the selected option values in the order '
+        'they were selected, or null until the first selection.'
+        '${component.maxSelections == null ? '' : ' At most ${component.maxSelections} selections are allowed.'}'
+        '${component.options.any((option) => option.disabled) ? ' Disabled options are shown but cannot be toggled.' : ''}'
+        ' Ctrl+U returns the answer to unanswered.',
+    applicationExplanation: component.explanation,
+    keys: const [
+      FormKeyHelp(key: 'Arrow keys', description: 'Move the option highlight'),
+      FormKeyHelp(
+        key: 'Enter/Space',
+        description: 'Toggle the highlighted option',
+      ),
+      FormKeyHelp(key: 'Ctrl+U', description: 'Clear all selections'),
+    ],
+  );
 
   @override
   String? formatValue(Object? value) {

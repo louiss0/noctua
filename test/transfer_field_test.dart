@@ -540,14 +540,21 @@ void main() {
           ),
         );
         await tester.sendKey(LogicalKey.f1);
+        // With no marks, Space and Enter (destination picker) lead the keys.
         expect(
           tester.terminalState.containsText(
             'Choose a destination for the batch or row',
           ),
           isTrue,
         );
-        await tester.sendArrowDown();
-        await tester.sendArrowDown();
+        expect(
+          tester.terminalState.containsText('Clear the global batch'),
+          isFalse,
+        );
+        // Marking options makes the batch keys appear first.
+        await tester.sendKey(LogicalKey.escape);
+        await tester.sendKey(LogicalKey.space);
+        await tester.sendKey(LogicalKey.f1);
         expect(
           tester.terminalState.containsText('Clear the global batch'),
           isTrue,

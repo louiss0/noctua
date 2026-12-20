@@ -765,12 +765,12 @@ void main() {
           expect(output, contains('topics — filter multi select'));
           expect(
             output,
-            contains('Tab/Shift+Tab: Move between the query and results'),
+            contains('Tab/Shift+Tab — Move between the query and results'),
           );
           expect(
             output,
             contains(
-              'Space: Toggle the highlighted result while results are focused',
+              'Space — Toggle the highlighted result while results are focused',
             ),
           );
           await tester.sendKeyEvent(

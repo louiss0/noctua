@@ -57,6 +57,7 @@ abstract class StructuralTextInputField<T> extends StatefulFormField {
   const StructuralTextInputField({
     super.key,
     required super.label,
+    super.explanation,
     super.standaloneFocused,
     this.initialValue = '',
     this.width = 24,
@@ -140,13 +141,22 @@ class StructuralTextInputFieldState<T, F extends StructuralTextInputField<T>>
   String get controlKind => 'constrained text';
 
   @override
-  List<FormKeyHelp> get keyHelp => const [
-    FormKeyHelp(
-      key: 'Text editing keys',
-      description: 'Type within the constrained structure',
-    ),
-    FormKeyHelp(key: 'Ctrl+U', description: 'Clear the input'),
-  ];
+  FormFieldHelp get fieldHelp => composeFieldHelp(
+    explanation:
+        'Type text that follows the ${component.formatHint} structure. '
+        'Structurally invalid input is rejected and never becomes an answer; '
+        'incomplete input leaves the answer empty until it forms a complete '
+        'value. The answer is the parsed typed value or null when blank or '
+        'incomplete.',
+    applicationExplanation: component.explanation,
+    keys: const [
+      FormKeyHelp(
+        key: 'Text editing keys',
+        description: 'Type within the constrained structure',
+      ),
+      FormKeyHelp(key: 'Ctrl+U', description: 'Clear the input'),
+    ],
+  );
 
   @override
   void initState() {

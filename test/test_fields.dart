@@ -11,6 +11,7 @@ class TestTextField extends StatefulFormField {
     super.key,
     required super.label,
     super.standaloneFocused,
+    super.explanation,
     this.initialValue = '',
   });
 
@@ -69,6 +70,7 @@ class TestCounterField extends StatefulFormField {
     super.key,
     required super.label,
     super.standaloneFocused,
+    super.explanation,
     this.initialValue = 0,
   });
 

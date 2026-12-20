@@ -54,6 +54,7 @@ abstract class _TextInputBase extends StatefulFormField {
   const _TextInputBase({
     super.key,
     required super.label,
+    super.explanation,
     super.standaloneFocused,
     this.initialValue = '',
     this.placeholder,
@@ -153,6 +154,7 @@ class TextInput extends _TextInputBase {
   const TextInput({
     super.key,
     required super.label,
+    super.explanation,
     super.standaloneFocused,
     super.initialValue,
     super.placeholder,
@@ -229,6 +231,7 @@ class MultilineTextInput extends _TextInputBase {
   const MultilineTextInput({
     super.key,
     required super.label,
+    super.explanation,
     super.standaloneFocused,
     super.initialValue,
     super.placeholder,
@@ -290,6 +293,7 @@ class PasswordInput extends _TextInputBase {
   const PasswordInput({
     super.key,
     required super.label,
+    super.explanation,
     super.standaloneFocused,
     super.initialValue,
     super.placeholder,
@@ -345,29 +349,62 @@ class TextInputState<T extends StatefulFormField> extends FormFieldState<T> {
   bool get sensitive => _input.obscureText;
 
   @override
-  List<FormKeyHelp> get keyHelp => [
-    const FormKeyHelp(key: 'printable keys', description: 'insert text'),
-    const FormKeyHelp(key: 'Backspace', description: 'delete text'),
-    if (_input.maxLines != 1)
-      FormKeyHelp(
-        key: 'Enter',
-        description: _input.suggestions.isEmpty
-            ? 'insert a newline'
-            : 'insert a newline or accept a highlighted suggestion',
-      ),
-    if (_input.suggestions.isNotEmpty) ...[
-      const FormKeyHelp(
-        key: 'Up/Down',
-        description: 'move suggestion highlight',
-      ),
-      if (_input.maxLines == 1)
-        const FormKeyHelp(
+  FormFieldHelp get fieldHelp => composeFieldHelp(
+    explanation: _builtInHelpExplanation(),
+    applicationExplanation: component.explanation,
+    keys: [
+      const FormKeyHelp(key: 'printable keys', description: 'insert text'),
+      const FormKeyHelp(key: 'Backspace', description: 'delete text'),
+      if (_input.maxLines != 1)
+        FormKeyHelp(
           key: 'Enter',
-          description: 'accept highlighted suggestion',
+          description: _input.suggestions.isEmpty
+              ? 'insert a newline'
+              : 'insert a newline or accept a highlighted suggestion',
         ),
-      const FormKeyHelp(key: 'Escape', description: 'dismiss suggestions'),
+      if (_input.suggestions.isNotEmpty) ...[
+        const FormKeyHelp(
+          key: 'Up/Down',
+          description: 'move suggestion highlight',
+        ),
+        if (_input.maxLines == 1)
+          const FormKeyHelp(
+            key: 'Enter',
+            description: 'accept highlighted suggestion',
+          ),
+        const FormKeyHelp(key: 'Escape', description: 'dismiss suggestions'),
+      ],
     ],
-  ];
+  );
+
+  String _builtInHelpExplanation() {
+    final lines = _input.maxLines;
+    final buffer = StringBuffer(
+      _input.maxLines == 1
+          ? 'Typing edits the exact text answer, including whitespace and '
+                'unfinished input; the answer is the exact typed string.'
+          : lines == null
+          ? 'Typing edits the exact multiline text answer, including '
+                'whitespace and embedded newlines; the answer is the exact '
+                'typed string.'
+          : 'Typing edits the exact multiline text answer, including '
+                'whitespace and embedded newlines, up to $lines lines; the '
+                'answer is the exact typed string.',
+    );
+    if (_input.obscureText) {
+      buffer.write(
+        ' The displayed text is masked; the submitted answer is '
+        'the unmasked text.',
+      );
+    }
+    if (_input.suggestions.isNotEmpty) {
+      buffer.write(
+        ' Suggestions assist editing only: they can be accepted '
+        'or ignored, and unmatched free text remains submittable.',
+      );
+    }
+    return buffer.toString();
+  }
 
   @override
   void initState() {

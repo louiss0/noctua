@@ -463,6 +463,7 @@ class ColorPaletteField extends StatefulFormField {
   const ColorPaletteField({
     super.key,
     required super.label,
+    super.explanation,
     super.standaloneFocused,
     this.initialValue,
     this.swatches = defaultColorSwatches,
@@ -508,13 +509,24 @@ class ColorPaletteFieldState extends FormFieldState<ColorPaletteField> {
   String get controlKind => 'color palette';
 
   @override
-  List<FormKeyHelp> get keyHelp => const [
-    FormKeyHelp(key: 'Arrow keys', description: 'Move through the color grid'),
-    FormKeyHelp(
-      key: 'Enter/Space',
-      description: 'Select the highlighted color',
-    ),
-  ];
+  FormFieldHelp get fieldHelp => composeFieldHelp(
+    explanation:
+        'Moves through a grid of ${component.swatches.length} configured '
+        'swatches arranged in ${component.columns} columns and selects the '
+        'highlighted swatch; the answer is the selected color or null until '
+        'one is chosen. Selection always replaces the previous color.',
+    applicationExplanation: component.explanation,
+    keys: const [
+      FormKeyHelp(
+        key: 'Arrow keys',
+        description: 'Move through the color grid',
+      ),
+      FormKeyHelp(
+        key: 'Enter/Space',
+        description: 'Select the highlighted color',
+      ),
+    ],
+  );
 
   @override
   void initState() {
