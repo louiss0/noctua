@@ -181,6 +181,98 @@ class FormStructureScope extends InheritedComponent {
   }
 }
 
+/// Builds a form-owned modal editing surface.
+typedef FormEditingSurfaceBuilder = Component Function(BuildContext context);
+
+/// Internal hosting seam for field-owned modal editing surfaces.
+///
+/// This is intentionally narrow: participants may present one field-owned
+/// editing surface at a time through the enclosing form interaction shell.
+/// It is not a general-purpose application overlay controller.
+final class FormEditingSurfaceHost {
+  FormEditingSurfaceHost({required this.mutate});
+
+  /// Applies a host mutation and schedules the owning shell rebuild.
+  final void Function(void Function()) mutate;
+  Object? _owner;
+  FormEditingSurfaceBuilder? _builder;
+  bool Function(KeyboardEvent event)? _handleKey;
+
+  /// Whether a surface is currently registered.
+  bool get hasSurface => _owner != null;
+
+  /// Shows a surface for [owner]. Returns false when another owner is active.
+  bool show({
+    required Object owner,
+    required FormEditingSurfaceBuilder builder,
+    required bool Function(KeyboardEvent event) handleKey,
+  }) {
+    if (_owner != null && _owner != owner) {
+      return false;
+    }
+    mutate(() {
+      _owner = owner;
+      _builder = builder;
+      _handleKey = handleKey;
+    });
+    return true;
+  }
+
+  /// Releases [owner]'s surface, if active.
+  void hide(Object owner) {
+    if (_owner != owner) {
+      return;
+    }
+    mutate(() {
+      _owner = null;
+      _builder = null;
+      _handleKey = null;
+    });
+  }
+
+  /// Rebuilds [owner]'s active surface after mouse-driven state changes.
+  void refresh(Object owner) {
+    if (_owner == owner) {
+      mutate(() {});
+    }
+  }
+
+  Component buildSurface(BuildContext context) {
+    final builder = _builder;
+    return builder == null ? const SizedBox.shrink() : builder(context);
+  }
+
+  /// Routes [event] to the active surface and schedules its visual update.
+  void handleKey(KeyboardEvent event) {
+    _handleKey?.call(event);
+    mutate(() {});
+  }
+}
+
+/// Provides the nearest form-owned editing surface host to field components.
+class FormEditingSurfaceScope extends InheritedComponent {
+  const FormEditingSurfaceScope({
+    super.key,
+    required this.host,
+    required super.child,
+  });
+
+  /// The shell-owned host. Registration remains owner-token based.
+  final FormEditingSurfaceHost host;
+
+  /// Returns the nearest host, or null outside a form interaction shell.
+  static FormEditingSurfaceHost? maybeOf(BuildContext context) {
+    return context
+        .dependOnInheritedComponentOfExactType<FormEditingSurfaceScope>()
+        ?.host;
+  }
+
+  @override
+  bool updateShouldNotify(FormEditingSurfaceScope oldComponent) {
+    return host != oldComponent.host;
+  }
+}
+
 /// The fixed keyboard chord that opens or closes generated form help.
 const FormKeyChord _helpChord = FormKeyChord(LogicalKey.f1);
 
@@ -252,6 +344,13 @@ class FormInteractionShell extends StatefulComponent {
 
 class _FormInteractionShellState extends State<FormInteractionShell> {
   final _helpScrollController = ScrollController();
+  late final _editingSurfaceHost = FormEditingSurfaceHost(
+    mutate: (fn) {
+      if (mounted) {
+        setState(fn);
+      }
+    },
+  );
   var _navigationMode = false;
   var _helpOpen = false;
 
@@ -316,6 +415,11 @@ class _FormInteractionShellState extends State<FormInteractionShell> {
 
     if (_helpOpen) {
       return _handleHelpKey(event);
+    }
+
+    if (_editingSurfaceHost.hasSurface) {
+      _editingSurfaceHost.handleKey(event);
+      return true;
     }
 
     if (!_navigationMode) {
@@ -622,22 +726,35 @@ class _FormInteractionShellState extends State<FormInteractionShell> {
 
   @override
   Component build(BuildContext context) {
-    return Focusable(
-      focused: true,
-      onKeyEvent: _handleBubbledKey,
-      child: Stack(
-        fit: StackFit.loose,
-        children: [
-          Focusable(
-            focused: true,
-            onKeyEvent: _handleCaptureKey,
-            child: const SizedBox.shrink(),
-          ),
-          component.child,
-          if (_navigationMode && !_helpOpen)
-            Positioned(bottom: 0, right: 0, child: _modeIndicator(context)),
-          if (_helpOpen) Positioned.fill(child: _helpSurface(context)),
-        ],
+    final theme = TuiTheme.of(context);
+    return FormEditingSurfaceScope(
+      host: _editingSurfaceHost,
+      child: Focusable(
+        focused: true,
+        onKeyEvent: _handleBubbledKey,
+        child: Stack(
+          fit: StackFit.loose,
+          children: [
+            Focusable(
+              focused: true,
+              onKeyEvent: _handleCaptureKey,
+              child: const SizedBox.shrink(),
+            ),
+            component.child,
+            if (_editingSurfaceHost.hasSurface)
+              Positioned.fill(
+                child: MouseRegion(
+                  child: Container(
+                    color: theme.background,
+                    child: _editingSurfaceHost.buildSurface(context),
+                  ),
+                ),
+              ),
+            if (_navigationMode && !_helpOpen)
+              Positioned(bottom: 0, right: 0, child: _modeIndicator(context)),
+            if (_helpOpen) Positioned.fill(child: _helpSurface(context)),
+          ],
+        ),
       ),
     );
   }

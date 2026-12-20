@@ -33,7 +33,11 @@ export 'src/ascii/ascii_theme_profile.dart';
 export 'src/ascii/ascii_theme_scope.dart';
 export 'src/ascii/ascii_treatments.dart';
 export 'src/core/form_controller.dart';
-export 'src/core/form_interaction.dart';
+export 'src/core/form_interaction.dart'
+    hide
+        FormEditingSurfaceBuilder,
+        FormEditingSurfaceHost,
+        FormEditingSurfaceScope;
 export 'src/core/form_layout.dart';
 export 'src/core/form_scope.dart';
 export 'src/core/form_field.dart';
@@ -48,6 +52,7 @@ export 'src/forms/paginated_form.dart';
 export 'src/forms/rotating_form.dart';
 export 'src/fields/text_fields.dart';
 export 'src/fields/choice_fields.dart';
+export 'src/fields/transfer_field.dart';
 export 'src/fields/filter_choice_fields.dart';
 export 'src/fields/boolean_fields.dart';
 export 'src/fields/numeric_fields.dart';

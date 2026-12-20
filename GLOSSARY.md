@@ -73,6 +73,34 @@ A field where at most one option can be selected.
 **Multiple choice**:
 A field where any number of options can be selected. Its answer preserves the order in which the user selected those options.
 
+**Transfer field**:
+A field where every configured option is a member of exactly one named transfer list. Its answer is the complete partition of values across those lists in configured option order; transferring changes membership only and is not an ordering operation. It is unanswered until meaningful interaction, even when initial membership is configured. Resetting the answer returns membership to the configured partition.
+_Avoid_: drag-and-drop field, dual-list field
+
+**Transfer option**:
+A possible member of a transfer field, identified by an app-provided value and shown with a label. It may carry explanatory text and transferability.
+_Avoid_: choice option
+
+**Transfer list**:
+One named membership group in a transfer field. Every transfer option belongs to exactly one transfer list at a time. It is domain state, not the visual pane that presents it.
+_Avoid_: side, window
+
+**Transferability**:
+Whether a transfer option can change membership through item or batch transfer. Transferability does not constrain a whole-answer reset, which returns the field to unanswered null.
+_Avoid_: disabled
+
+**Batch mark**:
+An ephemeral editing mark on a transferable option in a transfer field. Marks are global across transfer lists, survive list switches, target one destination list together, and are cleared when marked options transfer.
+_Avoid_: selection
+
+**Inline editing**:
+A field editing model in which the control is manipulated directly where it is embedded in a form.
+_Avoid_: simple appearance
+
+**Modal editing surface**:
+A temporary form-owned surface that fills the form's allocated region and edits one field while the underlying form remains mounted. Transfer-field modal editing uses a draft whose changes commit only through Done; Cancel or Escape discards them.
+_Avoid_: popup, simple appearance
+
 **Structural theme**:
 The fixed arrangement of a form shell's chrome — header, controls, body region, and action placement. A structural theme carries no color palette or color-theme selection.
 

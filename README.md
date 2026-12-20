@@ -8,7 +8,7 @@ Field components own their own editing and answer state. Forms arrange those fie
 
 ## Features
 
-- Standalone state-owning field components for text, numbers, dates and times, files, colors, choices, and booleans.
+- Standalone state-owning field components for text, numbers, dates and times, files, colors, choices, transfers, and booleans.
 - [`SingleForm`](https://noctua-docs.onrender.com/explanation/forms/single-form/) for presenting all fields together.
 - [`PaginatedForm`](https://noctua-docs.onrender.com/explanation/forms/paginated-form/) for fixed field-set sequences whose inactive field sets retain state without receiving focus.
 - [`RotatingForm`](https://noctua-docs.onrender.com/explanation/forms/rotating-form/) for switching among independent named single-form-like bodies through a keyboard- and mouse-navigable name strip; every switch resets the outgoing field set's state.
@@ -180,6 +180,12 @@ shape:
 - **Choice:** [`Select`](https://noctua-docs.onrender.com/explanation/fields/choice/select/)
   for one option and [`MultiSelect`](https://noctua-docs.onrender.com/explanation/fields/choice/multi-select/)
   for multiple options.
+- **Transfer:** `TransferField` distributes options across ordered named
+  lists and emits a complete partition map. Keyboard users can build a global
+  batch and choose its destination; mouse users can drag rows or marked
+  batches onto visible list columns with a following terminal-cell ghost.
+  `TransferField.modal` edits the same model through a form-owned modal
+  surface that fills the form's allocated region.
 - **Boolean:** [`CheckboxField`](https://noctua-docs.onrender.com/explanation/fields/boolean/checkbox-field/),
   [`ConfirmField`](https://noctua-docs.onrender.com/explanation/fields/boolean/confirm-field/),
   and [`SwitchField`](https://noctua-docs.onrender.com/explanation/fields/boolean/switch-field/)
