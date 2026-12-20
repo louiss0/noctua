@@ -712,8 +712,8 @@ const _helpHeading = 'Form help';
 /// addressable entries, and a pinned Close action. Text wraps to the
 /// allocated width; after every layout the captured focused field entry is
 /// re-aligned near the top of the viewport, clamped naturally at the end.
-class _HelpSurface extends StatelessComponent {
-  _HelpSurface({
+class _HelpSurface extends StatefulComponent {
+  const _HelpSurface({
     required this.snapshot,
     required this.controller,
     required this.theme,
@@ -725,13 +725,23 @@ class _HelpSurface extends StatelessComponent {
   final TuiThemeData theme;
   final VoidCallback onClose;
 
+  @override
+  State<_HelpSurface> createState() => _HelpSurfaceState();
+}
+
+class _HelpSurfaceState extends State<_HelpSurface> {
   final _entryKeys = <String, GlobalKey>{};
 
   GlobalKey _keyFor(String label) =>
       _entryKeys.putIfAbsent(label, () => GlobalKey(debugLabel: label));
 
+  _HelpSnapshot get snapshot => component.snapshot;
+
   @override
   Component build(BuildContext context) {
+    final theme = component.theme;
+    final controller = component.controller;
+    final onClose = component.onClose;
     return Container(
       color: theme.background,
       padding: const EdgeInsets.symmetric(horizontal: 1),
@@ -753,8 +763,7 @@ class _HelpSurface extends StatelessComponent {
           Expanded(
             child: _HelpViewport(
               controller: controller,
-              theme: theme,
-              entries: _entries(),
+              entries: _entries(theme),
               entryKeys: _entryKeys,
               targetLabel: _targetLabel(),
             ),
@@ -793,7 +802,7 @@ class _HelpSurface extends StatelessComponent {
     return null;
   }
 
-  List<Component> _entries() {
+  List<Component> _entries(TuiThemeData theme) {
     final dash = snapshot.dash;
     final focusedLabel = snapshot.focusedLabel;
     final components = <Component>[];
@@ -974,14 +983,12 @@ class _ShellReference extends StatelessComponent {
 class _HelpViewport extends StatelessComponent {
   const _HelpViewport({
     required this.controller,
-    required this.theme,
     required this.entries,
     required this.entryKeys,
     required this.targetLabel,
   });
 
   final ScrollController controller;
-  final TuiThemeData theme;
   final List<Component> entries;
   final Map<String, GlobalKey> entryKeys;
   final String? targetLabel;
@@ -1087,18 +1094,6 @@ class RenderHelpViewport extends RenderObject
   }
 
   @override
-  void attach(PipelineOwner owner) {
-    super.attach(owner);
-    _controller.addListener(_handleScrollUpdate);
-  }
-
-  @override
-  void detach() {
-    _controller.removeListener(_handleScrollUpdate);
-    super.detach();
-  }
-
-  @override
   void dispose() {
     _controller.removeListener(_handleScrollUpdate);
     super.dispose();
@@ -1151,9 +1146,10 @@ class RenderHelpViewport extends RenderObject
       _hasAppliedTarget = true;
       _appliedTargetLabel = targetLabel;
       _anchorTarget();
-    } else if (reflowed) {
+    } else if (reflowed && targetLabel != null) {
       // Recompute the anchor against the new wrapping and viewport, clamped
-      // to the current scrollable extent.
+      // to the current scrollable extent. With no field target the user's
+      // scroll position is preserved across reflow.
       _anchorTarget();
     }
   }

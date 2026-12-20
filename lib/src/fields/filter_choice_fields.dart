@@ -333,15 +333,14 @@ abstract class _FilterChoiceState<T, C extends _FilterChoiceField<T>>
                     'only by Enter; Escape discards it.'
         : ' The picker is closed: Enter opens it and Ctrl+U clears the '
               'committed answer.';
+    const closedKeys = [
+      FormKeyHelp(key: 'Enter', description: 'Open the filter picker'),
+      FormKeyHelp(key: 'Ctrl+U', description: 'Clear the answer'),
+    ];
     return composeFieldHelp(
       explanation: '$base$pickerState',
       applicationExplanation: component.explanation,
-      keys: _open
-          ? _openKeyHelp()
-          : const [
-              FormKeyHelp(key: 'Enter', description: 'Open the filter picker'),
-              FormKeyHelp(key: 'Ctrl+U', description: 'Clear the answer'),
-            ],
+      keys: _open ? [..._openKeyHelp(), ...closedKeys] : closedKeys,
     );
   }
 

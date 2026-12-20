@@ -623,13 +623,18 @@ class TransferFieldState<T> extends FormFieldState<TransferField<T>> {
       return _inlineTransferKeyHelp(_model);
     }
     if (_surfaceOpen) {
-      return _inlineTransferKeyHelp(_draftModel);
+      return [
+        ..._inlineTransferKeyHelp(_draftModel),
+        ..._closedModalTransferKeys(),
+      ];
     }
-    return const [
-      FormKeyHelp(key: 'Enter', description: 'Open the modal editor'),
-      FormKeyHelp(key: 'Ctrl+U', description: 'Reset the answer'),
-    ];
+    return _closedModalTransferKeys();
   }
+
+  List<FormKeyHelp> _closedModalTransferKeys() => const [
+    FormKeyHelp(key: 'Enter', description: 'Open the modal editor'),
+    FormKeyHelp(key: 'Ctrl+U', description: 'Reset the answer'),
+  ];
 
   List<FormKeyHelp> _inlineTransferKeyHelp(_TransferEditorModel<T> model) {
     if (model.targeting) {

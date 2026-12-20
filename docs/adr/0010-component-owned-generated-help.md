@@ -55,8 +55,8 @@ Generated help is a fixed, responsive, component-owned surface.
   selection, entry scope, parent navigation, single vs multiple answers),
   color input and palette (channels, palette movement, answer shape), and
   transfer fields (membership, batch marks, targeting, drag, reset, capacity,
-  modal draft). State-dependent controls return current-state keys before
-  other-state keys.
+  modal draft). State-dependent controls return current-state keys first,
+  followed by other-state keys.
 - **Safe fallback and override.** A custom field that does not override
   `fieldHelp` receives a fallback entry generated from its registered label
   and `controlKind`, with any constructor `explanation` composed after it. A

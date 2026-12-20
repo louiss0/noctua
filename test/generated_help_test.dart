@@ -311,7 +311,11 @@ void main() {
         final openText = tester.terminalState.getText();
         expect(openText, contains('Move between the query and results'));
         expect(openText, contains('Discard changes and close'));
-        expect(openText, isNot(contains('Open the filter picker')));
+        // Picker-state keys lead; the other-state keys follow.
+        expect(
+          openText.indexOf('Move between the query and results'),
+          lessThan(openText.indexOf('Open the filter picker')),
+        );
       },
     );
   });
@@ -348,6 +352,7 @@ void main() {
           expect(closed, contains('Open the modal editor'));
           expect(closed, contains('Reset the answer'));
           expect(closed, isNot(contains('Commit the modal draft')));
+          expect(closed, isNot(contains('Cancel the modal draft')));
 
           await tester.sendKeyEvent(escKey);
           await tester.pump();
@@ -358,8 +363,11 @@ void main() {
           final open = tester.terminalState.getText();
           expect(open, contains('Done (commits the modal draft)'));
           expect(open, contains('Reset the answer'));
-          expect(open, isNot(contains('Open the modal editor')));
-          // Cancel is listed after the modal editing keys.
+          // The open-state keys come first; the other-state keys follow.
+          expect(
+            open.indexOf('Done (commits the modal draft)'),
+            lessThan(open.indexOf('Reset the answer')),
+          );
           await tester.sendKeyEvent(endKey);
           await tester.pump();
           expect(
