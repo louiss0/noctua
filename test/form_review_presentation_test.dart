@@ -157,29 +157,42 @@ void main() {
       },
     );
 
-    test('sensitive empty values keep exact JSON representation', () async {
-      await testNocterm(
-        'sensitive empty json review',
-        size: const Size(80, 24),
-        (tester) async {
-          await tester.pumpComponent(
-            FormReview.fixed(
-              sensitiveLabels: const {'empty secret', 'empty list', 'secret'},
-              values: const {
-                'empty secret': '',
-                'empty list': <String>[],
-                'secret': ['token'],
-              },
-            ),
-          );
+    test(
+      'sensitive empty values stay exact while sensitive false and zero mask',
+      () async {
+        await testNocterm(
+          'sensitive empty json review',
+          size: const Size(80, 24),
+          (tester) async {
+            await tester.pumpComponent(
+              FormReview.fixed(
+                sensitiveLabels: const {
+                  'empty secret',
+                  'empty list',
+                  'secret',
+                  'false secret',
+                  'zero secret',
+                },
+                values: const {
+                  'empty secret': '',
+                  'empty list': <String>[],
+                  'secret': ['token'],
+                  'false secret': false,
+                  'zero secret': 0,
+                },
+              ),
+            );
 
-          final output = tester.terminalState.getText();
-          expect(output, contains('"empty secret": ""'));
-          expect(output, contains('"empty list": []'));
-          expect(output, contains('"secret": "••••••••"'));
-        },
-      );
-    });
+            final output = tester.terminalState.getText();
+            expect(output, contains('"empty secret": ""'));
+            expect(output, contains('"empty list": []'));
+            expect(output, contains('"secret": "••••••••"'));
+            expect(output, contains('"false secret": "••••••••"'));
+            expect(output, contains('"zero secret": "••••••••"'));
+          },
+        );
+      },
+    );
 
     test('unrepresentable values fail loudly', () async {
       final circular = <Object?>[];
@@ -234,8 +247,8 @@ void main() {
           r'flag\s+= false',
           r'count\s+= 0',
           r'missing\s+= null',
-          r'tags\s+= \[alpha beta\]',
-          r'prefs\s+= map\[lang:en theme:dark\]',
+          r'tags\s+= "\[alpha beta\]"',
+          r'prefs\s+= "map\[lang:en theme:dark\]"',
           r'color\s+= #663399',
           r'date\s+= 2026-03-04',
           r'path\s+= "/tmp/a b"',
@@ -249,6 +262,57 @@ void main() {
             reason: 'missing attrs line: $line\n$output',
           );
         }
+      });
+    });
+
+    test('attrs aligns and wraps by terminal cell width', () async {
+      await testNocterm('unicode attrs alignment', size: const Size(30, 20), (
+        tester,
+      ) async {
+        await tester.pumpComponent(
+          FormReview.fixed(
+            heading: null,
+            presentation: FormReviewPresentation.attrs,
+            values: const {'名前': 'x', 'abcd': 'y'},
+          ),
+        );
+
+        final output = normalizedOutput(tester);
+        expect(output, contains('名前 = x'));
+        expect(output, contains('abcd = y'));
+      });
+
+      await testNocterm('unicode attrs wrapping', size: const Size(12, 20), (
+        tester,
+      ) async {
+        await tester.pumpComponent(
+          FormReview.fixed(
+            heading: null,
+            presentation: FormReviewPresentation.attrs,
+            values: const {'k': '東京タワー'},
+          ),
+        );
+
+        final output = normalizedOutput(tester);
+        expect(output, contains('k = 東京タワ\n    ー'));
+      });
+    });
+
+    test('attrs quotes a whitespace-containing sensitive mask', () async {
+      await testNocterm('quoted attrs mask', size: const Size(40, 20), (
+        tester,
+      ) async {
+        await tester.pumpComponent(
+          FormReview.fixed(
+            heading: null,
+            presentation: FormReviewPresentation.attrs,
+            maskedValue: 'secret mask',
+            sensitiveLabels: const {'token'},
+            values: const {'token': 'value'},
+          ),
+        );
+
+        expect(normalizedOutput(tester), contains('token = "secret mask"'));
       });
     });
 
@@ -273,6 +337,25 @@ void main() {
           expect(output, isNot(contains('verylongkey = value')));
           expect(output, contains('verylongkey=value'));
           expect(output, contains('k=abcdefghijklmnopqr\n  stuvwxyz'));
+        });
+      },
+    );
+
+    test(
+      'compact fallback also applies when wide syntax leaves no value cell',
+      () async {
+        await testNocterm('tiny attrs review', size: const Size(4, 10), (
+          tester,
+        ) async {
+          await tester.pumpComponent(
+            FormReview.fixed(
+              heading: null,
+              presentation: FormReviewPresentation.attrs,
+              values: const {'k': 'v'},
+            ),
+          );
+
+          expect(normalizedOutput(tester), contains('k=v'));
         });
       },
     );

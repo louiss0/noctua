@@ -1,7 +1,4 @@
 import 'package:nocterm/nocterm.dart';
-// Nocterm does not export its terminal-cell width measurement publicly.
-// ignore: implementation_imports
-import 'package:nocterm/src/utils/unicode_width.dart';
 
 import '../ascii/ascii_chrome.dart';
 import '../ascii/ascii_theme_profile.dart';
@@ -18,6 +15,7 @@ import '../pipeline/submission_feedback.dart';
 import '../pipeline/submission_pipeline.dart';
 import '../pipeline/validation.dart';
 import '../presentation/form_review.dart';
+import '../utils/terminal_width.dart';
 import 'field_set.dart';
 
 /// The horizontal extent of a [RotatingForm] within the available width.
@@ -1074,9 +1072,7 @@ class _NameStripState extends State<_NameStrip> {
   /// The terminal-cell width of one name action: the user-supplied name,
   /// one space after each delimiter, and the delimiters themselves.
   double _itemExtent(int index) {
-    return UnicodeWidth.stringWidth(component.names[index]) +
-        2.0 +
-        _delimiterWidth;
+    return terminalTextWidth(component.names[index]) + 2.0 + _delimiterWidth;
   }
 
   /// Scrolls a focused name into view after the current frame. Focus can

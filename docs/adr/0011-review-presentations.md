@@ -44,8 +44,10 @@ switching.
 JSON renders one valid, indented multiline object in submission-map order,
 using two-space indentation. It preserves exact `null`, `""`, `[]`, `{}`,
 `false`, and `0` meanings. Sensitive nonempty answers render as the
-configured or skin-supplied mask string; empty sensitive answers keep their
-exact empty JSON representation. Strings, numbers, and booleans encode
+configured or skin-supplied mask string; this masking rule takes precedence
+over exact `false` and `0` display because those answers are still nonempty
+secrets when marked sensitive. Empty sensitive answers keep their exact empty
+JSON representation. Strings, numbers, and booleans encode
 naturally. Lists, sets, and other iterables encode recursively as arrays in
 iteration order. String-keyed maps encode recursively as objects in
 iteration order. Date and time values use ISO-8601 text, colors use
@@ -66,7 +68,8 @@ padded rendered key, an equals sign, a space, and the value; compact rows
 use `key=value` without padding. Rendered key width is computed across the
 whole review, including all field-set groups in editable presentation.
 Compact layout activates when the aligned key column would consume more
-than half of the available body width.
+than half of the available body width, or when wide `key = value` syntax
+would leave no terminal cell for the value.
 
 Keys and values are quoted using slog-inspired rules when they contain
 Unicode whitespace, non-printing characters, double quotes, or equals
@@ -75,9 +78,12 @@ and finite numbers render plainly; strings render plainly unless quoting is
 required. Date/time, color, file-path, and unsupported custom objects use
 the same canonical scalar text as JSON before quoting. Lists use a
 Go-inspired bracketed space-separated shape; maps use a compact
-`map[key:value ...]` shape with entries sorted by rendered key. Rows wrap
-within one logical row: wide continuations align under the shared value
-column, and compact continuations align under that row's own value start.
+`map[key:value ...]` shape with entries sorted by rendered key. The
+composed collection text is quoted as one value when whitespace requires it.
+Widths are measured in terminal cells rather than UTF-16 code units, so wide
+Unicode answers align and wrap honestly. Rows wrap within one logical row:
+wide continuations align under the shared value column, and compact
+continuations align under that row's own value start.
 
 Attrs presentation is purely static and never registers focusable rows or
 activation behavior. The same grammar, masking, alignment, wrapping, and

@@ -294,7 +294,7 @@ class FormController implements Listenable {
       if (entry.value.label != label) {
         continue;
       }
-      if (!(entry.value.focusableWhen?.call() ?? true)) {
+      if (!_isFocusable(entry.value)) {
         return false;
       }
       final targetSet = entry.value.fieldSetIndex;
@@ -329,21 +329,9 @@ class FormController implements Listenable {
     return false;
   }
 
-  /// Moves form focus directly to the active participant [token].
-  ///
-  /// Returns false when [token] is not registered, is unfocusable, or belongs
-  /// to an inactive field set. This is the direct-focus primitive used by
-  /// interactive review rows that move among their own row participants.
-  bool focusParticipant(int token) {
+  bool _focusParticipant(int token) {
     final participant = _participants[token];
-    if (participant == null) {
-      return false;
-    }
-    if (!(participant.focusableWhen?.call() ?? true)) {
-      return false;
-    }
-    final fieldSetIndex = participant.fieldSetIndex;
-    if (fieldSetIndex != null && fieldSetIndex != _activeFieldSetIndex) {
+    if (participant == null || !_canReceiveFocusNow(participant)) {
       return false;
     }
     if (_focusedToken != token) {
@@ -363,7 +351,7 @@ class FormController implements Listenable {
     if (participant == null || activate == null) {
       return false;
     }
-    if (!(participant.focusableWhen?.call() ?? true)) {
+    if (!_isFocusable(participant)) {
       return false;
     }
     activate();
@@ -401,11 +389,18 @@ class FormController implements Listenable {
   List<int> _activeTokens() {
     return [
       for (final entry in _participants.entries)
-        if ((entry.value.fieldSetIndex == null ||
-                entry.value.fieldSetIndex == _activeFieldSetIndex) &&
-            (entry.value.focusableWhen?.call() ?? true))
-          entry.key,
+        if (_canReceiveFocusNow(entry.value)) entry.key,
     ];
+  }
+
+  bool _isFocusable(_Participant participant) {
+    return participant.focusableWhen?.call() ?? true;
+  }
+
+  bool _canReceiveFocusNow(_Participant participant) {
+    final fieldSetIndex = participant.fieldSetIndex;
+    return (fieldSetIndex == null || fieldSetIndex == _activeFieldSetIndex) &&
+        _isFocusable(participant);
   }
 
   /// Deterministic registration-order live views of every mounted field.
@@ -529,4 +524,13 @@ class _Participant {
   final FormFieldHelp Function()? fieldHelp;
   final bool Function()? capturesInput;
   final void Function()? activate;
+}
+
+/// Moves form focus directly to an active participant in [controller].
+///
+/// This is internal infrastructure for interactive review rows and is hidden
+/// from the public export. It lives beside [FormController] because Dart
+/// privacy is library-scoped.
+bool focusFormControllerParticipant(FormController controller, int token) {
+  return controller._focusParticipant(token);
 }

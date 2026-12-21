@@ -32,7 +32,7 @@ export 'src/ascii/ascii_skin.dart';
 export 'src/ascii/ascii_theme_profile.dart';
 export 'src/ascii/ascii_theme_scope.dart';
 export 'src/ascii/ascii_treatments.dart';
-export 'src/core/form_controller.dart';
+export 'src/core/form_controller.dart' hide focusFormControllerParticipant;
 export 'src/core/form_interaction.dart'
     hide
         FormEditingSurfaceBuilder,

@@ -1,7 +1,3 @@
-import 'dart:collection';
-import 'dart:convert';
-import 'dart:math' as math;
-
 import 'package:nocterm/nocterm.dart';
 
 import '../ascii/ascii_chrome.dart';
@@ -11,11 +7,10 @@ import '../core/form_controller.dart';
 import '../core/form_interaction.dart';
 import '../core/form_overflow.dart';
 import '../core/form_scope.dart';
-import '../fields/color_fields.dart';
-import '../fields/date_time_fields.dart';
-import '../fields/file_fields.dart';
 import '../pipeline/submission_feedback.dart';
 import '../pipeline/submission_pipeline.dart';
+import 'review_attrs_layout.dart';
+import 'review_value_codec.dart';
 
 /// The closed presentation form used by an ordinary [FormReview].
 enum FormReviewPresentation {
@@ -387,34 +382,6 @@ class PaginatedFormReview extends StatelessComponent {
 
 enum _ReviewPresentation { json, attrs, editable }
 
-final class _ReviewEntry {
-  const _ReviewEntry({
-    required this.label,
-    required this.value,
-    required this.sensitive,
-    this.fieldSetIndex,
-  });
-
-  final String label;
-  final Object? value;
-  final bool sensitive;
-  final int? fieldSetIndex;
-}
-
-final class _AttrsRowData {
-  const _AttrsRowData({
-    required this.entry,
-    required this.key,
-    required this.value,
-    required this.keyColumnWidth,
-  });
-
-  final _ReviewEntry entry;
-  final String key;
-  final String value;
-  final int keyColumnWidth;
-}
-
 class _ReviewSurface extends StatefulComponent {
   const _ReviewSurface({
     required this.controller,
@@ -581,12 +548,12 @@ class _ReviewSurfaceState extends State<_ReviewSurface> {
     return _compatibilityMaskedValue;
   }
 
-  List<_ReviewEntry> _entries() {
+  List<ReviewAnswerEntry> _entries() {
     final fixed = component.fixedValues;
     if (fixed != null) {
       return [
         for (final entry in fixed.entries)
-          _ReviewEntry(
+          ReviewAnswerEntry(
             label: entry.key,
             value: entry.value,
             sensitive: component.sensitiveLabels.contains(entry.key),
@@ -599,7 +566,7 @@ class _ReviewSurfaceState extends State<_ReviewSurface> {
     }
     return [
       for (final view in controller.fieldViews)
-        _ReviewEntry(
+        ReviewAnswerEntry(
           label: view.label,
           value: view.value,
           sensitive:
@@ -678,7 +645,7 @@ class _ReviewSurfaceState extends State<_ReviewSurface> {
 
   List<Component> _editableGroups(
     BuildContext context,
-    List<_AttrsRowData> rows,
+    AttrsReviewRows attrs,
     FormController? controller,
     AsciiChrome? reviewSpine,
   ) {
@@ -686,8 +653,8 @@ class _ReviewSurfaceState extends State<_ReviewSurface> {
     final names =
         FormStructureScope.maybeOf(context)?.describe().fieldSetNames ??
         const <String>[];
-    final byIndex = <int?, List<_AttrsRowData>>{};
-    for (final row in rows) {
+    final byIndex = <int?, List<AttrsReviewRow>>{};
+    for (final row in attrs.rows) {
       byIndex.putIfAbsent(row.entry.fieldSetIndex, () => []).add(row);
     }
     final groups = <Component>[];
@@ -723,6 +690,7 @@ class _ReviewSurfaceState extends State<_ReviewSurface> {
           _EditableReviewRow(
             key: ValueKey('review-row-${row.entry.label}'),
             row: row,
+            keyColumnWidth: attrs.keyColumnWidth,
             coordinator: _editableCoordinator,
           ),
         );
@@ -749,21 +717,24 @@ class _ReviewSurfaceState extends State<_ReviewSurface> {
 
   Component _answerContent(
     BuildContext context,
-    List<_ReviewEntry> entries,
+    List<ReviewAnswerEntry> entries,
     String mask,
     FormController? controller,
     AsciiChrome? reviewSpine,
   ) {
-    final rows = _buildAttrsRows(entries, mask);
+    final attrs = buildAttrsReviewRows(entries, mask);
     if (component.presentation == _ReviewPresentation.editable) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        children: _editableGroups(context, rows, controller, reviewSpine),
+        children: _editableGroups(context, attrs, controller, reviewSpine),
       );
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      children: [for (final row in rows) _StaticAttrsRow(row: row)],
+      children: [
+        for (final row in attrs.rows)
+          _StaticAttrsRow(row: row, keyColumnWidth: attrs.keyColumnWidth),
+      ],
     );
   }
 
@@ -785,7 +756,7 @@ class _ReviewSurfaceState extends State<_ReviewSurface> {
     final reviewSpine = _reviewSpineChrome(context);
 
     if (component.presentation == _ReviewPresentation.json) {
-      final json = _encodeReviewJson(entries, mask);
+      final json = encodeReviewJson(entries, mask);
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -869,9 +840,10 @@ final class _EditableReviewCoordinator {
 }
 
 class _StaticAttrsRow extends StatelessComponent {
-  const _StaticAttrsRow({required this.row});
+  const _StaticAttrsRow({required this.row, required this.keyColumnWidth});
 
-  final _AttrsRowData row;
+  final AttrsReviewRow row;
+  final int keyColumnWidth;
 
   @override
   Component build(BuildContext context) {
@@ -882,7 +854,7 @@ class _StaticAttrsRow extends StatelessComponent {
             ? constraints.maxWidth.floor()
             : null;
         return Text(
-          _layoutAttrsLines(row, width).join('\n'),
+          layoutAttrsReviewLines(row, keyColumnWidth, width).join('\n'),
           style: TextStyle(color: theme.onSurface),
           softWrap: false,
         );
@@ -895,10 +867,12 @@ class _EditableReviewRow extends StatefulComponent {
   const _EditableReviewRow({
     super.key,
     required this.row,
+    required this.keyColumnWidth,
     required this.coordinator,
   });
 
-  final _AttrsRowData row;
+  final AttrsReviewRow row;
+  final int keyColumnWidth;
   final _EditableReviewCoordinator coordinator;
 
   @override
@@ -944,7 +918,7 @@ class _EditableReviewRowState extends State<_EditableReviewRow>
     final controller = _controller;
     final token = _token;
     if (controller != null && token != null) {
-      controller.focusParticipant(token);
+      focusFormControllerParticipant(controller, token);
     }
   }
 
@@ -1058,7 +1032,11 @@ class _EditableReviewRowState extends State<_EditableReviewRow>
               ? constraints.maxWidth.floor()
               : null;
           return Text(
-            _layoutAttrsLines(component.row, width).join('\n'),
+            layoutAttrsReviewLines(
+              component.row,
+              component.keyColumnWidth,
+              width,
+            ).join('\n'),
             style: TextStyle(
               color: focused ? theme.primary : theme.onSurface,
               fontWeight: focused ? FontWeight.bold : FontWeight.normal,
@@ -1069,322 +1047,4 @@ class _EditableReviewRowState extends State<_EditableReviewRow>
       ),
     );
   }
-}
-
-String _encodeReviewJson(List<_ReviewEntry> entries, String mask) {
-  final map = <String, Object?>{};
-  final active = HashSet<Object>.identity();
-  for (final entry in entries) {
-    final value = entry.sensitive && _shouldMaskSensitive(entry.value)
-        ? mask
-        : entry.value;
-    map[entry.label] = _toJsonValue(value, active);
-  }
-  return const JsonEncoder.withIndent('  ').convert(map);
-}
-
-Object? _toJsonValue(Object? value, HashSet<Object> active) {
-  if (value == null || value is bool) {
-    return value;
-  }
-  if (value is num) {
-    if (value is double && !value.isFinite) {
-      throw FormatException(
-        'Cannot encode non-finite number in review: $value',
-      );
-    }
-    return value;
-  }
-  if (value is String) {
-    return value;
-  }
-  final scalar = _canonicalScalarText(value);
-  if (scalar != null) {
-    return scalar;
-  }
-  if (value is Map) {
-    _enterContainer(value, active);
-    try {
-      final result = <String, Object?>{};
-      for (final entry in value.entries) {
-        final key = entry.key;
-        if (key is! String) {
-          throw FormatException(
-            'Cannot encode review map with non-string key: $key',
-          );
-        }
-        result[key] = _toJsonValue(entry.value, active);
-      }
-      return result;
-    } finally {
-      active.remove(value);
-    }
-  }
-  if (value is Iterable) {
-    _enterContainer(value, active);
-    try {
-      return [for (final item in value) _toJsonValue(item, active)];
-    } finally {
-      active.remove(value);
-    }
-  }
-  return value.toString();
-}
-
-void _enterContainer(Object container, HashSet<Object> active) {
-  if (!active.add(container)) {
-    throw FormatException('Cannot encode circular review value');
-  }
-}
-
-bool _shouldMaskSensitive(Object? value) {
-  if (value == null || value == '') {
-    return false;
-  }
-  if (value is Iterable && value.isEmpty) {
-    return false;
-  }
-  if (value is Map && value.isEmpty) {
-    return false;
-  }
-  return true;
-}
-
-List<_AttrsRowData> _buildAttrsRows(List<_ReviewEntry> entries, String mask) {
-  final renderedKeys = [
-    for (final entry in entries) _quoteAttrsScalar(entry.label),
-  ];
-  var keyColumnWidth = 0;
-  for (final key in renderedKeys) {
-    if (key.length > keyColumnWidth) {
-      keyColumnWidth = key.length;
-    }
-  }
-  return [
-    for (var i = 0; i < entries.length; i++)
-      _AttrsRowData(
-        entry: entries[i],
-        key: renderedKeys[i],
-        value: entries[i].sensitive && _shouldMaskSensitive(entries[i].value)
-            ? mask
-            : _renderAttrsValue(entries[i].value, HashSet<Object>.identity()),
-        keyColumnWidth: keyColumnWidth,
-      ),
-  ];
-}
-
-List<String> _layoutAttrsLines(_AttrsRowData row, int? width) {
-  final compact =
-      width != null &&
-      (row.keyColumnWidth * 2 > width || width - (row.keyColumnWidth + 3) < 1);
-  return compact
-      ? _compactAttrsLines(row.key, row.value, width)
-      : _wideAttrsLines(row.key, row.value, row.keyColumnWidth, width);
-}
-
-List<String> _wideAttrsLines(
-  String key,
-  String value,
-  int keyColumnWidth,
-  int? width,
-) {
-  final firstPrefix = '${key.padRight(keyColumnWidth)} = ';
-  final continuationPrefix = ' ' * (keyColumnWidth + 3);
-  if (width == null) {
-    return ['$firstPrefix$value'];
-  }
-  final valueWidth = math.max(1, width - (keyColumnWidth + 3));
-  final chunks = _wrapText(value, valueWidth);
-  return [
-    '$firstPrefix${chunks.first}',
-    for (final chunk in chunks.skip(1)) '$continuationPrefix$chunk',
-  ];
-}
-
-List<String> _compactAttrsLines(String key, String value, int? width) {
-  if (width == null) {
-    return ['$key=$value'];
-  }
-  final keyLimit = math.max(1, width - 2);
-  final keyChunks = key.length <= keyLimit ? [key] : _wrapText(key, keyLimit);
-  final lastKey = keyChunks.last;
-  final valueStart = lastKey.length + 1;
-  final valueWidth = math.max(1, width - valueStart);
-  final chunks = _wrapText(value, valueWidth);
-  return [
-    for (final chunk in keyChunks.take(keyChunks.length - 1)) chunk,
-    '$lastKey=${chunks.first}',
-    for (final chunk in chunks.skip(1)) '${' ' * valueStart}$chunk',
-  ];
-}
-
-List<String> _wrapText(String text, int width) {
-  if (width <= 0) {
-    return [text];
-  }
-  if (text.isEmpty) {
-    return [''];
-  }
-  final runes = text.runes.toList();
-  final chunks = <String>[];
-  for (var i = 0; i < runes.length; i += width) {
-    final end = math.min(i + width, runes.length);
-    chunks.add(String.fromCharCodes(runes.sublist(i, end)));
-  }
-  return chunks;
-}
-
-String _renderAttrsValue(Object? value, HashSet<Object> active) {
-  if (value == null) {
-    return 'null';
-  }
-  if (value is bool) {
-    return value ? 'true' : 'false';
-  }
-  if (value is num) {
-    if (value is double && !value.isFinite) {
-      throw FormatException(
-        'Cannot render non-finite number in review: $value',
-      );
-    }
-    return value.toString();
-  }
-  if (value is String) {
-    return _quoteAttrsScalar(value);
-  }
-  final scalar = _canonicalScalarText(value);
-  if (scalar != null) {
-    return _quoteAttrsScalar(scalar);
-  }
-  if (value is Map) {
-    _enterContainer(value, active);
-    try {
-      final rendered = <({String key, String value})>[];
-      for (final entry in value.entries) {
-        rendered.add((
-          key: _renderAttrsValue(entry.key, active),
-          value: _renderAttrsValue(entry.value, active),
-        ));
-      }
-      rendered.sort((a, b) {
-        final byKey = a.key.compareTo(b.key);
-        return byKey != 0 ? byKey : a.value.compareTo(b.value);
-      });
-      return 'map[${rendered.map((entry) => '${entry.key}:${entry.value}').join(' ')}]';
-    } finally {
-      active.remove(value);
-    }
-  }
-  if (value is Iterable) {
-    _enterContainer(value, active);
-    try {
-      final items = [for (final item in value) _renderAttrsValue(item, active)];
-      return '[${items.join(' ')}]';
-    } finally {
-      active.remove(value);
-    }
-  }
-  return _quoteAttrsScalar(value.toString());
-}
-
-String? _canonicalScalarText(Object value) {
-  if (value is DateTime) {
-    return value.toIso8601String();
-  }
-  if (value is Date ||
-      value is Time ||
-      value is Month ||
-      value is Week ||
-      value is LocalDateTime) {
-    return value.toString();
-  }
-  if (value is RgbColor) {
-    return value.toHex();
-  }
-  if (value is FilePathValue) {
-    return value.path;
-  }
-  return null;
-}
-
-bool _needsAttrsQuoting(String text) {
-  if (text.isEmpty) {
-    return true;
-  }
-  for (final rune in text.runes) {
-    if (rune == 0x22 ||
-        rune == 0x3D ||
-        _isUnicodeWhitespace(rune) ||
-        _isNonPrinting(rune)) {
-      return true;
-    }
-  }
-  return false;
-}
-
-String _quoteAttrsScalar(String text) {
-  if (!_needsAttrsQuoting(text)) {
-    return text;
-  }
-  final buffer = StringBuffer('"');
-  for (final rune in text.runes) {
-    if (rune == 0x22) {
-      buffer.write(r'\"');
-    } else if (rune == 0x5C) {
-      buffer.write(r'\\');
-    } else if (rune == 0x07) {
-      buffer.write(r'\a');
-    } else if (rune == 0x08) {
-      buffer.write(r'\b');
-    } else if (rune == 0x09) {
-      buffer.write(r'\t');
-    } else if (rune == 0x0A) {
-      buffer.write(r'\n');
-    } else if (rune == 0x0B) {
-      buffer.write(r'\v');
-    } else if (rune == 0x0C) {
-      buffer.write(r'\f');
-    } else if (rune == 0x0D) {
-      buffer.write(r'\r');
-    } else if (rune < 0x20 || rune == 0x7F) {
-      buffer.write('\\x${rune.toRadixString(16).padLeft(2, '0')}');
-    } else if (_isNonPrinting(rune) ||
-        (_isUnicodeWhitespace(rune) && rune != 0x20)) {
-      if (rune <= 0xFFFF) {
-        buffer.write('\\u${rune.toRadixString(16).padLeft(4, '0')}');
-      } else {
-        buffer.write('\\U${rune.toRadixString(16).padLeft(8, '0')}');
-      }
-    } else {
-      buffer.writeCharCode(rune);
-    }
-  }
-  buffer.write('"');
-  return buffer.toString();
-}
-
-bool _isUnicodeWhitespace(int rune) {
-  return (rune >= 0x09 && rune <= 0x0D) ||
-      rune == 0x20 ||
-      rune == 0x85 ||
-      rune == 0xA0 ||
-      rune == 0x1680 ||
-      (rune >= 0x2000 && rune <= 0x200A) ||
-      rune == 0x2028 ||
-      rune == 0x2029 ||
-      rune == 0x202F ||
-      rune == 0x205F ||
-      rune == 0x3000;
-}
-
-bool _isNonPrinting(int rune) {
-  return rune < 0x20 ||
-      (rune >= 0x7F && rune <= 0x9F) ||
-      (rune >= 0x200B && rune <= 0x200F) ||
-      (rune >= 0x202A && rune <= 0x202E) ||
-      (rune >= 0x2060 && rune <= 0x206F) ||
-      (rune >= 0xFE00 && rune <= 0xFE0F) ||
-      rune == 0xFEFF ||
-      (rune >= 0xFFF9 && rune <= 0xFFFB) ||
-      (rune >= 0xE0000 && rune <= 0xE007F);
 }
