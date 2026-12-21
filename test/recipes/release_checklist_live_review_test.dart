@@ -9,9 +9,9 @@ void main() {
 
       await tester.pumpComponent(
         PaginatedForm(
-          review: FormReview(
+          review: PaginatedFormReview(
             heading: 'Release summary',
-            fieldSetEditing: true,
+            presentation: PaginatedFormReviewPresentation.editable,
             showsSubmissionStatus: true,
             submitLabel: 'Publish release',
             sensitiveLabels: {'signing key'},
@@ -70,7 +70,7 @@ void main() {
       expect(tester.terminalState.containsText('topsecret'), isFalse);
       expect(tester.terminalState.containsText('Publish release'), isTrue);
 
-      // Activate the first Edit action to jump back to Release.
+      // Activate the first row to jump back to its source field on Release.
       await tester.sendEnter();
       await tester.pump();
 
@@ -92,9 +92,10 @@ void main() {
 
       expect(tester.terminalState.containsText('1.4.0-rc1'), isTrue);
 
-      // Tab past the two Edit actions (Release, Credentials) to Publish release.
-      await tester.sendTab();
-      await tester.sendTab();
+      // Tab past the four rows and two Edit actions to Publish release.
+      for (var i = 0; i < 6; i++) {
+        await tester.sendTab();
+      }
       await tester.sendEnter();
       await tester.pump();
 

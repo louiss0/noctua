@@ -712,12 +712,6 @@ class FilterSelectState<T> extends _FilterChoiceState<T, FilterSelect<T>> {
   String get controlKind => 'filter select';
 
   @override
-  String? formatValue(Object? value) {
-    if (value is T) return _filterLabelFor(component.options, value);
-    return null;
-  }
-
-  @override
   void _openDraft() {
     _draftValue = _value;
   }
@@ -879,17 +873,6 @@ class FilterMultiSelectState<T>
 
   @override
   String? get _pickerFeedback => _feedback;
-
-  @override
-  String? formatValue(Object? value) {
-    if (value is! List) return null;
-    return [
-      for (final item in value)
-        item is T
-            ? (_filterLabelFor(component.options, item))
-            : item.toString(),
-    ].join(', ');
-  }
 
   @override
   void _openDraft() {

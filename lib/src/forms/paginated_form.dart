@@ -331,9 +331,9 @@ class PaginatedForm extends StatefulComponent {
   /// Whether Vim aliases are active in navigation mode.
   final bool vimNavigation;
 
-  /// The form-registered live review appended as the final field set.
-  /// Reviews are never valid user-supplied field-set children.
-  final FormReview? review;
+  /// The form-registered live paginated review appended as the final field
+  /// set. Reviews are never valid user-supplied field-set children.
+  final PaginatedFormReview? review;
 
   @override
   State<PaginatedForm> createState() => _PaginatedFormState();
@@ -362,7 +362,9 @@ class _PaginatedFormState extends State<PaginatedForm> {
       FieldSet(
         name: 'Review',
         ownsSubmitAction: component.review!.submitLabel != null,
-        children: [FormReviewRegistrationScope(child: component.review!)],
+        children: [
+          PaginatedFormReviewRegistrationScope(child: component.review!),
+        ],
       ),
   ];
 
@@ -383,7 +385,6 @@ class _PaginatedFormState extends State<PaginatedForm> {
   @override
   void initState() {
     super.initState();
-    validateLiveFormReview(component.review, 'PaginatedForm');
     for (final fieldSet in component.fieldSets) {
       validateNoChildFormReview(fieldSet.children, 'PaginatedForm');
     }
@@ -420,7 +421,6 @@ class _PaginatedFormState extends State<PaginatedForm> {
   @override
   void didUpdateComponent(covariant PaginatedForm oldComponent) {
     super.didUpdateComponent(oldComponent);
-    validateLiveFormReview(component.review, 'PaginatedForm');
     for (final fieldSet in component.fieldSets) {
       validateNoChildFormReview(fieldSet.children, 'PaginatedForm');
     }

@@ -26,7 +26,10 @@ class _Example extends StatelessComponent {
       titleFor: (_) => 'Onboarding complete',
       valuesFor: (values) => values,
       builder: (submit) => PaginatedForm(
-        review: FormReview(fieldSetEditing: true, submitLabel: 'Finish setup'),
+        review: PaginatedFormReview(
+          presentation: PaginatedFormReviewPresentation.editable,
+          submitLabel: 'Finish setup',
+        ),
         structureTheme: PaginatedFormStructureTheme.modalFrame,
         onSuccess: submit,
         fieldSets: [

@@ -17,10 +17,7 @@ void main() {
           ),
         );
 
-        expect(
-          tester.terminalState.containsText('name: (empty string)'),
-          isTrue,
-        );
+        expect(tester.terminalState.containsText('"name": ""'), isTrue);
       });
     },
   );
@@ -31,7 +28,7 @@ void main() {
       await testNocterm('paginated review prop', (tester) async {
         await tester.pumpComponent(
           PaginatedForm(
-            review: const FormReview(),
+            review: const PaginatedFormReview(),
             onSuccess: (_) => null,
             fieldSets: const [
               FieldSet(
@@ -47,7 +44,7 @@ void main() {
         await tester.sendTab();
         await tester.sendEnter();
         expect(tester.terminalState.containsText('Step 2/2: Review'), isTrue);
-        expect(tester.terminalState.containsText('name: Ada'), isTrue);
+        expect(tester.terminalState.containsText('"name": "Ada"'), isTrue);
       });
     },
   );
@@ -69,10 +66,7 @@ void main() {
           ),
         );
 
-        expect(
-          tester.terminalState.containsText('email: (empty string)'),
-          isTrue,
-        );
+        expect(tester.terminalState.containsText('"email": ""'), isTrue);
       });
     },
   );
@@ -80,7 +74,9 @@ void main() {
   test(
     'single and rotating forms let a form-registered review own submit',
     () async {
-      await testNocterm('review owned submit', (tester) async {
+      await testNocterm('review owned submit', size: const Size(80, 40), (
+        tester,
+      ) async {
         await tester.pumpComponent(
           Column(
             children: [
@@ -265,21 +261,6 @@ void main() {
             review: fixed,
             onSuccess: (_) => null,
             children: const [TestTextField(label: 'name')],
-          ),
-        ),
-        isA<ArgumentError>(),
-      );
-      expect(
-        await mountError(
-          PaginatedForm(
-            review: fixed,
-            onSuccess: (_) => null,
-            fieldSets: const [
-              FieldSet(
-                name: 'Identity',
-                children: [TestTextField(label: 'name')],
-              ),
-            ],
           ),
         ),
         isA<ArgumentError>(),

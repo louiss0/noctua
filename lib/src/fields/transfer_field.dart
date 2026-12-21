@@ -683,24 +683,6 @@ class TransferFieldState<T> extends FormFieldState<TransferField<T>> {
   }
 
   @override
-  String? formatValue(Object? value) {
-    if (value is! Map) return null;
-    return [
-      for (final key in component.lists.keys)
-        '$key: ${_formatPartitionValues(value[key])}',
-    ].join('; ');
-  }
-
-  String _formatPartitionValues(Object? rawValues) {
-    if (rawValues is! Iterable) return '(empty)';
-    final labels = [
-      for (final item in rawValues)
-        item is T ? _labelFor(item) : item.toString(),
-    ];
-    return labels.isEmpty ? '(empty)' : labels.join(', ');
-  }
-
-  @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     _surfaceHost = FormEditingSurfaceScope.maybeOf(context);
@@ -716,15 +698,6 @@ class TransferFieldState<T> extends FormFieldState<TransferField<T>> {
   void dispose() {
     if (_surfaceOpen) _surfaceHost?.hide(this);
     super.dispose();
-  }
-
-  String _labelFor(T value) {
-    for (final options in component.lists.values) {
-      for (final option in options) {
-        if (option.value == value) return option.label;
-      }
-    }
-    return value.toString();
   }
 
   void _mutateEditor(void Function() action) {

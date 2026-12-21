@@ -65,6 +65,7 @@ export 'src/presentation/form_note.dart';
 export 'src/presentation/form_review.dart'
     hide
         FormReviewRegistrationScope,
+        PaginatedFormReviewRegistrationScope,
         validateLiveFormReview,
         validateNoChildFormReview;
 export 'src/pipeline/submission_feedback.dart' show ValidationSummary;

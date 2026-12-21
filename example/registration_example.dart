@@ -242,7 +242,7 @@ class _RegistrationFormExampleState extends State<RegistrationFormExample> {
           ),
           Expanded(
             child: PaginatedForm(
-              review: FormReview(),
+              review: PaginatedFormReview(),
               structureTheme: component.structureTheme,
               validate: (values) {
                 final result = validateRegistrationSubmission(values);

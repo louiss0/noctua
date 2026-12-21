@@ -545,8 +545,8 @@ void main() {
                 shellTreatment: AsciiShellTreatment.reviewSpine,
               ),
               child: PaginatedForm(
-                review: FormReview(
-                  fieldSetEditing: true,
+                review: const PaginatedFormReview(
+                  presentation: PaginatedFormReviewPresentation.editable,
                   showsSubmissionStatus: true,
                   submitLabel: 'Finish',
                 ),
@@ -595,8 +595,10 @@ void main() {
           expect(tester.terminalState.containsText('Step 2/2: Review'), isTrue);
 
           expect(tester.terminalState.containsText('< Finish >'), isTrue);
-          // Form actions are keyboard-owned: the first review focus stop is
-          // the field-set Edit action, so one Tab reaches Finish.
+          // The first review focus stop is the first attrs row; Tab moves
+          // through the Edit action to Finish.
+          await tester.sendTab();
+          await tester.sendTab();
           await tester.sendTab();
           await tester.sendEnter();
           await _settleAsync(tester);
@@ -608,7 +610,7 @@ void main() {
           ]);
           expect(output, contains('- email: Enter a valid email'));
           expect(output, contains('< Focus email >'));
-          expect(RegExp(r'password\s+\| \*{8}').hasMatch(output), isTrue);
+          expect(RegExp(r'password\s+= \*{8}').hasMatch(output), isTrue);
           expect(output, isNot(contains('•')));
           expect(output, isNot(contains('secret')));
 
@@ -630,6 +632,8 @@ void main() {
           await tester.sendTab();
           await tester.sendEnter();
           expect(tester.terminalState.containsText('< Finish >'), isTrue);
+          await tester.sendTab();
+          await tester.sendTab();
           await tester.sendTab();
           await tester.sendEnter();
           await _settleAsync(tester);

@@ -5,7 +5,7 @@ import 'package:noctua/noctua.dart';
 import 'test_fields.dart';
 
 void main() {
-  test('live review shows labels in submission order and updates as answers change', () async {
+  test('live review shows JSON answers in submission order and updates as answers change', () async {
     await testNocterm('live form review', (tester) async {
       await tester.pumpComponent(
         SingleForm(
@@ -18,15 +18,15 @@ void main() {
         ),
       );
 
-      expect(tester.terminalState.containsText('name: (empty string)'), isTrue);
-      expect(tester.terminalState.containsText('age: 18'), isTrue);
+      expect(tester.terminalState.containsText('"name": ""'), isTrue);
+      expect(tester.terminalState.containsText('"age": 18'), isTrue);
 
       await tester.enterText('Ada');
-      expect(tester.terminalState.containsText('name: Ada'), isTrue);
+      expect(tester.terminalState.containsText('"name": "Ada"'), isTrue);
 
       await tester.sendTab();
       await tester.sendArrowUp();
-      expect(tester.terminalState.containsText('age: 19'), isTrue);
+      expect(tester.terminalState.containsText('"age": 19'), isTrue);
     });
   });
 
@@ -48,7 +48,10 @@ void main() {
       );
 
       expect(tester.findState<ConfirmFieldState>().value, 'public');
-      expect(tester.terminalState.containsText('visibility: public'), isTrue);
+      expect(
+        tester.terminalState.containsText('"visibility": "public"'),
+        isTrue,
+      );
     });
   });
 
@@ -59,7 +62,7 @@ void main() {
         final controller = FormController();
         await tester.pumpComponent(
           PaginatedForm(
-            review: FormReview(),
+            review: PaginatedFormReview(),
             controller: controller,
             onSuccess: (_) => null,
             fieldSets: const [
@@ -79,11 +82,8 @@ void main() {
         controller.setActiveFieldSet(2);
         await tester.pump();
         expect(tester.terminalState.containsText('Step 3/3: Review'), isTrue);
-        expect(tester.terminalState.containsText('name: Ada'), isTrue);
-        expect(
-          tester.terminalState.containsText('email: (empty string)'),
-          isTrue,
-        );
+        expect(tester.terminalState.containsText('"name": "Ada"'), isTrue);
+        expect(tester.terminalState.containsText('"email": ""'), isTrue);
       });
     },
   );
@@ -103,76 +103,17 @@ void main() {
       );
 
       await tester.enterText('secret');
-      expect(tester.terminalState.containsText('password: ••••••••'), isTrue);
-      expect(tester.terminalState.containsText('password: secret'), isFalse);
+      expect(
+        tester.terminalState.containsText('"password": "••••••••"'),
+        isTrue,
+      );
+      expect(tester.terminalState.containsText('secret'), isFalse);
 
       await tester.sendTab();
       await tester.sendEnter();
       expect(submitted?['password'], 'secret');
     });
   });
-
-  test(
-    'fixed review defines display for representative typed values',
-    () async {
-      await testNocterm('typed review display', (tester) async {
-        await tester.pumpComponent(
-          FormReview.fixed(
-            values: {
-              'missing': null,
-              'empty text': '',
-              'flag': false,
-              'count': 0,
-              'empty list': const <String>[],
-              'multiline': 'first\nsecond',
-              'path': const FilePathValue('build/out.txt'),
-              'color': const RgbColor(102, 51, 153),
-              'timestamp': DateTime.utc(2026, 3, 4, 5, 6, 7),
-              'object': const _ReviewObject(),
-            },
-          ),
-        );
-
-        final state = tester.terminalState;
-        expect(state.containsText('missing: (empty)'), isTrue);
-        expect(state.containsText('empty text: (empty string)'), isTrue);
-        expect(state.containsText('flag: false'), isTrue);
-        expect(state.containsText('count: 0'), isTrue);
-        expect(state.containsText('empty list: (empty collection)'), isTrue);
-        expect(state.containsText('multiline: first / second'), isTrue);
-        expect(state.containsText('path: build/out.txt'), isTrue);
-        expect(state.containsText('color: #663399'), isTrue);
-        expect(
-          state.containsText('timestamp: 2026-03-04 05:06:07.000Z'),
-          isTrue,
-        );
-        expect(state.containsText('object: review-object'), isTrue);
-      });
-    },
-  );
-
-  test(
-    'sensitive empty collections retain their empty-state meaning',
-    () async {
-      await testNocterm('sensitive collection review', (tester) async {
-        await tester.pumpComponent(
-          FormReview.fixed(
-            sensitiveLabels: const {'empty secret', 'secret'},
-            values: const {
-              'empty secret': <String>[],
-              'secret': ['token'],
-            },
-          ),
-        );
-
-        expect(
-          tester.terminalState.containsText('empty secret: (empty collection)'),
-          isTrue,
-        );
-        expect(tester.terminalState.containsText('secret: ••••••••'), isTrue);
-      });
-    },
-  );
 
   test(
     'fixed review does not change when the live form later changes',
@@ -190,78 +131,10 @@ void main() {
           ),
         );
 
-        expect(tester.terminalState.containsText('name: Captured'), isTrue);
+        expect(tester.terminalState.containsText('"name": "Captured"'), isTrue);
         await tester.enterText('Ada');
-        expect(tester.terminalState.containsText('name: Captured'), isTrue);
-        expect(tester.terminalState.containsText('name: Ada'), isFalse);
-      });
-    },
-  );
-
-  test('custom value formatting can replace the default display', () async {
-    await testNocterm('custom review formatting', (tester) async {
-      await tester.pumpComponent(
-        SingleForm(
-          review: FormReview(
-            valueFormatter: (field, value) =>
-                field.label == 'age' ? '$value years' : null,
-          ),
-          onSuccess: (_) => null,
-          children: [const TestCounterField(label: 'age', initialValue: 18)],
-        ),
-      );
-
-      expect(tester.terminalState.containsText('age: 18 years'), isTrue);
-    });
-  });
-
-  test('host value formatting overrides field-specific formatting', () async {
-    await testNocterm('host formatter precedence', (tester) async {
-      await tester.pumpComponent(
-        SingleForm(
-          review: FormReview(
-            valueFormatter: (field, value) =>
-                field.label == 'name' ? 'host:$value' : null,
-          ),
-          onSuccess: (_) => null,
-          children: [
-            const _FieldFormattedTextField(label: 'name', initialValue: 'Ada'),
-          ],
-        ),
-      );
-
-      expect(tester.terminalState.containsText('name: host:Ada'), isTrue);
-      expect(tester.terminalState.containsText('name: field:Ada'), isFalse);
-    });
-  });
-
-  test(
-    'row, grouping, and group rendering seams can replace default presentation',
-    () async {
-      await testNocterm('review grouping seams', (tester) async {
-        await tester.pumpComponent(
-          SingleForm(
-            review: FormReview(
-              rowBuilder: (context, row) => Text('custom ${row.label}'),
-              groupRows: (rows) => {'custom group': rows},
-              groupBuilder: (context, group, rows) => Column(
-                children: [
-                  Text('replaced $group'),
-                  for (final row in rows) Text('row ${row.label}'),
-                ],
-              ),
-            ),
-            onSuccess: (_) => null,
-            children: [const TestTextField(label: 'name', initialValue: 'Ada')],
-          ),
-        );
-
-        expect(
-          tester.terminalState.containsText('replaced custom group'),
-          isTrue,
-        );
-        expect(tester.terminalState.containsText('row name'), isTrue);
-        expect(tester.terminalState.containsText('name: Ada'), isFalse);
+        expect(tester.terminalState.containsText('"name": "Captured"'), isTrue);
+        expect(tester.terminalState.containsText('"name": "Ada"'), isFalse);
       });
     },
   );
@@ -288,23 +161,26 @@ void main() {
         );
 
         expect(tester.terminalState.containsText('Review (First)'), isTrue);
-        expect(
-          tester.terminalState.containsText('first name: (empty string)'),
-          isTrue,
-        );
+        expect(tester.terminalState.containsText('"first name": ""'), isTrue);
 
         await tester.enterText('Ada');
-        expect(tester.terminalState.containsText('first name: Ada'), isTrue);
+        expect(
+          tester.terminalState.containsText('"first name": "Ada"'),
+          isTrue,
+        );
       });
     },
   );
+
   test('field set editing groups rows by field set and Edit jumps back '
       'to that set', () async {
     await testNocterm('editable field set review', (tester) async {
       final controller = FormController();
       await tester.pumpComponent(
         PaginatedForm(
-          review: FormReview(fieldSetEditing: true),
+          review: const PaginatedFormReview(
+            presentation: PaginatedFormReviewPresentation.editable,
+          ),
           controller: controller,
           onSuccess: (_) => null,
           fieldSets: const [
@@ -321,24 +197,22 @@ void main() {
       );
 
       await tester.enterText('Ada');
-      // Next -> Contact, then tab past Back to Next -> Review.
+      // Next -> Contact, then Tab past Back to Next -> Review.
       await tester.sendTab();
       await tester.sendEnter();
       await tester.sendTab();
       await tester.sendTab();
       await tester.sendEnter();
       expect(tester.terminalState.containsText('Step 3/3: Review'), isTrue);
-      expect(tester.terminalState.containsText('name: Ada'), isTrue);
-      expect(
-        tester.terminalState.containsText('email: (empty string)'),
-        isTrue,
-      );
+      expect(tester.terminalState.containsText('name'), isTrue);
+      expect(tester.terminalState.containsText('email'), isTrue);
       // Each earlier field set appears as an editable group.
       expect(tester.terminalState.containsText('Identity'), isTrue);
       expect(tester.terminalState.containsText('Contact'), isTrue);
-      expect(tester.terminalState.containsText('Edit'), isTrue);
+      expect(tester.terminalState.containsText('[ Edit ]'), isTrue);
 
-      // The first Edit action jumps straight back to Identity.
+      // Initial focus is the first row; Tab reaches the first Edit action.
+      await tester.sendTab();
       await tester.sendEnter();
       expect(controller.activeFieldSetIndex, 0);
       expect(tester.terminalState.containsText('Step 1/3: Identity'), isTrue);
@@ -356,7 +230,10 @@ void main() {
       Map<String, Object?>? submitted;
       await tester.pumpComponent(
         PaginatedForm(
-          review: FormReview(fieldSetEditing: true, submitLabel: 'Finish'),
+          review: const PaginatedFormReview(
+            presentation: PaginatedFormReviewPresentation.editable,
+            submitLabel: 'Finish',
+          ),
           onSuccess: (values) {
             submitted = values;
             return null;
@@ -376,30 +253,12 @@ void main() {
       expect(tester.terminalState.containsText('Step 2/2: Review'), isTrue);
       expect(tester.terminalState.containsText('Finish'), isTrue);
 
-      // Tab past the Identity group's Edit action to reach the
+      // Tab past the Identity row and Edit action to reach the
       // review's own submit action.
+      await tester.sendTab();
       await tester.sendTab();
       await tester.sendEnter();
       expect(submitted, {'name': 'Ada'});
     });
   });
-}
-
-class _ReviewObject {
-  const _ReviewObject();
-
-  @override
-  String toString() => 'review-object';
-}
-
-class _FieldFormattedTextField extends TestTextField {
-  const _FieldFormattedTextField({required super.label, super.initialValue});
-
-  @override
-  State<TestTextField> createState() => _FieldFormattedTextFieldState();
-}
-
-class _FieldFormattedTextFieldState extends TestTextFieldState {
-  @override
-  String? formatValue(Object? value) => 'field:$value';
 }

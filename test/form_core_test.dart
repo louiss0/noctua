@@ -276,7 +276,6 @@ void main() {
           explanation: 'A secret used by the test',
           keys: [FormKeyHelp(key: 'Ctrl+R', description: 'Reveal')],
         ),
-        valueFormatter: (value) => 'formatted:$value',
       );
 
       final view = controller.fieldViews.single;
@@ -288,7 +287,6 @@ void main() {
       expect(view.fieldHelp.keys.single.key, 'Ctrl+R');
       expect(view.value, 'first');
       expect(view.readValue(), 'first');
-      expect(view.formatValue(view.value), 'formatted:first');
 
       value = 'second';
       expect(controller.fieldViews.single.value, 'second');

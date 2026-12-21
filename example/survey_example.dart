@@ -25,7 +25,10 @@ class _Example extends StatelessComponent {
       titleFor: (_) => 'Survey submitted',
       valuesFor: (values) => values,
       builder: (submit) => PaginatedForm(
-        review: FormReview(fieldSetEditing: true, submitLabel: 'Submit survey'),
+        review: PaginatedFormReview(
+          presentation: PaginatedFormReviewPresentation.editable,
+          submitLabel: 'Submit survey',
+        ),
         structureTheme: PaginatedFormStructureTheme.summaryAside,
         onSuccess: submit,
         fieldSets: [

@@ -19,7 +19,7 @@ Each form instance owns exactly one internal submission pipeline. The pipeline i
 - A validation failure returns to editing and enables reactive correction feedback that never calls `onSuccess`. A validation exception is an operational error without retry. A success-work exception is retryable with the same submission until answers change.
 - Cancellation logically invalidates in-flight work and calls the optional hook; arbitrary futures are not force-stopped. Generation checks discard stale validation, feedback, and success completions.
 - `PaginatedForm` validates only on final Submit and submits every field set, including unvisited defaults; Back and Next never validate. `RotatingForm` submits a `RotatingFormSubmission`, locks committed rotation while busy, and discards field-set-scoped feedback on destructive switches.
-- Feedback appears near the shell-provided Submit action, unless a live `FormReview` sets `showsSubmissionStatus`, in which case it appears after the review's answer groups and before a review-hosted Submit action. At most one live review per form may opt in; fixed reviews never host feedback.
+- Feedback appears near the shell-provided Submit action, unless a live review (`FormReview` or `PaginatedFormReview`) sets `showsSubmissionStatus`, in which case it appears after the review's answer content and before a review-hosted Submit action. At most one live review per form may opt in; fixed reviews never host feedback.
 
 Validation rules and side effects remain application-owned. Noctua stays independent of any validation library.
 

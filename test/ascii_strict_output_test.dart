@@ -282,7 +282,7 @@ void main() {
           expect(output, contains('(•) Email'));
           expect(output, contains('●'));
           expect(output, contains('••••••'));
-          expect(output, contains('fixed secret: ••••••••'));
+          expect(output, contains('"fixed secret": "••••••••"'));
 
           await tester.enterText('x');
           await tester.sendTab();

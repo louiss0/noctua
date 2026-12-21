@@ -25,8 +25,8 @@ class _Example extends StatelessComponent {
       titleFor: (_) => 'Booking requested',
       valuesFor: (values) => values,
       builder: (submit) => PaginatedForm(
-        review: FormReview(
-          fieldSetEditing: true,
+        review: PaginatedFormReview(
+          presentation: PaginatedFormReviewPresentation.editable,
           submitLabel: 'Request booking',
         ),
         structureTheme: PaginatedFormStructureTheme.cardShell,

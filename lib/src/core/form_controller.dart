@@ -89,7 +89,6 @@ final class FormFieldView {
     this._controlKind,
     this._sensitive,
     this._fieldHelp,
-    this._valueFormatter,
   });
 
   /// The label used as this field's key in the submission map.
@@ -102,7 +101,6 @@ final class FormFieldView {
   final String Function()? _controlKind;
   final bool Function()? _sensitive;
   final FormFieldHelp Function()? _fieldHelp;
-  final String? Function(Object? value)? _valueFormatter;
 
   /// The current live answer value.
   Object? get value => _readValue();
@@ -121,9 +119,6 @@ final class FormFieldView {
   /// Each call reads the field's live `fieldHelp`; generated help captures
   /// one snapshot when it opens.
   FormFieldHelp get fieldHelp => _fieldHelp?.call() ?? const FormFieldHelp();
-
-  /// Formats [value] using field-specific display metadata, if supplied.
-  String? formatValue(Object? value) => _valueFormatter?.call(value);
 }
 
 /// Owns form coordination without owning field values.
@@ -179,7 +174,6 @@ class FormController implements Listenable {
   ///     explanation: 'Typing edits the host name; Ctrl+U clears it.',
   ///     keys: [FormKeyHelp(key: 'Ctrl+U', description: 'Clear the input')],
   ///   ),
-  ///   valueFormatter: (value) => value?.toString(),
   ///   capturesInput: () => false,
   /// );
   /// ```
@@ -190,7 +184,6 @@ class FormController implements Listenable {
     String Function()? controlKind,
     bool Function()? sensitive,
     FormFieldHelp Function()? fieldHelp,
-    String? Function(Object? value)? valueFormatter,
     bool Function()? capturesInput,
   }) {
     if (_participants.values.any((p) => p.label == label)) {
@@ -208,7 +201,6 @@ class FormController implements Listenable {
         controlKind: controlKind,
         sensitive: sensitive,
         fieldHelp: fieldHelp,
-        valueFormatter: valueFormatter,
         capturesInput: capturesInput,
       ),
     );
@@ -337,6 +329,30 @@ class FormController implements Listenable {
     return false;
   }
 
+  /// Moves form focus directly to the active participant [token].
+  ///
+  /// Returns false when [token] is not registered, is unfocusable, or belongs
+  /// to an inactive field set. This is the direct-focus primitive used by
+  /// interactive review rows that move among their own row participants.
+  bool focusParticipant(int token) {
+    final participant = _participants[token];
+    if (participant == null) {
+      return false;
+    }
+    if (!(participant.focusableWhen?.call() ?? true)) {
+      return false;
+    }
+    final fieldSetIndex = participant.fieldSetIndex;
+    if (fieldSetIndex != null && fieldSetIndex != _activeFieldSetIndex) {
+      return false;
+    }
+    if (_focusedToken != token) {
+      _focusedToken = token;
+      _notify();
+    }
+    return true;
+  }
+
   /// Activates the currently focused registered action, if any.
   ///
   /// Returns true when the focused participant is an action with an
@@ -408,7 +424,6 @@ class FormController implements Listenable {
             controlKind: participant.controlKind,
             sensitive: participant.sensitive,
             fieldHelp: participant.fieldHelp,
-            valueFormatter: participant.valueFormatter,
           ),
     ];
   }
@@ -501,7 +516,6 @@ class _Participant {
     this.controlKind,
     this.sensitive,
     this.fieldHelp,
-    this.valueFormatter,
     this.capturesInput,
     this.activate,
   });
@@ -513,7 +527,6 @@ class _Participant {
   final String Function()? controlKind;
   final bool Function()? sensitive;
   final FormFieldHelp Function()? fieldHelp;
-  final String? Function(Object? value)? valueFormatter;
   final bool Function()? capturesInput;
   final void Function()? activate;
 }

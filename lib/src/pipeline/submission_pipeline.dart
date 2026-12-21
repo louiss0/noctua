@@ -187,7 +187,7 @@ class SubmissionPipeline<TSubmission> extends SubmissionPipelineView {
   Object registerReviewSurface() {
     if (_reviewSurface != null) {
       throw StateError(
-        'Only one live FormReview per form may set showsSubmissionStatus.',
+        'Only one live review per form may set showsSubmissionStatus.',
       );
     }
     final token = Object();

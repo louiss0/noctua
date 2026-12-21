@@ -143,7 +143,21 @@ The single explanatory prose slot in a field-help entry. It is composed by the f
 _Avoid_: field hint, custom help section
 
 **Review**:
-A composable presentation of the answers a form would submit, or of answers fixed by an earlier submission. Review presentation never takes ownership of field state. A live review may group answers by field set with per-set Edit actions that jump back to that set, and may host the form's submit action inside its body. At most one live review per form may opt in to hosting submission feedback.
+A composable presentation of the answers a form would submit, or of answers fixed by an earlier submission. Review presentation never takes ownership of field state. A live paginated review may use editable review presentation for answer correction, and any live review may host the form's submit action inside its body. At most one live review per form may opt in to hosting submission feedback.
+
+**Review presentation**:
+The closed presentation form used by a Review. Ordinary reviews use JSON review presentation or attrs review presentation; paginated form reviews additionally offer editable review presentation. Changing presentation never changes the submission map, field-state ownership, validation verdicts, or submission pipeline behavior.
+
+**JSON review presentation**:
+A Review presentation that renders answers as one indented JSON object in submission-map order. Null and empty answers keep their exact JSON meaning, sensitive answers remain masked, and known answer types use documented canonical representations.
+
+**Attrs review presentation**:
+A static Review presentation that renders answers as key-and-value attrs rows. Attrs presentation never makes rows focusable or actionable by itself.
+_Avoid_: pretty mode, log style
+
+**Editable review presentation**:
+A paginated Review presentation that renders attrs rows as an interactive correction list grouped under field-set headings. Its rows are focusable review items; moving up or down through them wraps across field-set groups, activating a row jumps back to its source field, and a per-group Edit action jumps back to that field set.
+_Avoid_: field-set editing mode, correction mode
 
 **Reactive validation feedback**:
 Application-owned validation feedback that updates after a submit-initiated failure as answers change, without calling `onSuccess` or accepting the submission by itself.

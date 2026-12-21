@@ -236,8 +236,8 @@ void main() {
           expect(tester.terminalState.containsText('Step 5/5: Review'), isTrue);
           expect(tester.terminalState.containsText('ada_lovelace'), isTrue);
           expect(tester.terminalState.containsText('ada@example.com'), isTrue);
-          expect(tester.terminalState.containsText('English'), isTrue);
-          expect(tester.terminalState.containsText('Dark'), isTrue);
+          expect(tester.terminalState.containsText('"english"'), isTrue);
+          expect(tester.terminalState.containsText('"dark"'), isTrue);
           expect(tester.terminalState.containsText('UTC'), isTrue);
           expect(
             tester.terminalState.containsText('correct horse battery'),

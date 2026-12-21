@@ -1,9 +1,9 @@
 ---
 title: How to build a multi-step release checklist with a live review step
-description: Register a FormReview on a PaginatedForm that groups answers by field set, masks secrets, jumps back to edit, and hosts Submit.
+description: Register a PaginatedFormReview on a PaginatedForm that groups attrs answers by field set, masks secrets, jumps back to edit, and hosts Submit.
 ---
 
-Build a `PaginatedForm` whose form-registered live `FormReview` becomes the generated final review step. The review groups answers by field set, masks sensitive credentials, provides per-set `Edit` actions that jump back to earlier steps, and hosts both submission status and the final Submit action.
+Build a `PaginatedForm` whose form-registered live `PaginatedFormReview` becomes the generated final review step. With editable review presentation it groups attrs rows by field set, masks sensitive credentials, makes every row focusable for exact field correction, provides per-set `Edit` actions that jump back to earlier steps, and hosts both submission status and the final Submit action.
 
 ## Prerequisites
 
@@ -41,12 +41,12 @@ const credentialsSet = FieldSet(
 
 ### 2. Register the review with the form
 
-Pass `FormReview` through the form's `review` property rather than placing it in field-set children. `PaginatedForm` appends it as the generated final `Review` step. Because `submitLabel` is present, the review owns the Submit action and the shell suppresses its duplicate. Enable `fieldSetEditing`, `showsSubmissionStatus`, and `sensitiveLabels` as needed:
+Pass `PaginatedFormReview` through the form's `review` property rather than placing it in field-set children. `PaginatedForm` appends it as the generated final `Review` step. Because `submitLabel` is present, the review owns the Submit action and the shell suppresses its duplicate. Choose `PaginatedFormReviewPresentation.editable` for interactive correction rows and enable `showsSubmissionStatus` and `sensitiveLabels` as needed:
 
 ```dart
-const releaseReview = FormReview(
+const releaseReview = PaginatedFormReview(
   heading: 'Release summary',
-  fieldSetEditing: true,
+  presentation: PaginatedFormReviewPresentation.editable,
   showsSubmissionStatus: true,
   submitLabel: 'Publish release',
   sensitiveLabels: {'signing key'},
@@ -55,7 +55,7 @@ const releaseReview = FormReview(
 
 ### 3. Compose the `PaginatedForm`
 
-Pass the data-collection field sets and the registered review to `PaginatedForm`. Activating `Publish release` inside `FormReview` captures the complete submission map across every field set, including the unmasked `signing key` value for `onSuccess`:
+Pass the data-collection field sets and the registered review to `PaginatedForm`. Activating `Publish release` inside `PaginatedFormReview` captures the complete submission map across every field set, including the unmasked `signing key` value for `onSuccess`:
 
 ```dart
 PaginatedForm(
@@ -70,9 +70,10 @@ PaginatedForm(
 
 ## Adapting to your app
 
-- **Custom value formatting**: Pass `valueFormatter` to `FormReview` when an answer needs domain formatting (for example, displaying `'v1.4.0'` or formatting durations) without altering the underlying submission map.
-- **Single status host**: At most one live `FormReview` per form may set `showsSubmissionStatus: true`.
-- **Owned placement**: Forms reject `FormReview` in user-supplied children; always register it with `review:` when it belongs to the form.
+- **Presentation choice**: Keep the default `json` for a canonical submission-shaped document, or select `attrs` for static key-and-value rows; `editable` is available only to `PaginatedFormReview` on a paginated form.
+- **Edit wording**: Pass `editLabel` to `PaginatedFormReview` to customize the visible per-group Edit action in editable presentation.
+- **Single status host**: At most one live review per form may set `showsSubmissionStatus: true`.
+- **Owned placement**: Forms reject reviews in user-supplied children; always register the review with `review:` when it belongs to the form.
 
 ## See also
 

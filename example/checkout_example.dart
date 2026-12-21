@@ -4,7 +4,7 @@ import 'package:noctua/noctua.dart';
 import 'submission_session.dart';
 
 /// A four-step PaginatedForm checkout: Cart → Shipping → Payment → Review.
-/// The form-registered live FormReview becomes the final generated step:
+/// The form-registered live PaginatedFormReview becomes the final generated step:
 /// its answers are grouped per field set with Edit actions that jump back,
 /// and the submit button lives inside the review body.
 Future<void> main() async {
@@ -31,7 +31,10 @@ class _ExampleState extends State<_Example> {
       titleFor: (_) => 'Order placed',
       valuesFor: (values) => values,
       builder: (submit) => PaginatedForm(
-        review: FormReview(fieldSetEditing: true, submitLabel: 'Place order'),
+        review: PaginatedFormReview(
+          presentation: PaginatedFormReviewPresentation.editable,
+          submitLabel: 'Place order',
+        ),
         structureTheme: PaginatedFormStructureTheme.stepperHeader,
         onSuccess: submit,
         fieldSets: [

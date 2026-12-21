@@ -93,7 +93,7 @@ Pass `controller: _controller` to `SingleForm`. Inside `onSuccess`, store the fi
 
 - **Paginated forms**: `FormController.snapshot()` includes fields from every field set in registration order, including inactive ones.
 - **Rotating forms**: Because inactive field sets are unmounted in `RotatingForm`, `FormController.snapshot()` contains only the active field set's fields.
-- **Custom receipt rows**: Pass `valueFormatter` or `rowBuilder` to `FormReview.fixed` to customize how fixed answers render without mutating the captured map.
+- **Receipt presentation**: `FormReview.fixed` defaults to canonical JSON; pass `presentation: FormReviewPresentation.attrs` for static key-and-value rows. Both presentations read the captured map without mutating it.
 
 ## See also
 

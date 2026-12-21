@@ -13,7 +13,7 @@ Goal-oriented how-to guides for building terminal form applications with Noctua.
 
 ## Multi-step and rotating forms
 
-- [How to build a multi-step release checklist with a live review step](/recipes/how-to-build-a-multi-step-release-checklist-with-a-live-review-step/) — register a `FormReview` that becomes the final step and groups answers by field set, masks sensitive values, jumps back to edit, and hosts Submit.
+- [How to build a multi-step release checklist with a live review step](/recipes/how-to-build-a-multi-step-release-checklist-with-a-live-review-step/) — register a `PaginatedFormReview` that becomes the final step and groups attrs answers by field set, masks sensitive values, supports row-level and group-level edit jumps, and hosts Submit.
 - [How to build an incident command console with a rotating form](/recipes/how-to-build-an-incident-command-console-with-a-rotating-form/) — switch between independent workflows with `RotatingForm`, handle `RotatingFormSubmission`, and apply per-field-set overrides.
 
 ## Help, navigation, layout, and external state

@@ -697,7 +697,7 @@ void main() {
         ) async {
           await tester.pumpComponent(
             PaginatedForm(
-              review: FormReview(
+              review: const PaginatedFormReview(
                 showsSubmissionStatus: true,
                 submitLabel: 'Finish',
               ),

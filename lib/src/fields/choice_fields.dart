@@ -274,12 +274,6 @@ class SelectState<T> extends FormFieldState<Select<T>> {
     ],
   );
 
-  @override
-  String? formatValue(Object? value) {
-    if (value is T) return _labelFor(component.options, value);
-    return null;
-  }
-
   bool _handleKey(KeyboardEvent event) {
     final delta = _movementDelta(event, horizontal: component.horizontal);
     if (delta != null) {
@@ -530,15 +524,6 @@ class MultiSelectState<T> extends FormFieldState<MultiSelect<T>> {
       FormKeyHelp(key: 'Ctrl+U', description: 'Clear all selections'),
     ],
   );
-
-  @override
-  String? formatValue(Object? value) {
-    if (value is! List) return null;
-    return [
-      for (final item in value)
-        item is T ? _labelFor(component.options, item) : item.toString(),
-    ].join(', ');
-  }
 
   List<T>? _initialValues() =>
       _initialMultiValues(component.options, component.initialValues);
@@ -879,15 +864,6 @@ String _optionText<T>(
   return description == null
       ? '${option.label}$suffix'
       : '${option.label}$descriptionSeparator$description$suffix';
-}
-
-String _labelFor<T>(List<ChoiceOption<T>> options, T value) {
-  for (final option in options) {
-    if (option.value == value) {
-      return option.label;
-    }
-  }
-  return value.toString();
 }
 
 /// The Cockpit Checklist state readout for one grouped boolean row, or an

@@ -26,8 +26,8 @@ class _Example extends StatelessComponent {
       titleFor: (_) => 'Backup plan saved',
       valuesFor: (values) => values,
       builder: (submit) => PaginatedForm(
-        review: FormReview(
-          fieldSetEditing: true,
+        review: PaginatedFormReview(
+          presentation: PaginatedFormReviewPresentation.editable,
           submitLabel: 'Save backup plan',
         ),
         structureTheme: PaginatedFormStructureTheme.summaryAside,

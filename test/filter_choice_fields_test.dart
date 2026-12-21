@@ -298,8 +298,8 @@ void main() {
     });
   });
 
-  test('live review formats committed labels as answers change', () async {
-    await testNocterm('filter choice review formatting', (tester) async {
+  test('live review shows committed answer values as they change', () async {
+    await testNocterm('filter choice review values', (tester) async {
       await tester.pumpComponent(
         SingleForm(
           review: const FormReview(),
@@ -320,18 +320,19 @@ void main() {
         ),
       );
 
-      expect(tester.terminalState.containsText('contact: (empty)'), isTrue);
+      expect(tester.terminalState.containsText('"contact": null'), isTrue);
       await tester.sendEnter();
       await tester.sendTab();
       await tester.sendEnter();
-      expect(tester.terminalState.containsText('contact: Email'), isTrue);
+      expect(tester.terminalState.containsText('"contact": "email"'), isTrue);
 
       await tester.sendTab();
       await tester.sendEnter();
       await tester.sendTab();
       await tester.sendKey(LogicalKey.space);
       await tester.sendEnter();
-      expect(tester.terminalState.containsText('topics: Forms'), isTrue);
+      expect(tester.terminalState.containsText('"topics": ['), isTrue);
+      expect(tester.terminalState.containsText('"forms"'), isTrue);
     });
   });
 

@@ -547,11 +547,6 @@ class SegmentedCivilFieldState<T, C extends SegmentedCivilField<T>>
     );
   }
 
-  @override
-  String? formatValue(Object? value) {
-    return value?.toString();
-  }
-
   void _showRejection(String reason) {
     _feedbackTimer?.cancel();
     setState(() => _rejectionFeedback = 'rejected: $reason');

@@ -55,4 +55,4 @@ Nocterm remains an unmodified dependency. Noctua implements its own internal ASC
 - Treatment support is intentionally selective; documentation and tests must present fallback as a feature rather than a failure.
 - Closed treatment catalogs and immutable data keep rendering predictable but mean new component or shell metaphors require explicit library changes.
 - Noctua owns additional frame/rule rendering complexity, but avoids the maintenance and compatibility cost of forking Nocterm.
-- Host customization seams remain authoritative: custom review builders, workflow builders, labels, masks, and punctuation are not overridden by strict-ASCII defaults.
+- Host-supplied labels, masks, punctuation, and messages are not overridden by strict-ASCII defaults. Review presentation is configured through closed presentation enums rather than host builders; JSON review presentation uses neutral ASCII fallback, and Review Spine preserves attrs grammar.

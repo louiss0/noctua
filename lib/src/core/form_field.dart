@@ -158,12 +158,6 @@ abstract class FormFieldState<T extends StatefulFormField> extends State<T> {
   /// closes and this returns false.
   bool get capturesInput => false;
 
-  /// Optional field-specific display formatter used by review surfaces.
-  ///
-  /// Return null to use the shared fallback formatter. Formatting is
-  /// display-only and must not mutate or replace the answer.
-  String? formatValue(Object? value) => null;
-
   /// Emits a semantic answer-change notification to the enclosing form.
   ///
   /// Catalog and custom fields normally do not need to call this directly:
@@ -266,7 +260,6 @@ abstract class FormFieldState<T extends StatefulFormField> extends State<T> {
         controlKind: () => controlKind,
         sensitive: () => sensitive,
         fieldHelp: () => fieldHelp,
-        valueFormatter: formatValue,
         capturesInput: () => capturesInput,
       );
       _primeAnswerBaseline();

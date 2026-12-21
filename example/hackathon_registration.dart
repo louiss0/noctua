@@ -27,7 +27,10 @@ class _Example extends StatelessComponent {
       titleFor: (_) => 'Team registered',
       valuesFor: (values) => values,
       builder: (submit) => PaginatedForm(
-        review: FormReview(fieldSetEditing: true, submitLabel: 'Register team'),
+        review: PaginatedFormReview(
+          presentation: PaginatedFormReviewPresentation.editable,
+          submitLabel: 'Register team',
+        ),
         structureTheme: PaginatedFormStructureTheme.stepperHeader,
         width: PaginatedFormWidth.wide,
         backLabel: '< Back',
