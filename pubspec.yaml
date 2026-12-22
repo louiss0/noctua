@@ -3,6 +3,11 @@ description: Terminal input components and form composition for Nocterm — text
 version: 2.0.0
 repository: https://github.com/louiss0/noctua
 documentation: https://noctua-docs.onrender.com
+topics:
+  - terminal-forms
+  - terminal-form-library
+  - tui
+  - terminal-ui
 
 environment:
   sdk: ^3.13.2
