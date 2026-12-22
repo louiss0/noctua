@@ -1,3 +1,7 @@
+## 2.0.1
+
+- Add pub.dev topics for terminal forms and terminal UI discovery.
+
 ## 2.0.0
 
 - **Breaking:** review presentation is now a closed, explicit part of the domain model. Ordinary `FormReview` uses `FormReviewPresentation` (`json` default, or `attrs`); paginated forms use a separate `PaginatedFormReview` component and `PaginatedFormReviewPresentation` (`json` default, `attrs`, or `editable`). `PaginatedForm.review` accepts only `PaginatedFormReview`; single and rotating forms and fixed receipts continue to use `FormReview`. JSON renders one canonical indented object in submission-map order with exact empty/null/typed values, sensitive masking, and strict encoding failures. Attrs renders static aligned `key = value` or compact `key=value` rows with quoting, wrapping, and compact fallback. Editable paginated review groups attrs rows under field-set headings, makes every row focusable with wrapping Up/Down movement and Enter/Space field-reveal activation, and places per-group Edit actions after each group's rows. The old row-oriented customization seam is removed: `FormReviewRow`, the formatter/row/grouping typedefs, `valueFormatter`, `rowBuilder`, `groupRows`, `groupBuilder`, `emptyMarker`, and `fieldSetEditing` no longer exist, and the field-level `formatValue` display-formatting chain is removed from `FormFieldState`, `FormFieldView`, `FormController`, and catalog fields. See `docs/adr/0011-review-presentations.md`.

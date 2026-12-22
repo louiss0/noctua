@@ -1,6 +1,6 @@
 name: noctua
 description: Terminal input components and form composition for Nocterm — text, numeric, date/time, file, color, choice, and boolean fields with single, paginated, and rotating forms.
-version: 2.0.0
+version: 2.0.1
 repository: https://github.com/louiss0/noctua
 documentation: https://noctua-docs.onrender.com
 topics:
